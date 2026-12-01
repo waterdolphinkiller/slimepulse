@@ -1,0 +1,50 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/guard-dangerous-command.mjs --agent codex",
+            "timeout": 10,
+            "statusMessage": "SlimePulse guard"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent codex",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent codex",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent codex",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

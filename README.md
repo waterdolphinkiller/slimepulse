@@ -70,9 +70,19 @@ Yes. SlimePulse automatically watches local session logs for Claude Code, OpenAI
 There are two layers:
 
 1. **Alert (always on).** The desktop pet inspects incoming agent tool hooks for destructive patterns (such as `rm -rf`, `git push --force`, or `DROP TABLE`) and flashes a crimson alert. The alert does not stop the command.
-2. **Block (Claude Code, opt-in).** `hooks/guard-dangerous-command.mjs` is a `PreToolUse` hook that reads the command's flags instead of matching text, so it also catches `rm -fr`, `rm -r -f`, `rm --recursive --force`, `sudo`/`bash -c`/`xargs` wrappers, PowerShell `Remove-Item -Recurse`, `rd /s /q`, force pushes, `git reset --hard`, `git clean -f`, `DROP`/`TRUNCATE`/`DELETE` without `WHERE`, `mkfs` and `dd` to a device. A match cancels the tool call and tells the agent why. Set `SLIMEPULSE_GUARD_MODE=ask` to be asked for approval instead.
+2. **Block (Claude Code, Codex CLI and Gemini CLI, opt-in).** `hooks/guard-dangerous-command.mjs` is a pre-tool hook that reads the command's flags instead of matching text, so it also catches `rm -fr`, `rm -r -f`, `rm --recursive --force`, `sudo`/`bash -c`/`xargs` wrappers, PowerShell `Remove-Item -Recurse`, `rd /s /q`, force pushes, `git reset --hard`, `git clean -f`, `DROP`/`TRUNCATE`/`DELETE` without `WHERE`, `mkfs` and `dd` to a device. A match cancels the tool call and tells the agent why. Set `SLIMEPULSE_GUARD_MODE=ask` to be asked for approval instead (Claude Code only; Codex and Gemini hooks cannot ask, so they still block).
 
-To enable blocking, add this to `~/.claude/settings.json` (or the project's `.claude/settings.json`), with the path to your SlimePulse folder. A full example is in [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json).
+The easiest way to enable blocking is the installer. It shows the change first, keeps your existing hooks and makes a backup:
+
+```bash
+node hooks/install.mjs --agent claude --guard --write   # ~/.claude/settings.json
+node hooks/install.mjs --agent codex  --guard --write   # $CODEX_HOME/hooks.json (~/.codex/hooks.json)
+node hooks/install.mjs --agent gemini --guard --write   # ~/.gemini/settings.json
+```
+
+Add `--project` to write the project's `.claude/`, `.codex/` or `.gemini/` config instead. Codex skips new hooks until you trust them with `/hooks`. Codex documents its hooks as a guardrail, not a complete boundary: some specialised tool paths can bypass them.
+
+To set it up by hand, add this to `~/.claude/settings.json` (or the project's `.claude/settings.json`), with the path to your SlimePulse folder. Examples for every agent are in [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json), [`examples/codex-hooks.json`](examples/codex-hooks.json) and [`examples/gemini-settings.json`](examples/gemini-settings.json).
 
 ```json
 {
@@ -86,6 +96,28 @@ To enable blocking, add this to `~/.claude/settings.json` (or the project's `.cl
   }
 }
 ```
+
+### Can I see all my agent sessions at once?
+Yes. Install the event hook for each agent you use:
+
+```bash
+node hooks/install.mjs --agent codex --events --write
+node hooks/install.mjs --agent gemini --events --write
+node hooks/install.mjs --agent claude --events --write
+```
+
+Then run `npm run sessions` (add `-- --watch` to keep it open) for one table of every live Claude Code, Codex and Gemini session. Each row shows its project, what it is doing now, and when it last reported. Sessions waiting for your approval are listed first:
+
+```
+STATE             AGENT   PROJECT       AGO  NOW                                    SESSION
+! needs approval  gemini  landing-site  0s   Allow run_shell_command: npm publish?  g-55
+> working         codex   shop-api      0s   $ cargo test --workspace               7f3a9c21
+~ thinking        claude  blog          0s   Thinking                               c-9
+
+3 session(s), 1 waiting for your approval
+```
+
+The same hook forwards Codex and Gemini events to the desktop app, so each of those sessions gets its own slime too. Gemini event names are translated to Claude Code's. The hook never blocks the agent: it gives up after 800 ms if the app is closed. Session state stays on your machine in `~/.slimepulse/sessions/`. Sessions that have been quiet for 30 minutes are hidden, and they are deleted after a day.
 
 ### Will my desktop pet show up when I share my screen on Zoom or OBS?
 No. SlimePulse monitors active meeting and recording processes (Zoom, OBS, Microsoft Teams, Loom, Screen Studio) and automatically melts flat into stealth mode while muting sound effects until the call ends.
