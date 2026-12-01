@@ -6,7 +6,7 @@
 
 ## ✨ 为什么选择 SlimePulse？（竞品没有的独家体验）
 1. **零配置被动监听真实 Token 消耗（Rust `log_watcher`）**：后台增量扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志，自动让史莱姆随费用膨胀（`1.0x→1.38x`）并在透明肚内漂浮金色 `$` 颗粒；单次会话超 `$2.00` 自动触发搞笑“打嗝”防爆账单警报。
-2. **危险命令红色警报拦截（Dangerous Command Guard）**：实时检测 Agent 工具调用中的 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm`，瞬间弹出红色 `⚠️ DANGER` 警报，点击气泡直达对应终端/IDE。
+2. **危险命令警报与拦截（Dangerous Command Guard）**：实时检测 Agent 工具调用中的 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm`，瞬间弹出红色 `⚠️ DANGER` 警报，点击气泡直达对应终端/IDE。警报本身不会阻止命令；如需真正拦截，请在 Claude Code 中启用可选的 `PreToolUse` hook `hooks/guard-dangerous-command.mjs`（它解析命令参数，能识别 `rm -fr`、`rm -r -f`、PowerShell `Remove-Item -Recurse` 等变体，配置见 [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json)；设置 `SLIMEPULSE_GUARD_MODE=ask` 可改为请你确认后再执行）。
 3. **透明果冻肚皮 3 槽位暂存胶囊**：最多吞入 3 条报错日志、代码或剪贴板片段（肚内实时可见悬浮小胶囊），随时一键“吐”回系统剪贴板。
 4. **代码语言染色吸收 + Commit 进化解锁**：编辑 `.rs` / `.py` / `.ts` / `.go` 文件时果冻实时混合语言光学色泽；完成任务与提交累计本地 XP（`Lv.1→Lv.5`），自动解锁小草芽 → 墨镜 → 耳机 → 巫师帽 → 小皇冠。
 5. **一键导出“本周史莱姆编程战报卡 PNG”**：纯代码合成 `800×420` 暗黑玻璃战报图，展示当前史莱姆造型、等级、消耗 Token、主力语言与 Slime DNA，发 X / Discord / 朋友圈自带传播力。

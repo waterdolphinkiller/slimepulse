@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node scripts/test-slimepulse.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs",
     "test:v2": "node scripts/test-v2-functional.mjs",
     "test:v3": "node scripts/test-v3-suite.mjs",
     "doctor": "node scripts/slimepulse-doctor.mjs",
