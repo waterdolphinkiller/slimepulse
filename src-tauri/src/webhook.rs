@@ -57,11 +57,25 @@ struct UsagePayload {
 }
 
 /// Detects high-risk shell/SQL commands so SlimePulse immediately flashes a red DANGER alert.
+/// This only alerts. To actually stop a command, install hooks/guard-dangerous-command.mjs
+/// as a Claude Code PreToolUse hook (see README), which parses flags instead of matching text.
 fn detect_dangerous_command(text: &str) -> Option<&'static str> {
     let lower = text.to_lowercase();
     const PATTERNS: &[(&str, &str)] = &[
         ("rm -rf", "rm -rf"),
+        ("rm -fr", "rm -rf"),
+        ("rm -r -f", "rm -rf"),
+        ("rm -f -r", "rm -rf"),
+        ("rm --recursive --force", "rm -rf"),
+        ("rm --force --recursive", "rm -rf"),
+        ("remove-item -recurse", "Remove-Item -Recurse"),
+        ("rd /s /q", "rd /s /q"),
+        ("rmdir /s /q", "rmdir /s /q"),
         ("git push --force", "git push --force"),
+        ("git push origin +", "git push --force"),
+        ("git clean -fd", "git clean -fd"),
+        ("truncate table", "TRUNCATE TABLE"),
+        ("mkfs", "mkfs"),
         ("git push -f", "git push -f"),
         ("git reset --hard", "git reset --hard"),
         ("drop table", "DROP TABLE"),
