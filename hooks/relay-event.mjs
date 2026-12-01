@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/**
+ * Event hook for Claude Code, Codex CLI and Gemini CLI that feeds SlimePulse.
+ *
+ *   node hooks/relay-event.mjs --agent codex     (in ~/.codex/hooks.json)
+ *   node hooks/relay-event.mjs --agent gemini    (in ~/.gemini/settings.json)
+ *   node hooks/relay-event.mjs --agent claude    (in ~/.claude/settings.json)
+ *
+ * For every hook event it:
+ *   1. records the session's latest state in ~/.slimepulse/sessions/ (read by
+ *      `npm run sessions`, the multi-session view), and
+ *   2. forwards the event, with Gemini event names translated to Claude Code ones and the
+ *      session id prefixed by the agent, to the desktop app at 127.0.0.1:47890/claude-hook, so
+ *      each Codex and Gemini session gets its own slime too.
+ *
+ * It never blocks or slows the agent: errors are swallowed, the HTTP call gives up after 800 ms,
+ * and it always exits 0 (Gemini also gets the "{}" it expects on stdout).
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { detectAgent, normalizeEvent } from './agents.mjs';
+
+export function sessionsDir(env = process.env) {
+  return path.join(env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse'), 'sessions');
+}
+
+export function writeSessionRecord(record, env = process.env) {
+  const dir = sessionsDir(env);
+  fs.mkdirSync(dir, { recursive: true });
+  const safe = `${record.agent}-${record.sessionId}`.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120);
+  const file = path.join(dir, `${safe}.json`);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(record));
+  fs.renameSync(tmp, file); // atomic, so concurrent hooks never leave a half-written file
+  return file;
+}
+
+async function main() {
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  let payload = {};
+  try {
+    payload = JSON.parse(raw || '{}');
+  } catch {
+    payload = {};
+  }
+  const agent = detectAgent(payload);
+  try {
+    const { forward, record } = normalizeEvent(agent, payload);
+    try {
+      writeSessionRecord(record);
+    } catch {
+      /* the view is best effort */
+    }
+    const url = process.env.SLIMEPULSE_URL || 'http://127.0.0.1:47890/claude-hook';
+    if (url !== 'off') {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 800);
+      try {
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(forward), signal: ctrl.signal });
+      } catch {
+        /* desktop app not running */
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  } finally {
+    if (agent === 'gemini') process.stdout.write('{}\n');
+  }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) main().finally(() => process.exit(0));

@@ -1,0 +1,67 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "name": "slimepulse-guard",
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/guard-dangerous-command.mjs --agent gemini",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "name": "slimepulse-events",
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent gemini",
+            "timeout": 2000
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "name": "slimepulse-events",
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent gemini",
+            "timeout": 2000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "name": "slimepulse-events",
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent gemini",
+            "timeout": 2000
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "name": "slimepulse-events",
+            "type": "command",
+            "command": "node /path/to/slimepulse/hooks/relay-event.mjs --agent gemini",
+            "timeout": 2000
+          }
+        ]
+      }
+    ]
+  }
+}
