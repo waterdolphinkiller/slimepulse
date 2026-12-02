@@ -1,4 +1,4 @@
-import type { SlimeV2Overlay } from "./slimeEngine.ts";
+import type { SlimeBodyGeometry, SlimeV2Overlay } from "./slimeEngine.ts";
 import type { SlimeDNA } from "./types.ts";
 import { SLIME_PALETTES } from "./slimeEngine.ts";
 
@@ -42,6 +42,9 @@ uniform float uNightGlow;   // 0..1 bioluminescent jellyfish mode
 uniform float uShowGrid;    // 1.0 in preview.html sandbox (refracts live grid!), 0.0 in transparent desktop overlay
 uniform float uWallSide;    // -1 left, 0 desk, +1 right
 uniform float uWallY;       // vertical wall slide offset
+uniform float uUseBody;     // 1.0 on the desktop: the body comes from the 2D soft-body engine (uBody)
+uniform vec4  uBody;        // world-space body centre.xy, radius x, radius y (above the centre)
+uniform vec3  uFloor;       // uv-space floor shadow centre.xy, shadow scale (shrinks while hopping)
 
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -62,17 +65,26 @@ float sdPudding(vec3 p, float rx, float ry) {
 }
 
 float mapSlime(vec3 p) {
-  float sx = clamp(1.0 + uSquash * 0.25, 0.78, 1.28);
-  float sy = 1.0 / sx; // Strict volume conservation!
-
-  float rx = 0.58 * uFatness * sx * (1.0 + uMelt * 0.55);
-  float ry = 0.48 * (1.0 + (uFatness - 1.0) * 0.7) * sy * max(0.20, 1.0 - uMelt * 0.78);
-
-  vec3 center = vec3(0.0, -0.22 + (ry - 0.48) * 0.65, 0.0);
-  if (abs(uWallSide) > 0.5) {
-    center = vec3(uWallSide * 0.68, uWallY, 0.0);
-    rx = 0.28 * uFatness;
-    ry = 0.58;
+  float rx;
+  float ry;
+  vec3 center;
+  if (uUseBody > 0.5) {
+    // Desktop: the 2D soft-body engine owns the body (hops, squash, fatness, melt, wall-stick)
+    // and draws the face and accessories on it, so the jelly must be exactly that body.
+    center = vec3(uBody.xy, 0.0);
+    rx = uBody.z;
+    ry = uBody.w;
+  } else {
+    float sx = clamp(1.0 + uSquash * 0.25, 0.78, 1.28);
+    float sy = 1.0 / sx; // Strict volume conservation!
+    rx = 0.58 * uFatness * sx * (1.0 + uMelt * 0.55);
+    ry = 0.48 * (1.0 + (uFatness - 1.0) * 0.7) * sy * max(0.20, 1.0 - uMelt * 0.78);
+    center = vec3(0.0, -0.22 + (ry - 0.48) * 0.65, 0.0);
+    if (abs(uWallSide) > 0.5) {
+      center = vec3(uWallSide * 0.68, uWallY, 0.0);
+      rx = 0.28 * uFatness;
+      ry = 0.58;
+    }
   }
 
   vec3 lp = p - center;
@@ -148,8 +160,11 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y) * 2.0;
 
   // Subtle floor shadow + optical green caustic pool under the slime
-  vec2 floorP = uv - vec2(0.0, -0.60);
-  float shDist = length(vec2(floorP.x * 0.78 / max(1.0, uFatness), floorP.y * 4.4));
+  vec2 floorP = uv - (uUseBody > 0.5 ? uFloor.xy : vec2(0.0, -0.60));
+  // Shadow width follows the body width (0.475 uv = the resting body); it shrinks while hopping.
+  float shScale = uUseBody > 0.5 ? max(0.3, uFloor.z) : 1.0;
+  float shWide = uUseBody > 0.5 ? 0.475 / max(0.05, uBody.z / 1.222) : 1.0 / max(1.0, uFatness);
+  float shDist = length(vec2(floorP.x * 0.78 * shWide, floorP.y * 4.4)) / shScale;
   float shadow = smoothstep(0.72, 0.08, shDist) * 0.46 * (1.0 - abs(uWallSide) * 0.85);
   float caustic = smoothstep(0.56, 0.04, shDist) * (0.48 + uNightGlow * 0.22) * (1.0 - abs(uWallSide) * 0.85);
 
@@ -234,6 +249,33 @@ void main() {
 }
 `;
 
+/** Fragment-shader camera: ro = (0, CAM_Y, 2.35), rd = normalize(uv * 0.52, -1). */
+const CAM_SCALE = 0.52 * 2.35; // world units per uv unit on the z = 0 plane
+const CAM_Y = 0.02;
+
+/**
+ * Converts the 2D engine's body (canvas pixels, y down) into the shader's world space, so the
+ * WebGL jelly is drawn exactly under the face and accessories. Assumes the WebGL canvas covers
+ * the same CSS box as the 2D canvas (both are 280x280 in #pet-stage).
+ */
+export function bodyToShaderSpace(b: SlimeBodyGeometry): {
+  center: [number, number];
+  radii: [number, number];
+  floor: [number, number];
+  shadowScale: number;
+} {
+  const half = Math.min(b.width, b.height) / 2;
+  const uvX = (px: number) => (px - b.width / 2) / half;
+  const uvY = (py: number) => (b.height / 2 - py) / half;
+  return {
+    center: [CAM_SCALE * uvX(b.cx), CAM_Y + CAM_SCALE * uvY(b.cy)],
+    radii: [(CAM_SCALE * b.rx) / half, (CAM_SCALE * b.ry) / half],
+    // Same spot and shrink as the 2D engine's own shadow (groundY + 5, 1 - lift / 88).
+    floor: [uvX(b.cx), uvY(b.groundY + 5)],
+    shadowScale: Math.max(0.45, 1 - b.liftY / 88),
+  };
+}
+
 /**
  * Pure-Code WebGL2 Optical Jelly Shader Controller.
  * Initializes a WebGL2 context on a dedicated canvas beneath the 2D HUD/Face canvas.
@@ -251,7 +293,7 @@ export class WebGLSlimeShader {
     const names = [
       "uTime", "uRes", "uColorMid", "uColorSss", "uAlpha", "uFatness",
       "uSquash", "uSplitX", "uPoke", "uMelt", "uBass", "uNightGlow",
-      "uShowGrid", "uWallSide", "uWallY",
+      "uShowGrid", "uWallSide", "uWallY", "uUseBody", "uBody", "uFloor",
     ];
     for (const n of names) {
       this.uniforms[n] = gl.getUniformLocation(prog, n);
@@ -306,6 +348,8 @@ export class WebGLSlimeShader {
     wallSide: number;
     wallYNorm: number;
     showGrid: boolean;
+    /** Desktop: draw the body the 2D engine laid the face out on (see bodyToShaderSpace). */
+    body?: SlimeBodyGeometry | null;
   }): void {
     const { gl } = this;
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
@@ -335,6 +379,16 @@ export class WebGLSlimeShader {
     gl.uniform1f(this.uniforms.uShowGrid, params.showGrid ? 1.0 : 0.0);
     gl.uniform1f(this.uniforms.uWallSide, params.wallSide);
     gl.uniform1f(this.uniforms.uWallY, params.wallYNorm);
+
+    if (params.body) {
+      const s = bodyToShaderSpace(params.body);
+      gl.uniform1f(this.uniforms.uUseBody, 1);
+      gl.uniform4f(this.uniforms.uBody, s.center[0], s.center[1], s.radii[0], s.radii[1]);
+      gl.uniform3f(this.uniforms.uFloor, s.floor[0], s.floor[1], s.shadowScale);
+      gl.uniform1f(this.uniforms.uWallSide, params.body.wallSide);
+    } else {
+      gl.uniform1f(this.uniforms.uUseBody, 0);
+    }
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
