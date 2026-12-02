@@ -1,0 +1,3139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion</title>
+  <meta name="description" content="Free open-source 3D slime desktop pet for Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor. Tracks token spend, flags rm -rf, catches lazy “done” claims." />
+  <meta name="keywords" content="slime desktop pet, 3D slime, interactive slime online, translucent jelly slime, AI coding companion, Claude Code desktop pet, Codex CLI token tracker, dangerous command guard, lazy agent catcher, MCP server, Tauri desktop pet, 史莱姆桌宠, AI 编程桌宠" />
+  <meta name="author" content="waterdolphinkiller" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#060908" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F2EB" media="(prefers-color-scheme: light)" />
+
+  <!-- Canonical & Internationalization -->
+  <link rel="canonical" href="https://waterdolphinkiller.github.io/slimepulse/" />
+  <link rel="alternate" hreflang="en" href="https://waterdolphinkiller.github.io/slimepulse/" />
+  <link rel="alternate" hreflang="x-default" href="https://waterdolphinkiller.github.io/slimepulse/" />
+  <!-- Google Search Console: keep your <meta name="google-site-verification" content="..." /> tag here when deploying -->
+
+  <!-- Open Graph (2026 Rich Preview) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SlimePulse" />
+  <meta property="og:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
+  <meta property="og:description" content="Poke and stretch a 60 FPS translucent jelly slime in your browser, or install the free desktop slime pet that watches Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
+  <meta property="og:url" content="https://waterdolphinkiller.github.io/slimepulse/" />
+  <meta property="og:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/banner.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="400" />
+  <meta property="og:image:alt" content="SlimePulse: a translucent 3D jelly slime desktop pet for AI coding agents" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
+  <meta name="twitter:description" content="A squishy 3D jelly slime in your browser, and a free desktop slime pet for Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
+  <meta name="twitter:image:alt" content="SlimePulse: a translucent 3D jelly slime desktop pet for AI coding agents" />
+  <meta name="twitter:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/banner.png" />
+
+  <!-- Inline Optical Jade Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='36%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23A7F3D0'/%3E%3Cstop offset='55%25' stop-color='%2316A373'/%3E%3Cstop offset='100%25' stop-color='%23064E3B'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M32 10C18 10 10 22 10 38c0 11 9 16 22 16s22-5 22-16C54 22 46 10 32 10z' fill='url(%23g)'/%3E%3Cellipse cx='24' cy='24' rx='6' ry='3' transform='rotate(-25 24 24)' fill='rgba(255,255,255,0.72)'/%3E%3C/svg%3E" />
+
+  <!-- Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- 2026 GEO/AEO Structured Data Graph (WebSite + SoftwareApplication + WebApplication + HowTo + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#website",
+        "url": "https://waterdolphinkiller.github.io/slimepulse/",
+        "name": "SlimePulse",
+        "alternateName": ["SlimePulse 3D Slime", "SlimePulse 史莱姆桌宠"],
+        "description": "Interactive 3D translucent jelly slime you can play with in the browser, and a free open-source slime desktop pet for Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor.",
+        "inLanguage": "en-US"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#software",
+        "name": "SlimePulse",
+        "alternateName": ["SlimePulse 3D Slime Desktop Pet", "SlimePulse 史莱姆 AI 桌宠"],
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Slime desktop pet and AI coding companion",
+        "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
+        "softwareVersion": "6.1.1",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://waterdolphinkiller.github.io/slimepulse/",
+        "downloadUrl": "https://github.com/waterdolphinkiller/slimepulse/releases/latest",
+        "codeRepository": "https://github.com/waterdolphinkiller/slimepulse",
+        "screenshot": "https://waterdolphinkiller.github.io/slimepulse/assets/banner.png",
+        "programmingLanguage": ["Rust", "TypeScript", "GLSL"],
+        "keywords": "slime desktop pet, 3D jelly slime, AI coding companion, Claude Code desktop pet, Codex CLI token tracker, dangerous command guard, lazy agent catcher, MCP server",
+        "audience": {
+          "@type": "Audience",
+          "audienceType": "Developers who use AI coding agents, and anyone who likes a squishy desktop slime"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "60 FPS translucent 3D jelly slime that lives on your desktop and reacts to AI coding agents in real time",
+          "Token spend tracker that reads the local session logs of Claude Code, OpenAI Codex CLI and OpenCode, with a burp alert at $2.00",
+          "Dangerous command guard for rm -rf, git push --force and DROP TABLE, with an optional hook that blocks them before they run",
+          "Lazy agent catcher that checks an agent's \"done\" against the tests it ran and the code it changed",
+          "One slime per agent session, with click-to-focus terminal",
+          "Belly clipboard shelf that holds up to 3 snippets",
+          "Bundled stdio MCP server for Cursor, Gemini CLI and custom agents",
+          "Meeting stealth melt for Zoom, OBS, Microsoft Teams, Loom and Screen Studio",
+          "Weekly Slime Coding Card PNG and shareable Slime DNA",
+          "Local-first privacy: key codes are discarded, no accounts, no telemetry"
+        ]
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#sandbox",
+        "name": "SlimePulse 3D Slime Sandbox",
+        "url": "https://waterdolphinkiller.github.io/slimepulse/#atelier",
+        "browserRequirements": "Requires a WebGL-capable browser",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#howto",
+        "name": "How to install the SlimePulse slime desktop pet for Claude Code, Codex and Cursor",
+        "description": "Download the free installer for Windows, macOS or Linux, open it once, and connect your AI coding agents.",
+        "totalTime": "PT2M",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Download the installer",
+            "text": "Get the Windows .exe, the macOS universal .dmg, or the Linux .AppImage or .deb from the latest GitHub release."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Open it the first time",
+            "text": "The builds are not signed with a paid certificate yet, so Windows and macOS show a one-time warning. On Windows click More info, then Run anyway; on macOS use Open Anyway in Privacy & Security."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Connect your AI coding agents",
+            "text": "Claude Code: tray icon, One-Click Claude Code Hooks. Codex CLI and OpenCode are followed automatically through their session logs. Cursor and Gemini CLI connect through the bundled MCP server."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I play with the 3D slime online without downloading anything?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The 3D slime sandbox at the top of this page runs in any modern browser. Poke the translucent jelly, grab and stretch it until it snaps back, split it into a mini-slime, feed it tokens until it burps, wave your mouse to make it chomp the cursor, and switch tints with optional ASMR foley sound. Nothing is uploaded."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What makes this jelly slime different from pixel desktop pets?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every mood is a change in that shader, not a new animation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does SlimePulse include ASMR slime physics and sound?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, bubble pops, muted typing ripples, and coin clinks when tokens drop into the slime's belly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does SlimePulse track AI token spend without API keys?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It reads the session logs that Claude Code (~/.claude/projects), OpenAI Codex CLI (~/.codex/sessions) and OpenCode (~/.local/share/opencode) already write on your computer. The slime grows plumper as the session costs more and burps at $2.00 (you can change the budget). No API keys, accounts or telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which AI coding agents does the slime work with?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Claude Code (one-click hooks from the tray icon, plus its session logs), OpenAI Codex CLI and OpenCode (followed automatically through their session logs), and Cursor and Gemini CLI through the bundled stdio MCP server (node mcp-server/index.mjs). Optional hooks in the repository add command blocking for Claude Code, Codex CLI and Gemini CLI, and the lazy catcher for Claude Code and Codex CLI."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can the slime catch an AI agent that says \"done\" when it isn't?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, for Claude Code and Codex CLI. When the agent finishes a turn, the optional lazy catcher reads that turn from the agent's own session log and compares the final reply with what it ran and changed: tests claimed but never run, code changed after the last test run, skipped or weakened tests, TODO placeholders, or its own to-do list still open. The slime raises an eyebrow and says what it caught; block mode sends the agent back to finish."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How big is the SlimePulse download?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "About 2 MB for the Windows installer, 5 MB for macOS and 3 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Windows or macOS warn me the first time I open it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy & Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does SlimePulse record my keystrokes or send data to the cloud?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The typing animation discards key codes in Rust the moment they arrive (EventType::KeyPress(_)), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 only. SlimePulse is MIT-licensed, with no accounts and no telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when I share my screen in Zoom, Teams, OBS or Loom?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The meeting stealth melt notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, melts the slime into a flat puddle at the bottom of the screen and mutes its sounds until the call ends."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — OBSIDIAN JADE ATELIER & SUNLIT ALABASTER GALLERY
+    ========================================================================= */
+    :root {
+      color-scheme: dark;
+      --bg: #060908;
+      --bg-elevated: #0C1210;
+      --surface: #101916;
+      --surface-glass: rgba(8, 13, 11, 0.64);
+      --surface-glass-strong: rgba(11, 18, 15, 0.84);
+      --ink: #F3EFE6;
+      --ink-muted: #98AAA3;
+      --ink-subtle: #64766F;
+      --border: rgba(243, 239, 230, 0.10);
+      --border-strong: rgba(243, 239, 230, 0.20);
+      --accent: #34D399;
+      --accent-bright: #6EE7B7;
+      --accent-soft: rgba(52, 211, 153, 0.13);
+      --accent-ink: #06130E;
+      --gold: #DFBC72;
+      --gold-soft: rgba(223, 188, 114, 0.16);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.30);
+      --shadow-md: 0 20px 56px rgba(0, 0, 0, 0.56);
+      --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-sm: 9px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+      --max-w: 1220px;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #F5F2EB;
+      --bg-elevated: #ECE7DC;
+      --surface: #FCFBF7;
+      --surface-glass: rgba(252, 251, 247, 0.72);
+      --surface-glass-strong: rgba(252, 251, 247, 0.90);
+      --ink: #0E1A16;
+      --ink-muted: #4C5D57;
+      --ink-subtle: #768781;
+      --border: rgba(14, 26, 22, 0.10);
+      --border-strong: rgba(14, 26, 22, 0.19);
+      --accent: #0F7655;
+      --accent-bright: #16A373;
+      --accent-soft: rgba(15, 118, 85, 0.09);
+      --accent-ink: #FCFBF7;
+      --gold: #8A621B;
+      --gold-soft: rgba(138, 98, 27, 0.12);
+      --danger: #C53F28;
+      --danger-soft: rgba(197, 63, 40, 0.11);
+      --shadow-sm: 0 4px 18px rgba(14, 26, 22, 0.06);
+      --shadow-md: 0 20px 56px rgba(14, 26, 22, 0.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background-color: var(--bg);
+      color: var(--ink);
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.62;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      transition: background-color 0.55s var(--ease-out-expo), color 0.45s var(--ease-out-expo);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid var(--bg); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ink-subtle); }
+
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      z-index: 140; transition: width 0.08s linear;
+    }
+    .skip-link {
+      position: absolute; left: -9999px; top: 12px; padding: 8px 14px;
+      background: var(--ink); color: var(--bg); border-radius: var(--radius-sm);
+      z-index: 200; font-size: 13px; text-decoration: none;
+    }
+    .skip-link:focus { left: 16px; }
+    .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px); }
+
+    /* Header */
+    .site-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      background: var(--surface-glass);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.45s var(--ease-out-expo), border-color 0.45s var(--ease-out-expo);
+    }
+    .nav-inner { height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 600; letter-spacing: -0.02em; font-size: 15px; white-space: nowrap; }
+    .brand-mark {
+      width: 22px; height: 22px;
+      border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+      background: radial-gradient(circle at 34% 28%, #A7F3D0 0%, var(--accent) 55%, #064E3B 100%);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.65), 0 0 16px rgba(52, 211, 153, 0.35);
+      flex-shrink: 0; transition: transform 0.5s var(--ease-spring);
+    }
+    .brand:hover .brand-mark { transform: scale(1.14, 0.88); }
+    .brand-ver { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--ink-subtle); padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-pill); }
+    .nav-links { display: flex; align-items: center; gap: 26px; list-style: none; margin: 0; padding: 0; }
+    .nav-links a { text-decoration: none; color: var(--ink-muted); font-size: 13.5px; font-weight: 500; transition: color 0.25s ease; position: relative; padding: 4px 0; }
+    .nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: right; transition: transform 0.35s var(--ease-out-expo); }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border); background: var(--surface-glass-strong); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: border-color 0.25s ease, transform 0.3s var(--ease-spring);
+    }
+    .icon-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 15px;
+      border-radius: var(--radius-pill); background: var(--ink); color: var(--bg);
+      text-decoration: none; font-size: 13px; font-weight: 500;
+      transition: transform 0.3s var(--ease-spring), opacity 0.25s ease; white-space: nowrap;
+    }
+    .nav-cta:hover { transform: translateY(-1px); opacity: 0.92; }
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 840px) { .nav-links { display: none; } .mobile-menu-btn { display: inline-flex; } }
+    .mobile-drawer { display: none; border-bottom: 1px solid var(--border); background: var(--surface); padding: 14px clamp(18px, 4vw, 44px) 18px; }
+    .mobile-drawer.open { display: block; }
+    .mobile-drawer a { display: block; padding: 9px 0; text-decoration: none; color: var(--ink); font-size: 14.5px; font-weight: 500; border-bottom: 1px solid var(--border); }
+    .mobile-drawer a:last-child { border-bottom: none; }
+
+    /* =========================================================================
+       FULL-BLEED 100SVH THREE.JS OPTICAL HERO
+    ========================================================================= */
+    .hero-spatial {
+      position: relative;
+      width: 100%;
+      min-height: 100svh;
+      min-height: max(100vh, 720px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 62px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    #three-canvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block; z-index: 1;
+      cursor: grab; touch-action: pan-y;
+    }
+    #three-canvas:active { cursor: grabbing; }
+
+    .hero-vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 68% at 62% 48%, transparent 36%, rgba(6, 9, 8, 0.58) 100%),
+        linear-gradient(180deg, rgba(6, 9, 8, 0.32) 0%, transparent 18%, transparent 78%, rgba(6, 9, 8, 0.74) 100%);
+      transition: opacity 0.55s ease;
+    }
+    html[data-theme="light"] .hero-vignette {
+      background:
+        radial-gradient(ellipse 68% 68% at 62% 48%, transparent 40%, rgba(236, 231, 220, 0.45) 100%),
+        linear-gradient(180deg, rgba(245, 242, 235, 0.34) 0%, transparent 18%, transparent 78%, rgba(245, 242, 235, 0.70) 100%);
+    }
+
+    .hero-overlay {
+      position: relative; z-index: 4; flex: 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none;
+      padding: clamp(22px, 3.8vh, 40px) 0 clamp(18px, 2.8vh, 26px);
+    }
+    .hero-stage-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 460px) 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: auto;
+    }
+    @media (max-width: 920px) { .hero-stage-grid { grid-template-columns: 1fr; gap: 14px; } }
+
+    .hero-editorial { pointer-events: auto; padding-top: clamp(6px, 2vh, 24px); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px;
+    }
+    .eyebrow-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+      animation: pulseDot 2.8s ease-in-out infinite;
+    }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.65; } }
+
+    h1.hero-title {
+      margin: 0 0 18px;
+      font-family: var(--font-serif); font-weight: 400;
+      font-size: clamp(46px, 5.5vw, 76px); line-height: 0.96; letter-spacing: -0.02em;
+      color: var(--ink); text-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+    html[data-theme="light"] h1.hero-title { text-shadow: none; }
+    h1.hero-title em { font-style: italic; color: var(--accent); }
+    .hero-desc { margin: 0 0 24px; font-size: 15px; line-height: 1.66; color: var(--ink-muted); max-width: 41ch; }
+    .hero-cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px; height: 43px; padding: 0 22px;
+      border-radius: var(--radius-pill); background: var(--ink); color: var(--bg);
+      text-decoration: none; font-size: 13.5px; font-weight: 500; border: 1px solid var(--ink);
+      cursor: pointer; box-shadow: var(--shadow-sm);
+      transition: transform 0.35s var(--ease-spring), box-shadow 0.35s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px; height: 43px; padding: 0 18px;
+      border-radius: var(--radius-pill); background: var(--surface-glass);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 500;
+      border: 1px solid var(--border-strong); cursor: pointer;
+      transition: transform 0.35s var(--ease-spring), border-color 0.25s ease;
+    }
+    .btn-secondary:hover { transform: translateY(-2px); border-color: var(--ink); }
+    .hero-micro-hint { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-subtle); }
+
+    /* Right Floating Telemetry HUD */
+    .hero-right-hud { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-top: 4px; }
+    @media (max-width: 920px) { .hero-right-hud { align-items: flex-start; min-height: 220px; } }
+    .telemetry-strip { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+    .hud-pill {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: var(--radius-pill);
+      background: var(--surface-glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+      color: var(--ink); box-shadow: var(--shadow-sm);
+    }
+    .hud-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .hud-pill.gold { color: var(--gold); border-color: var(--gold-soft); }
+
+    .speech-bubble {
+      pointer-events: auto; max-width: 340px; padding: 8px 15px;
+      border-radius: var(--radius-pill); background: var(--surface-glass-strong);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: var(--ink); border: 1px solid var(--border-strong); box-shadow: var(--shadow-md);
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; cursor: pointer;
+      opacity: 1; transform: translateY(0) scale(1);
+      transition: opacity 0.3s var(--ease-out-expo), transform 0.4s var(--ease-spring), background-color 0.25s ease;
+    }
+    .speech-bubble.hidden { opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.95); }
+    .speech-bubble.urgent { background: var(--danger); color: #FFFFFF; border-color: transparent; box-shadow: 0 12px 32px rgba(248, 113, 113, 0.35); }
+
+    .belly-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+    .gem-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+      border-radius: var(--radius-pill); background: var(--surface-glass-strong);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: var(--ink); border: 1px solid var(--accent); font-family: var(--font-mono);
+      font-size: 11px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-sm);
+      transition: transform 0.25s var(--ease-spring), background-color 0.2s ease, color 0.2s ease;
+    }
+    .gem-pill:hover { transform: translateY(-2px); background: var(--accent); color: var(--accent-ink); }
+    .gem-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .gem-pill:hover .gem-dot { background: var(--accent-ink); }
+
+    /* Bottom Floating Showcase Dock */
+    .hero-dock {
+      pointer-events: auto; margin-top: 20px;
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+      padding: 14px 18px 16px; box-shadow: var(--shadow-md);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
+    }
+    .dock-top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .tab-bar {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      border-radius: var(--radius-pill); background: rgba(128, 128, 128, 0.10);
+      border: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+      padding: 6px 14px; border-radius: var(--radius-pill); cursor: pointer;
+      transition: color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { background: var(--ink); color: var(--bg); box-shadow: var(--shadow-sm); }
+
+    .flavor-strip { display: inline-flex; align-items: center; gap: 8px; }
+    .strip-label { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-subtle); margin-right: 4px; }
+    .swatch-btn {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; padding: 0;
+      transition: transform 0.3s var(--ease-spring), box-shadow 0.25s ease;
+    }
+    .swatch-btn:hover { transform: scale(1.16); }
+    .swatch-btn.active { box-shadow: 0 0 0 2px var(--ink); transform: scale(1.10); }
+    .color-input-wrap {
+      position: relative; width: 22px; height: 22px; border-radius: 50%; overflow: hidden;
+      border: 1px solid var(--border-strong); cursor: pointer;
+      background: conic-gradient(#16A373, #06B6D4, #EC4899, #DFBC72, #8B5CF6, #16A373);
+    }
+    .color-input-wrap input[type="color"] { position: absolute; inset: -6px; width: 34px; height: 34px; border: none; opacity: 0; cursor: pointer; }
+
+    .tab-panel { display: none; animation: panelIn 0.35s var(--ease-out-expo); }
+    .tab-panel.active { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .control-cluster { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .ctrl-btn {
+      display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08); color: var(--ink);
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.25s var(--ease-spring); white-space: nowrap;
+    }
+    .ctrl-btn svg { width: 14px; height: 14px; stroke-width: 1.75; flex-shrink: 0; opacity: 0.82; }
+    .ctrl-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .ctrl-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .ctrl-btn.accent-btn { background: var(--accent-soft); border-color: rgba(52, 211, 153, 0.32); color: var(--accent); }
+    .ctrl-btn.accent-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .ctrl-btn.danger-btn { background: var(--danger-soft); border-color: rgba(248, 113, 113, 0.32); color: var(--danger); }
+    .ctrl-btn.danger-btn:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .ctrl-select {
+      height: 34px; padding: 0 26px 0 11px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink);
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; outline: none;
+    }
+    .slider-pill {
+      display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08); font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted);
+    }
+    .slider-pill input[type="range"] { width: 80px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Below-the-Fold Sections */
+    .section { padding: clamp(60px, 8.5vh, 100px) 0; border-top: 1px solid var(--border); position: relative; z-index: 5; background: var(--bg); }
+    .section-head { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: end; margin-bottom: clamp(32px, 4.5vh, 48px); }
+    @media (max-width: 800px) { .section-head { grid-template-columns: 1fr; gap: 12px; } }
+    .section-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+    h2.section-title { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: clamp(34px, 4.3vw, 50px); line-height: 1.03; letter-spacing: -0.02em; }
+    .section-lead { margin: 0; color: var(--ink-muted); font-size: 15px; max-width: 48ch; }
+
+    /* Editorial Storytelling & GEO Narrative Section */
+    .story-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(24px, 4vw, 52px); align-items: start; }
+    @media (max-width: 880px) { .story-grid { grid-template-columns: 1fr; } }
+    .story-prose p { margin: 0 0 18px; font-size: 16px; line-height: 1.78; color: var(--ink-muted); }
+    .story-prose p:first-child { font-size: 18px; color: var(--ink); line-height: 1.68; }
+    .story-prose strong { color: var(--ink); font-weight: 600; }
+    .story-fact-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 26px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .story-fact-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+    .story-fact-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+    .story-fact-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .story-fact-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .story-fact-list span { color: var(--ink-subtle); }
+    .story-fact-list strong { color: var(--ink); font-weight: 600; text-align: right; }
+
+    .cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 960px) { .cap-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .cap-grid { grid-template-columns: 1fr; } }
+    .cap-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      transition: transform 0.4s var(--ease-spring), border-color 0.3s ease, box-shadow 0.4s ease;
+    }
+    .cap-card:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+    .cap-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .cap-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-subtle); letter-spacing: 0.08em; }
+    .cap-badge { font-family: var(--font-mono); font-size: 10.5px; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); }
+    .cap-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+    .cap-card p { margin: 0; font-size: 13.8px; color: var(--ink-muted); line-height: 1.62; }
+    .cap-action { align-self: flex-start; border: none; background: transparent; padding: 0; color: var(--accent); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: gap 0.25s var(--ease-spring); }
+    .cap-action:hover { gap: 9px; }
+
+    .agents-layout { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 20px; align-items: stretch; }
+    @media (max-width: 880px) { .agents-layout { grid-template-columns: 1fr; } }
+    .agent-list { display: flex; flex-direction: column; gap: 10px; }
+    .agent-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 18px 20px; cursor: pointer; text-align: left; width: 100%;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      transition: border-color 0.25s ease, transform 0.3s var(--ease-spring);
+    }
+    .agent-row:hover { border-color: var(--border-strong); transform: translateX(3px); }
+    .agent-row.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-sm); }
+    .agent-row h3 { margin: 0 0 4px; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+    .agent-row p { margin: 0; font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+    .agent-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-subtle); border: 1px solid var(--border); padding: 3px 8px; border-radius: var(--radius-pill); white-space: nowrap; flex-shrink: 0; }
+    .agent-row.active .agent-tag { color: var(--accent); border-color: rgba(52, 211, 153, 0.35); background: var(--accent-soft); }
+
+    .code-atelier { background: #090F0D; color: #E7F0EC; border: 1px solid var(--border-strong); border-radius: var(--radius-md); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md); }
+    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid rgba(243, 239, 230, 0.09); font-family: var(--font-mono); font-size: 11.5px; color: #93ABA2; }
+    .copy-btn { border: 1px solid rgba(243, 239, 230, 0.16); background: rgba(243, 239, 230, 0.06); color: #E7F0EC; font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .copy-btn:hover { background: rgba(52, 211, 153, 0.16); border-color: #34D399; }
+    .code-body { margin: 0; padding: 18px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; flex: 1; color: #D8E8E1; white-space: pre; }
+
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow-x: auto; }
+    table.spec-table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 13.8px; }
+    table.spec-table th, table.spec-table td { text-align: left; padding: 16px 20px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.spec-table tr:last-child td { border-bottom: none; }
+    table.spec-table thead th { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-subtle); background: var(--bg-elevated); }
+    table.spec-table td:first-child { font-weight: 600; color: var(--ink); width: 24%; }
+    table.spec-table td:nth-child(2) { color: var(--ink); font-weight: 500; }
+    table.spec-table td:nth-child(3) { color: var(--ink-subtle); }
+    .spec-highlight { color: var(--accent); font-weight: 600; }
+
+    .install-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .install-grid { grid-template-columns: 1fr; } }
+    .install-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+    .install-card h3 { margin: 0; font-size: 16px; font-weight: 600; }
+    .install-card p { margin: 0; font-size: 13.5px; color: var(--ink-muted); }
+    .cmd-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: var(--ink); overflow-x: auto; }
+    .cmd-copy { border: none; background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+
+    .faq-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+    .faq-item { border-bottom: 1px solid var(--border); }
+    .faq-q { width: 100%; background: transparent; border: none; padding: 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; font-family: var(--font-sans); font-size: 16px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    .faq-icon { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.35s var(--ease-spring), background-color 0.25s ease; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.45s var(--ease-out-expo), opacity 0.35s ease; opacity: 0; }
+    .faq-item.open .faq-a { max-height: 240px; opacity: 1; }
+    .faq-a p { margin: 0 0 20px; color: var(--ink-muted); font-size: 14.5px; max-width: 72ch; line-height: 1.68; }
+
+    .site-footer { border-top: 1px solid var(--border); padding: 40px 0 56px; color: var(--ink-subtle); font-size: 13px; background: var(--bg); position: relative; z-index: 5; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .footer-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .footer-links a { color: var(--ink-muted); text-decoration: none; transition: color 0.2s ease; }
+    .footer-links a:hover { color: var(--ink); }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: var(--radius-pill);
+      font-family: var(--font-mono); font-size: 12px; box-shadow: var(--shadow-md); z-index: 200;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.4s var(--ease-spring);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.75s var(--ease-out-expo), transform 0.75s var(--ease-out-expo); }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+  <a class="skip-link" href="#atelier">Skip to the 3D slime</a>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#atelier">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>SlimePulse</span>
+        <span class="brand-ver">v6.1.1</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#atelier">3D Slime</a></li>
+          <li><a href="#story">Story</a></li>
+          <li><a href="#capabilities">Capabilities</a></li>
+          <li><a href="#agents">2026 Agents</a></li>
+          <li><a href="#comparison">Specs</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="btn-audio-toggle" type="button" aria-label="Toggle physical foley sound effects" title="Foley Audio: Off (Click to enable)">
+          <svg id="icon-audio" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-theme-toggle" type="button" aria-label="Toggle Obsidian and Alabaster gallery theme" title="Toggle Obsidian / Alabaster">
+          <svg id="icon-theme" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <a class="nav-cta" href="https://github.com/waterdolphinkiller/slimepulse" target="_blank" rel="noopener noreferrer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button class="icon-btn mobile-menu-btn" id="btn-mobile-menu" type="button" aria-label="Open menu" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobile-drawer">
+      <a href="#atelier">3D Slime Sandbox</a>
+      <a href="#story">The Slime Story</a>
+      <a href="#capabilities">Capabilities</a>
+      <a href="#agents">2026 AI Agents</a>
+      <a href="#comparison">Specifications</a>
+      <a href="#install">Quick Start</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- =======================================================================
+         FULL-BLEED 100SVH 2-PASS OPTICAL REFRACTION THREE.JS HERO
+    ======================================================================== -->
+    <section class="hero-spatial" id="atelier" aria-labelledby="hero-heading">
+      <canvas id="three-canvas" aria-label="Interactive 3D translucent jelly slime: drag, poke and stretch it"></canvas>
+      <div class="hero-vignette" aria-hidden="true"></div>
+
+      <div class="container hero-overlay">
+        <div class="hero-stage-grid">
+          <div class="hero-editorial">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>Free &amp; Open Source · Tauri 2 + WebGL · MIT</span>
+            </div>
+            <h1 class="hero-title" id="hero-heading">
+              A living 3D <em>slime</em><br />companion for<br />your AI agents.
+            </h1>
+            <p class="hero-desc">
+              Poke, stretch and play with a 60 FPS translucent jelly slime right here, or install the free desktop slime pet that watches Claude Code, Codex CLI, OpenCode, Gemini CLI &amp; Cursor. It tracks token spend, flags dangerous commands and catches lazy “done” claims, with zero telemetry.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn-primary" href="#install">
+                <span>Install Desktop App</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+              </a>
+              <a class="btn-secondary" href="https://github.com/waterdolphinkiller/slimepulse/releases" target="_blank" rel="noopener noreferrer">
+                <span>macOS · Win · Linux</span>
+              </a>
+            </div>
+            <div class="hero-micro-hint">
+              <span>Drag &amp; stretch jelly · Type any key for live rhythm · Wave to tease · Click to pet</span>
+            </div>
+          </div>
+
+          <div class="hero-right-hud">
+            <div class="telemetry-strip">
+              <span class="hud-pill" id="stat-mode"><span class="dot"></span><span>2-Pass Optical Refraction · 60 FPS</span></span>
+              <span class="hud-pill" id="stat-state">State: IDLE</span>
+              <span class="hud-pill gold" id="stat-cost">$0.90 · 1.07×</span>
+              <span class="hud-pill" id="stat-lv">Lv.5 · 520 XP</span>
+            </div>
+            <div id="bubble" class="speech-bubble hidden" role="status" aria-live="polite"></div>
+            <div id="belly-bar" class="belly-bar" aria-label="Swallowed clipboard snippets"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Showcase Dock -->
+        <div class="hero-dock" aria-label="Interactive feature showcase controls">
+          <div class="dock-top-row">
+            <div class="tab-bar" role="tablist" aria-label="SlimePulse Feature Showcase">
+              <button class="tab-btn active" role="tab" aria-selected="true" data-tab="optics">Optical &amp; Physics</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="agents">AI States &amp; Guard</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="stomach">Token Stomach &amp; Belly</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="soul">Living Soul</button>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <button class="ctrl-btn" id="btn-live-story" type="button" style="border-color:var(--gold-soft);color:var(--gold);background:var(--gold-soft);height:32px;padding:0 12px;border-radius:999px;">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="width:11px;height:11px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span id="story-label">10s Live Story</span>
+              </button>
+              <div class="flavor-strip" aria-label="Optical tint selection">
+              <span class="strip-label">Tint</span>
+              <button class="swatch-btn active" data-flv="classic-green" title="Imperial Jade" aria-label="Imperial Jade" style="background:#109E6B"></button>
+              <button class="swatch-btn" data-flv="cyber-aqua" title="Glacier Sapphire" aria-label="Glacier Sapphire" style="background:#0891B2"></button>
+              <button class="swatch-btn" data-flv="berry-pink" title="Rose Quartz" aria-label="Rose Quartz" style="background:#DB2777"></button>
+              <button class="swatch-btn" data-hex="#C99A3B" title="Champagne Amber" aria-label="Champagne Amber" style="background:#C99A3B"></button>
+              <button class="swatch-btn" data-hex="#7C3AED" title="Amethyst Crystal" aria-label="Amethyst Crystal" style="background:#7C3AED"></button>
+              <label class="color-input-wrap" title="Optical Eyedropper (#HEX)">
+                <input id="color-pick" type="color" value="#109E6B" aria-label="Custom optical color eyedropper" />
+              </label>
+            </div>
+            </div>
+          </div>
+
+          <div class="tab-panel active" id="panel-optics" role="tabpanel">
+            <div class="control-cluster">
+              <button class="ctrl-btn accent-btn" id="btn-split" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="12" r="5"/><circle cx="16.5" cy="12" r="3.5"/></svg>
+                <span>3D Metaball Split</span>
+              </button>
+              <button class="ctrl-btn" id="btn-fling-l" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4v16M9 12h11M13 8l-4 4 4 4"/></svg>
+                <span>Wall-Stick Slide</span>
+              </button>
+              <button class="ctrl-btn" id="btn-stealth" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 17c4-4 14-4 18 0"/><path d="M2 20h20"/></svg>
+                <span>Meeting Stealth Melt</span>
+              </button>
+              <button class="ctrl-btn active" id="btn-night" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>Obsidian Night</span>
+              </button>
+              <button class="ctrl-btn" id="btn-bass" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12h3l2-6 4 12 3-8 2 2h6"/></svg>
+                <span>Bass Resonance</span>
+              </button>
+            </div>
+            <div class="control-cluster">
+              <button class="ctrl-btn" id="btn-color-reset" type="button">Reset Jade</button>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-agents" role="tabpanel">
+            <div class="control-cluster" id="state-btns"></div>
+            <div class="control-cluster">
+              <button class="ctrl-btn" id="btn-multi" type="button">Spawn 2 Terminals</button>
+              <button class="ctrl-btn danger-btn" id="btn-api-alert" type="button">Trigger Danger Guard</button>
+              <div class="slider-pill">
+                <span>GPU</span>
+                <input id="load-slider" type="range" min="0" max="100" value="18" aria-label="Simulate GPU load percentage" />
+                <strong id="load-val">18%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-stomach" role="tabpanel">
+            <div class="control-cluster">
+              <button class="ctrl-btn accent-btn" id="btn-burn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.5 2.5-1.5s2.5.6 2.5 1.6c0 2.4-5 1.4-5 3.8 0 1.1 1.1 1.6 2.5 1.6s2.5-.6 2.5-1.6"/></svg>
+                <span>Burn $0.90 Tokens</span>
+              </button>
+              <button class="ctrl-btn" id="btn-belly-in" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="4" width="12" height="16" rx="3"/><path d="M9 9h6M9 13h4"/></svg>
+                <span>Swallow Snippet</span>
+              </button>
+              <button class="ctrl-btn" id="btn-xp" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.2 5.8 21 7.5 14 2 9.5 9 9 12 2"/></svg>
+                <span>+60 Commit XP</span>
+              </button>
+              <select class="ctrl-select" id="acc-sel" aria-label="Select pure-code 3D accessory">
+                <option value="sprout">Sprout (Lv.1)</option>
+                <option value="shades">Shades (Lv.2)</option>
+                <option value="headphones">Headphones (Lv.3)</option>
+                <option value="wizard">Wizard Hat (Lv.4)</option>
+                <option value="crown" selected>24k Coronet (Lv.5)</option>
+                <option value="none">Pure Optical Crystal</option>
+              </select>
+            </div>
+            <div class="control-cluster">
+              <button class="ctrl-btn" id="btn-export-card" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export Weekly Card PNG</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-soul" role="tabpanel">
+            <div class="control-cluster">
+              <button class="ctrl-btn" id="btn-sneeze" type="button">Sneeze (Crown Tilt)</button>
+              <button class="ctrl-btn" id="btn-bubble" type="button">Blow Bubble → POP</button>
+              <button class="ctrl-btn" id="btn-dizzy" type="button">Shake Dizzy → Pout</button>
+              <button class="ctrl-btn accent-btn" id="btn-chomp" type="button">Chomp Cursor (12s Slime)</button>
+              <button class="ctrl-btn" id="btn-nod" type="button">Late-Night Nod</button>
+              <button class="ctrl-btn" id="btn-empathy" type="button">3× Error Empathy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Story & GEO Context (Human-Natural US Narrative + Citation-Ready Facts) -->
+    <section class="section" id="story" aria-labelledby="story-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">The Story · Why a Living Slime?</div>
+            <h2 class="section-title" id="story-heading">Born from 2 a.m. terminal waits<br />and the joy of a squishy slime.</h2>
+          </div>
+          <p class="section-lead">
+            Why an interactive translucent jelly slime, instead of another noisy dashboard, makes a calmer desktop companion for people who build with AI agents.
+          </p>
+        </div>
+
+        <div class="story-grid reveal">
+          <div class="story-prose">
+            <p>
+              <strong>SlimePulse</strong> is a free, open-source <strong>3D translucent slime desktop pet</strong> and <strong>AI coding companion</strong> built to sit quietly on your screen (the Windows installer is about 2 MB). Whether you arrive looking for a soothing <strong>interactive 3D squishy slime</strong> to stretch between meetings or a sharp peripheral monitor for autonomous coding agents, the idea is the same: software should feel alive, tactile, and calm.
+            </p>
+            <p>
+              Modern coding looks different in 2026. Instead of staring at a blinking cursor, developers orchestrate multiple terminals running <strong>Claude Code</strong>, <strong>OpenAI Codex CLI</strong>, <strong>OpenCode</strong>, <strong>Gemini CLI</strong>, and <strong>Cursor</strong>. Waiting on a 45-second refactor or an invisible token loop creates quiet friction—and dashboards only add more visual clutter.
+            </p>
+            <p>
+              A living <strong>optical jelly slime</strong> solves that through pure physical intuition. When your agent starts reasoning, the obsidian plinth shifts to warm gold. As tokens burn, gleaming 24k gold pearls materialize inside the translucent slime belly and it plumps gently from <code>1.00×</code> to <code>1.38×</code>. If a shell command attempts <code>rm -rf</code> or <code>git push --force</code>, the slime escalates immediately so you catch it before damage happens—and when you just need a five-second mental reset, you can grab, stretch, bounce, or tease it into eating your mouse cursor.
+            </p>
+            <p>
+              And when an agent announces it is “done” but never ran the tests, the slime raises an eyebrow and tells you what it caught.
+            </p>
+          </div>
+
+          <aside class="story-fact-card" aria-label="SlimePulse technical and entity summary">
+            <div class="story-fact-title">At a Glance · SlimePulse v6.1.1</div>
+            <ul class="story-fact-list">
+              <li><span>Category</span><strong>3D Slime Desktop Pet &amp; AI Coding Companion</strong></li>
+              <li><span>Browser Sandbox</span><strong>Instant 60 FPS WebGL (No Install)</strong></li>
+              <li><span>Download Size</span><strong>~2 MB Windows · 5 MB macOS · 3 MB .deb</strong></li>
+              <li><span>Slime Rendering</span><strong>Raymarched SDF Jelly, Refraction &amp; Caustics</strong></li>
+              <li><span>Tactile Interactions</span><strong>Poke, Stretch, Split, Chomp Cursor, ASMR</strong></li>
+              <li><span>Supported Agents</span><strong>Claude Code, Codex, OpenCode, Gemini CLI, Cursor</strong></li>
+              <li><span>Privacy Model</span><strong>100% Local · Zero Keylogging · MIT</strong></li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities -->
+    <section class="section" id="capabilities" aria-labelledby="cap-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">01 · Architecture</div>
+            <h2 class="section-title" id="cap-heading">A slime crafted in pure math.<br />Built for real AI workflows.</h2>
+          </div>
+          <p class="section-lead">No sprite sheets, no Electron memory tax, and nothing leaves your machine. Every change in the slime maps to what your AI coding agents are doing right now.</p>
+        </div>
+
+        <div class="cap-grid">
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">01</span><span class="cap-badge">WebGL2 GLSL SDF</span></div>
+              <h3>Optical Translucent Jelly</h3>
+              <p>A raymarched 3D jelly in one WebGL2 shader: Snell’s law refraction with RGB chromatic dispersion, Beer-Lambert depth absorption, floor caustics, Fresnel rim light and rising micro-bubbles at 60 FPS.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="split">Try 3D Metaball Split →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">02</span><span class="cap-badge">Zero-Config Watcher</span></div>
+              <h3>Passive Token Stomach</h3>
+              <p>A token spend tracker that reads the local session logs of Claude Code, Codex CLI and OpenCode. The slime plumps from 1.00× to 1.38× with golden orbs inside, and burps at $2.00.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="burn">Simulate Token Burn →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">03</span><span class="cap-badge">Safety Escalation</span></div>
+              <h3>Dangerous Command Guard</h3>
+              <p>Turns <code>rm -rf</code> (even behind <code>sudo</code> or <code>bash -c</code>), <code>git push --force</code> and <code>DROP TABLE</code> into an urgent alert with click-to-focus terminal. The optional hook blocks them before they run in Claude Code, Codex CLI and Gemini CLI.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="alert">Preview Guard Alert →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">04</span><span class="cap-badge">3-Slot Clipboard</span></div>
+              <h3>Translucent Belly Shelf</h3>
+              <p>Swallow up to three error logs, snippets, or commands as luminous capsules suspended inside the jelly. Click any capsule pill to spit it straight back to your clipboard.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="belly">Swallow Sample Snippet →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">05</span><span class="cap-badge">Screen-Share Aware</span></div>
+              <h3>Auto-Stealth Meeting Melt</h3>
+              <p>Notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, then melts the slime into a quiet puddle at the bottom of the screen and mutes it, so your demos stay distraction-free.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="stealth">Toggle Stealth Melt →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">06</span><span class="cap-badge">MIT · Local-First</span></div>
+              <h3>Zero Keylogging, Zero Cloud</h3>
+              <p>Global typing ripples strictly ignore keycodes (<code>EventType::KeyPress(_)</code>). No accounts, no telemetry, and a shareable 800×420 Weekly Coding Card rendered offline.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="card">Export Card PNG →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">07</span><span class="cap-badge">Honesty Check</span></div>
+              <h3>Lazy Agent Catcher</h3>
+              <p>When Claude Code or Codex CLI says “done”, it checks the claim against what the agent ran and changed: tests claimed but never run, skipped or weakened tests, <code>TODO</code> placeholders. The slime raises an eyebrow; block mode sends the agent back.</p>
+            </div>
+            <a class="cap-action" style="text-decoration:none" href="https://github.com/waterdolphinkiller/slimepulse#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt" target="_blank" rel="noopener noreferrer">How the lazy catcher works →</a>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">08</span><span class="cap-badge">Multi-Session</span></div>
+              <h3>One Slime per Agent Session</h3>
+              <p>Run several agents at once and each session gets its own mini slime. Click one to jump to its terminal, or run <code>npm run sessions</code> for one table of every live Claude Code, Codex and Gemini session.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="multi">Spawn Session Slimes →</button>
+          </article>
+
+          <article class="cap-card reveal">
+            <div>
+              <div class="cap-top"><span class="cap-num">09</span><span class="cap-badge">Living Soul</span></div>
+              <h3>A Slime with Moods</h3>
+              <p>It sneezes, blows bubbles, gets dizzy when shaken, nods off late at night, puts on a band-aid after repeated errors and, if you tease it, chomps your mouse cursor.</p>
+            </div>
+            <button class="cap-action" type="button" data-jump-demo="soul">Feed It the Cursor →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2026 AI Agent Ecosystem -->
+    <section class="section" id="agents" aria-labelledby="agents-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">02 · Ecosystem</div>
+            <h2 class="section-title" id="agents-heading">One slime for your whole<br />AI coding stack.</h2>
+          </div>
+          <p class="section-lead">Select an agent below to inspect its zero-friction integration—whether via passive local JSONL watching, hooks, or the included stdio MCP server.</p>
+        </div>
+
+        <div class="agents-layout reveal">
+          <div class="agent-list" role="tablist" aria-label="Supported AI coding agents">
+            <button class="agent-row active" type="button" data-agent="claude">
+              <div>
+                <h3>Claude Code</h3>
+                <p>One-click hooks from the tray icon, token tracking from <code>~/.claude/projects</code>, plus optional command blocking and the lazy catcher.</p>
+              </div>
+              <span class="agent-tag">Hooks + JSONL</span>
+            </button>
+            <button class="agent-row" type="button" data-agent="codex">
+              <div>
+                <h3>OpenAI Codex CLI</h3>
+                <p>Zero-config watcher on <code>~/.codex/sessions</code>, plus optional hooks for the command guard, the lazy catcher and one slime per session.</p>
+              </div>
+              <span class="agent-tag">Passive + Hooks</span>
+            </button>
+            <button class="agent-row" type="button" data-agent="opencode">
+              <div>
+                <h3>OpenCode</h3>
+                <p>Session and token tracking from <code>~/.local/share/opencode</code>, with nothing to set up.</p>
+              </div>
+              <span class="agent-tag">Passive + MCP</span>
+            </button>
+            <button class="agent-row" type="button" data-agent="mcp">
+              <div>
+                <h3>Gemini CLI, Cursor &amp; Custom Agents</h3>
+                <p>Bundled zero-dependency stdio MCP server with <code>slimepulse_set_state</code>, <code>slimepulse_notify</code> and <code>slimepulse_report_usage</code>. Gemini CLI can also use the guard and event hooks.</p>
+              </div>
+              <span class="agent-tag">Stdio MCP</span>
+            </button>
+          </div>
+
+          <div class="code-atelier">
+            <div class="code-head">
+              <span id="agent-code-title">~/.claude/settings.json</span>
+              <button class="copy-btn" id="btn-copy-agent" type="button">Copy</button>
+            </div>
+            <pre class="code-body" id="agent-code-body"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Matrix -->
+    <section class="section" id="comparison" aria-labelledby="comp-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">03 · Benchmarks</div>
+            <h2 class="section-title" id="comp-heading">How SlimePulse compares<br />to other desktop pets.</h2>
+          </div>
+          <p class="section-lead">Built as a useful developer tool first, and a squishy slime pet second.</p>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table class="spec-table">
+            <thead>
+              <tr><th>Dimension</th><th>SlimePulse v6.1.1</th><th>Typical Sprite-Sheet Pets</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Rendering Engine</td><td><span class="spec-highlight">100% Pure-Code 60 FPS WebGL2 Optical Jelly</span> (SSS, Snell’s law refraction, floor caustics, 3D bubbles)</td><td>Fixed low-FPS PNG sprite sheets</td></tr>
+              <tr><td>Download &amp; RAM</td><td><span class="spec-highlight">~2 MB Windows installer</span>, about 45 MB RAM; native Tauri 2 + Rust on the system WebView</td><td>Often 100+ MB with a bundled browser</td></tr>
+              <tr><td>Tactile Physics</td><td>3D cursor poke indentation, smooth-min metaball split &amp; re-merge, wall-stick gravity slide</td><td>Click-only canned loop animations</td></tr>
+              <tr><td>Token Spend Awareness</td><td>Passive local log watcher (<code>~/.claude</code>, <code>~/.codex</code>, <code>opencode</code>) with 1.00×→1.38× growth &amp; $2.00 burp alert</td><td>Manual entry or absent</td></tr>
+              <tr><td>Command Safety Guard</td><td>Alerts on <code>rm -rf</code>, <code>git push --force</code> and <code>DROP TABLE</code>; the optional hook blocks them before they run</td><td>None</td></tr>
+              <tr><td>Agent Honesty Check</td><td>Lazy catcher compares an agent’s “done” with the tests it ran and the code it changed</td><td>None</td></tr>
+              <tr><td>Shareable Artifacts</td><td>One-click 800×420 Weekly Slime Coding Card PNG + 20-line JSON Slime DNA</td><td>None</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" id="install" aria-labelledby="install-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">04 · Quick Start</div>
+            <h2 class="section-title" id="install-heading">Get your desktop slime running.</h2>
+          </div>
+          <p class="section-lead">Download the free installer for Windows (<code>.exe</code>), macOS (universal <code>.dmg</code>) or Linux (<code>.AppImage</code> / <code>.deb</code>), or build it from source with Tauri 2.</p>
+        </div>
+
+        <div class="install-grid reveal">
+          <div class="install-card">
+            <span class="cap-num">STEP 01 · DOWNLOAD</span>
+            <h3>Get the Installer</h3>
+            <p>About 2 MB on Windows and 5 MB on macOS. The builds are not code-signed yet, so Windows and macOS warn once on first launch (<a href="https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds" target="_blank" rel="noopener noreferrer">what to click</a>).</p>
+            <a class="btn-secondary" style="align-self:flex-start;height:36px;font-size:12.5px;" href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer"><span>Download v6.1.1 →</span></a>
+          </div>
+          <div class="install-card">
+            <span class="cap-num">STEP 02 · CONNECT</span>
+            <h3>Connect Your AI Agents</h3>
+            <p>Claude Code: tray icon → One-Click Claude Code Hooks. Codex CLI and OpenCode are followed automatically. Cursor and Gemini CLI connect through the bundled MCP server.</p>
+          </div>
+          <div class="install-card">
+            <span class="cap-num">STEP 03 · FROM SOURCE</span>
+            <h3>Build It Yourself</h3>
+            <p>Needs Node.js 18+ and Rust. <code>npm run doctor</code> checks your setup and lists the AI agents it finds.</p>
+            <div class="cmd-line"><code>npm install &amp;&amp; npm run tauri dev</code><button class="cmd-copy" type="button" data-copy="npm install && npm run tauri dev">Copy</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">05 · Questions</div>
+            <h2 class="section-title" id="faq-heading">Frequently asked.</h2>
+          </div>
+          <p class="section-lead">Direct answers on local privacy, supported AI agents, resource footprint, and screen-sharing behavior.</p>
+        </div>
+
+        <div class="faq-list reveal">
+          <div class="faq-item open">
+            <button class="faq-q" type="button" aria-expanded="true"><span>Can I play with the 3D slime online without downloading anything?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes. The 3D slime sandbox at the top of this page runs in any modern browser. Poke the translucent jelly, grab and stretch it until it snaps back, split it into a mini-slime, feed it tokens until it burps, wave your mouse to make it chomp the cursor, and switch tints with optional ASMR foley sound. Nothing is uploaded.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>What makes this jelly slime different from pixel desktop pets?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every mood is a change in that shader, not a new animation.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse include ASMR slime physics and sound?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, bubble pops, muted typing ripples, and coin clinks when tokens drop into the slime's belly.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>How does SlimePulse track AI token spend without API keys?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>It reads the session logs that Claude Code (<code>~/.claude/projects</code>), OpenAI Codex CLI (<code>~/.codex/sessions</code>) and OpenCode (<code>~/.local/share/opencode</code>) already write on your computer. The slime grows plumper as the session costs more and burps at $2.00 (you can change the budget). No API keys, accounts or telemetry.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Which AI coding agents does the slime work with?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Claude Code (one-click hooks from the tray icon, plus its session logs), OpenAI Codex CLI and OpenCode (followed automatically through their session logs), and Cursor and Gemini CLI through the bundled stdio MCP server (<code>node mcp-server/index.mjs</code>). Optional hooks in the repository add command blocking for Claude Code, Codex CLI and Gemini CLI, and the lazy catcher for Claude Code and Codex CLI.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Can the slime catch an AI agent that says "done" when it isn't?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes, for Claude Code and Codex CLI. When the agent finishes a turn, the optional lazy catcher reads that turn from the agent's own session log and compares the final reply with what it ran and changed: tests claimed but never run, code changed after the last test run, skipped or weakened tests, TODO placeholders, or its own to-do list still open. The slime raises an eyebrow and says what it caught; block mode sends the agent back to finish.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>How big is the SlimePulse download?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>About 2 MB for the Windows installer, 5 MB for macOS and 3 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Why does Windows or macOS warn me the first time I open it?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy &amp; Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse record my keystrokes or send data to the cloud?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>No. The typing animation discards key codes in Rust the moment they arrive (<code>EventType::KeyPress(_)</code>), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 only. SlimePulse is MIT-licensed, with no accounts and no telemetry.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>What happens when I share my screen in Zoom, Teams, OBS or Loom?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>The meeting stealth melt notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, melts the slime into a flat puddle at the bottom of the screen and mutes its sounds until the call ends.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong style="color:var(--ink);font-weight:600;">SlimePulse v6.1.1</strong> · MIT License · Free 3D slime desktop pet for AI coding agents</div>
+      <div class="footer-links">
+        <a href="https://github.com/waterdolphinkiller/slimepulse" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/waterdolphinkiller/slimepulse/blob/main/README_ZH.md" target="_blank" rel="noopener noreferrer" lang="zh-CN">中文文档 · 史莱姆桌宠</a>
+        <a href="#atelier">Back to Top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <canvas id="slime-trail-canvas" aria-hidden="true" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:160;"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* Utilities */
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg; toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+      function copyText(text, label = "Copied to clipboard") {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+        } else { fallbackCopy(text, label); }
+      }
+      function fallbackCopy(text, label) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast(label); } catch (_) { showToast("Copy unavailable"); }
+        document.body.removeChild(ta);
+      }
+
+      /* =======================================================================
+         PHYSICAL MODAL FOLEY AUDIO ENGINE (Web Audio API — Zero Arcade Beeps)
+      ======================================================================= */
+      const FoleyAudio = (() => {
+        let ctx = null;
+        let enabled = false;
+        const btn = document.getElementById("btn-audio-toggle");
+        const icon = document.getElementById("icon-audio");
+
+        function ensureCtx() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function updateBtn() {
+          btn.title = enabled ? "Foley Audio: On (Click to mute)" : "Foley Audio: Off (Click to enable)";
+          btn.style.borderColor = enabled ? "var(--accent)" : "";
+          btn.style.color = enabled ? "var(--accent)" : "";
+          icon.innerHTML = enabled
+            ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+            : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+        }
+
+        btn.addEventListener("click", () => {
+          enabled = !enabled;
+          updateBtn();
+          if (enabled) {
+            ensureCtx();
+            playJellySquish(0.7);
+            showToast("Physical Foley Audio ON");
+          } else {
+            showToast("Foley Audio Muted");
+          }
+        });
+
+        function playJellySquish(intensity = 0.8) {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const filter = c.createBiquadFilter();
+          const gain = c.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(135 + intensity * 30, now);
+          osc.frequency.exponentialRampToValueAtTime(240 + intensity * 45, now + 0.065);
+          osc.frequency.exponentialRampToValueAtTime(98, now + 0.22);
+          filter.type = "lowpass"; filter.frequency.setValueAtTime(580, now); filter.Q.value = 3.2;
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11 * intensity, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+          osc.connect(filter); filter.connect(gain); gain.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.25);
+        }
+
+        function playStretchSnap(strength = 1.0) {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          [1.0, 1.85].forEach((mult, idx) => {
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(92 * mult, now);
+            osc.frequency.exponentialRampToValueAtTime((175 + strength * 60) * mult, now + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(78 * mult, now + 0.34);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime((idx === 0 ? 0.14 : 0.045) * Math.min(1.3, strength), now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+            osc.connect(g); g.connect(c.destination);
+            osc.start(now); osc.stop(now + 0.38);
+          });
+        }
+
+        function playGoldCoin() {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          const lp = c.createBiquadFilter();
+          lp.type = "lowpass"; lp.frequency.value = 5200;
+          lp.connect(c.destination);
+          [1920, 2880, 4120].forEach((freq, i) => {
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.018);
+            g.gain.setValueAtTime(0.0005, now + i * 0.018);
+            g.gain.linearRampToValueAtTime(0.045 / (i + 1), now + i * 0.018 + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.32 + i * 0.04);
+            osc.connect(g); g.connect(lp);
+            osc.start(now + i * 0.018); osc.stop(now + 0.40);
+          });
+        }
+
+        function playBubblePop() {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(1280, now + 0.036);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+          osc.connect(g); g.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.055);
+        }
+
+        function playDangerGuard() {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          [0, 0.16].forEach(offset => {
+            const osc = c.createOscillator();
+            const f = c.createBiquadFilter();
+            const g = c.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(220, now + offset);
+            f.type = "lowpass"; f.frequency.value = 620;
+            g.gain.setValueAtTime(0.001, now + offset);
+            g.gain.linearRampToValueAtTime(0.085, now + offset + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.15);
+            osc.connect(f); f.connect(g); g.connect(c.destination);
+            osc.start(now + offset); osc.stop(now + offset + 0.17);
+          });
+        }
+
+        function playTypingTap() {
+          if (!enabled) return;
+          const c = ensureCtx(); if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(210 + Math.random() * 45, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.04, now + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0006, now + 0.055);
+          osc.connect(g); g.connect(c.destination);
+          osc.start(now); osc.stop(now + 0.06);
+        }
+
+        return { playJellySquish, playStretchSnap, playGoldCoin, playBubblePop, playDangerGuard, playTypingTap };
+      })();
+
+      /* Theme System */
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById("btn-theme-toggle");
+      const themeIcon = document.getElementById("icon-theme");
+      let isDarkTheme = true, themeBlend = 1.0;
+
+      function applyTheme(dark, persist = true) {
+        isDarkTheme = dark;
+        rootEl.setAttribute("data-theme", dark ? "dark" : "light");
+        themeIcon.innerHTML = dark
+          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        if (persist) { try { localStorage.setItem("slimepulse_theme", dark ? "dark" : "light"); } catch (_) {} }
+      }
+      try {
+        if (localStorage.getItem("slimepulse_theme") === "light") { applyTheme(false, false); themeBlend = 0.0; }
+      } catch (_) {}
+
+      themeBtn.addEventListener("click", () => {
+        applyTheme(!isDarkTheme);
+        nightGlow = isDarkTheme;
+        document.getElementById("btn-night").classList.toggle("active", nightGlow);
+      });
+
+      const mobileBtn = document.getElementById("btn-mobile-menu");
+      const mobileDrawer = document.getElementById("mobile-drawer");
+      mobileBtn.addEventListener("click", () => {
+        const open = mobileDrawer.classList.toggle("open");
+        mobileBtn.setAttribute("aria-expanded", String(open));
+      });
+      mobileDrawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+        mobileDrawer.classList.remove("open"); mobileBtn.setAttribute("aria-expanded", "false");
+      }));
+
+      const progressBar = document.getElementById("scroll-progress");
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + "%" : "0%";
+      }, { passive: true });
+
+      const revealEls = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });
+        }, { threshold: 0.12 });
+        revealEls.forEach(el => io.observe(el));
+      } else { revealEls.forEach(el => el.classList.add("visible")); }
+
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+      function activateTab(tabName) {
+        tabBtns.forEach(b => {
+          const active = b.dataset.tab === tabName;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        tabPanels.forEach(p => p.classList.toggle("active", p.id === "panel-" + tabName));
+      }
+      tabBtns.forEach(b => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+
+      /* Shared State — Deep Jewel-Toned Optical Palettes (Zero Milky Pastel Washout) */
+      const PAL = {
+        "classic-green": { mid:[14,158,108], sss:[102,240,185], absorb:[0.92,0.14,0.34] },
+        "cyber-aqua":    { mid:[10,148,196], sss:[118,228,252], absorb:[0.94,0.28,0.10] },
+        "berry-pink":    { mid:[214,44,126], sss:[252,165,204], absorb:[0.14,0.88,0.44] },
+        "night-glow":    { mid:[12,164,126], sss:[86,238,196],  absorb:[0.92,0.14,0.28] },
+        "overheat":      { mid:[218,52,40],  sss:[252,164,96],  absorb:[0.10,0.86,0.90] }
+      };
+      const hexToRgb = (h) => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+
+      const STATES = [
+        ["IDLE", "Idle", ""],
+        ["AI_THINKING", "Thinking", "Reasoning through architecture..."],
+        ["AI_WORKING", "Working", "Editing src-tauri/src/lib.rs"],
+        ["AI_JUGGLING", "Mitosis", "2 sessions active: frontend + api"],
+        ["NEED_APPROVAL", "Danger Guard", "[api] Allow rm -rf ./dist? [Click → Focus]"],
+        ["TASK_DONE", "Task Done", "All 30 tests passed."],
+        ["TASK_ERROR", "Error", "Cargo check failed — 1 error"],
+        ["PETTING", "Rose Love", "Purring softly~ ♥"],
+        ["SLEEPING", "Sleeping", "Zzz... waiting for next prompt"]
+      ];
+
+      let flavor = "classic-green", acc = "crown", st = "IDLE", absorbedRgb = null;
+      let costUsd = 0.90, burpFired = false, xp = 520, level = 5, belly = [], snippetIdx = 1;
+      let sqPos = 0, sqVel = 0, splitActive = false, splitX = 0, splitVx = 0, splitPhase = "sep";
+      let stealth = false, stealthMelt = 0, nightGlow = isDarkTheme, empathy = false, bassOn = false;
+      let wallSide = 0, wallY = 0.85, pokeStr = 0, lookX = 0, lookY = 0;
+      let slimedCursorT = 0, lastSlimedHex = "";
+      let soulMood = "NORMAL", soulT = 0, crownTilt = 0, crownTiltV = 0, blownR = 0, nodDrop = 0, poutDir = 1;
+      let lastMxP = 0, teaseFlips = 0, lastDirP = 0, teaseT = 0;
+
+      const bubble = document.getElementById("bubble");
+      const bellyBar = document.getElementById("belly-bar");
+      const stateBtnsEl = document.getElementById("state-btns");
+      const canvas = document.getElementById("three-canvas");
+
+      function buildSlimeCursor(rgb) {
+        const [r,g,b] = rgb;
+        const hR = Math.min(255, r+90), hG = Math.min(255, g+90), hB = Math.min(255, b+90);
+        const dR = Math.round(r*0.5), dG = Math.round(g*0.5), dB = Math.round(b*0.5);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><radialGradient id="g" cx="35%" cy="28%" r="70%"><stop offset="0%" stop-color="rgba(${hR},${hG},${hB},0.78)"/><stop offset="55%" stop-color="rgba(${r},${g},${b},0.84)"/><stop offset="100%" stop-color="rgba(${dR},${dG},${dB},0.94)"/></radialGradient></defs><path d="M4 3 C4 3 19 8 24 14 C27 18 23 23 18 22 C15 21.5 14 25 11 27 C8 29 5 26 5 22 C5 17 4 3 4 3 Z" fill="url(#g)" stroke="rgba(${hR},${hG},${hB},0.92)" stroke-width="1.5"/><ellipse cx="10.5" cy="10.5" rx="3.2" ry="1.6" transform="rotate(-35 10.5 10.5)" fill="rgba(255,255,255,0.88)"/><circle cx="11.5" cy="15.5" r="1.4" fill="rgba(${dR},${dG},${dB},0.95)"/><circle cx="16.2" cy="16.2" r="1.4" fill="rgba(${dR},${dG},${dB},0.95)"/></svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 4 3, auto`;
+      }
+
+      function updateStats() {
+        const fat = (1 + Math.min(1, costUsd / 5) * 0.38).toFixed(2);
+        document.getElementById("stat-cost").textContent = `$${costUsd.toFixed(2)} · ${fat}×`;
+        document.getElementById("stat-lv").textContent = `Lv.${level} · ${xp} XP`;
+        bellyBar.innerHTML = "";
+        belly.forEach((item, idx) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "gem-pill";
+          b.innerHTML = `<span class="gem-dot"></span><span>${item.label}</span>`;
+          b.title = "Click to spit snippet to clipboard";
+          b.addEventListener("click", () => {
+            belly.splice(idx, 1);
+            copyText(item.content, `Spit "${item.label}" to clipboard`);
+            sqVel += 8;
+            setState("TASK_DONE", `Spit "${item.label}" → Clipboard`);
+            updateStats();
+          });
+          bellyBar.appendChild(b);
+        });
+      }
+
+      function setState(s, msg, urgent = false) {
+        st = s; sqVel += 6.2;
+        document.getElementById("stat-state").textContent = `State: ${s}`;
+        stateBtnsEl.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.st === s));
+        if (msg) {
+          bubble.textContent = msg;
+          bubble.classList.remove("hidden");
+          bubble.classList.toggle("urgent", urgent || s === "NEED_APPROVAL");
+        } else { bubble.classList.add("hidden"); }
+      }
+
+      STATES.forEach(([s, lbl, msg]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "ctrl-btn" + (s === "IDLE" ? " active" : "");
+        b.textContent = lbl; b.dataset.st = s;
+        b.addEventListener("click", () => { empathy = false; setState(s, msg); });
+        stateBtnsEl.appendChild(b);
+      });
+
+      /* =======================================================================
+         2-PASS SCREEN-SPACE OPTICAL REFRACTION + JEWELRY-GRADE THREE.JS ENGINE
+         - Pass 1: Render pedestal, Voronoi caustics, 24k gold pearls, belly
+           crystals & champagne bubbles into full-res WebGLRenderTarget
+         - Pass 2: Render crystal jelly sampling sceneRT with true Snell's Law
+           RGB chromatic dispersion, deep Beer-Lambert optical absorption,
+           sharp curved studio softbox window reflections, and crisp outer-surface
+           piano-black eyes, soft radial blush & sculpted 24k gold coronet
+      ======================================================================= */
+      let renderer = null, scene = null, camera = null, sceneRT = null;
+      const pokeWorld = new THREE.Vector3(0, 0.75, 1.0);
+      const pointerNDC = new THREE.Vector2(0, 0);
+      const camTarget = new THREE.Vector3(0.05, 0.68, 0);
+      let camParallaxX = 0, camParallaxY = 0;
+
+      if (typeof THREE !== "undefined") {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: false,
+          preserveDrawingBuffer: true,
+          powerPreference: "high-performance"
+        });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x060908);
+
+        camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+        camera.position.set(0.0, 2.0, 6.4);
+
+        sceneRT = new THREE.WebGLRenderTarget(1024, 1024, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        const mirrorRT = new THREE.WebGLRenderTarget(512, 512, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        const mirrorCam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+
+        // 1. High-Contrast 8:1 Jewelry Studio IBL (Deep dark walls + razor-sharp warm/cool light strips)
+        //    This gives 24k gold rich espresso-gold contrast instead of washed-out pale yellow!
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x030504);
+        const addStrip = (w, h, color, pos, rot) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+          );
+          m.position.set(...pos); m.rotation.set(...rot);
+          envScene.add(m);
+        };
+        addStrip(2.8, 7.5, 0xFFE4A8, [-9, 6, 5], [0.25, 0.85, 0]);   // Sculpted Warm Gold Key Strip
+        addStrip(1.4, 6.5, 0xFFD27D, [8, 5, -6], [0.2, -2.35, 0]);   // Crisp Champagne Rim Strip
+        addStrip(3.6, 0.9, 0xFFFFFF, [-1, 10, 2], [1.45, 0, 0]);     // Overhead Specular Hairline
+        addStrip(2.4, 1.4, 0x10B981, [9, 1.5, 2], [0, -1.4, 0]);     // Deep Emerald Accent Fill
+        scene.environment = pmrem.fromScene(envScene, 0.025).texture;
+        pmrem.dispose();
+
+        // 2. Sculpted Studio Lighting Rig (5:1 Key-to-Fill)
+        const hemiLight = new THREE.HemisphereLight(0xB8E0D2, 0x050807, 0.28);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xFFF3DE, 2.6);
+        keyLight.position.set(-4.5, 7.2, 5.0);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x6EE7B7, 1.6);
+        rimLight.position.set(4.8, 3.6, -4.8);
+        scene.add(rimLight);
+
+        const goldFill = new THREE.DirectionalLight(0xF5D08A, 0.85);
+        goldFill.position.set(3.2, 1.8, 4.2);
+        scene.add(goldFill);
+
+        const causticLight = new THREE.PointLight(0x10B981, 1.4, 6.5, 2.0);
+        causticLight.position.set(0, 0.45, 0.2);
+        scene.add(causticLight);
+
+        // 3. Stage Root (Properly scaled & framed with generous crown headroom)
+        const stageGroup = new THREE.Group();
+        stageGroup.scale.setScalar(0.90);
+        scene.add(stageGroup);
+
+        // 4. Museum Pedestal — Deep Polished Nero Marquina Obsidian + Double Brushed-Gold Inlays
+        const plinthGroup = new THREE.Group();
+        stageGroup.add(plinthGroup);
+
+        const stoneCanvas = document.createElement("canvas");
+        stoneCanvas.width = 512; stoneCanvas.height = 512;
+        const sctx = stoneCanvas.getContext("2d");
+        const sGrad = sctx.createRadialGradient(256, 256, 10, 256, 256, 256);
+        sGrad.addColorStop(0, "#121B18"); sGrad.addColorStop(0.55, "#0A100E"); sGrad.addColorStop(1, "#050807");
+        sctx.fillStyle = sGrad; sctx.fillRect(0, 0, 512, 512);
+        // Ultra-fine architectural compass grid on the obsidian stone (refracts crisply through the jelly!)
+        sctx.strokeStyle = "rgba(223,188,114,0.085)"; sctx.lineWidth = 1;
+        for (let r = 36; r < 248; r += 30) { sctx.beginPath(); sctx.arc(256, 256, r, 0, Math.PI * 2); sctx.stroke(); }
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          sctx.beginPath(); sctx.moveTo(256 + Math.cos(a)*36, 256 + Math.sin(a)*36);
+          sctx.lineTo(256 + Math.cos(a)*248, 256 + Math.sin(a)*248); sctx.stroke();
+        }
+        const plinthTex = new THREE.CanvasTexture(stoneCanvas);
+        plinthTex.encoding = THREE.sRGBEncoding;
+
+        const plinthMat = new THREE.MeshStandardMaterial({
+          map: plinthTex,
+          color: 0xFFFFFF,
+          roughness: 0.14,
+          metalness: 0.25,
+          envMapIntensity: 1.15
+        });
+        const plinthTop = new THREE.Mesh(new THREE.CylinderGeometry(2.18, 2.26, 0.18, 96), plinthMat);
+        plinthTop.position.y = -0.09;
+        plinthGroup.add(plinthTop);
+
+        const plinthBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.34, 2.42, 0.14, 96),
+          new THREE.MeshStandardMaterial({ color: 0x070B0A, roughness: 0.35, metalness: 0.2 })
+        );
+        plinthBase.position.y = -0.25;
+        plinthGroup.add(plinthBase);
+
+        // Rich 24k Burnished Cartier-Grade Gold Material (deep warm amber-gold, high metallic contrast)
+        const gold24kMat = new THREE.MeshStandardMaterial({
+          color: 0xF5A623,
+          emissive: 0x2A1602,
+          emissiveIntensity: 0.35,
+          roughness: 0.20,
+          metalness: 0.88,
+          envMapIntensity: 1.65
+        });
+        const goldDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x9A6310,
+          roughness: 0.32,
+          metalness: 0.90,
+          envMapIntensity: 1.25
+        });
+        const goldBevel = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.014, 16, 128), gold24kMat);
+        goldBevel.rotation.x = Math.PI / 2; goldBevel.position.y = 0.002;
+        plinthGroup.add(goldBevel);
+
+        const innerGoldInlay = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.006, 12, 128), gold24kMat);
+        innerGoldInlay.rotation.x = Math.PI / 2; innerGoldInlay.position.y = 0.003;
+        plinthGroup.add(innerGoldInlay);
+
+        // Ambient Contact Occlusion Shadow right under jelly base (grounds it physically!)
+        const aoCanvas = document.createElement("canvas");
+        aoCanvas.width = 256; aoCanvas.height = 256;
+        const aoCtx = aoCanvas.getContext("2d");
+        const aoG = aoCtx.createRadialGradient(128, 128, 18, 128, 128, 124);
+        aoG.addColorStop(0, "rgba(0,0,0,0.72)"); aoG.addColorStop(0.55, "rgba(0,0,0,0.34)"); aoG.addColorStop(1, "rgba(0,0,0,0)");
+        aoCtx.fillStyle = aoG; aoCtx.fillRect(0, 0, 256, 256);
+        const aoPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.1, 3.1),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(aoCanvas), transparent: true, depthWrite: false })
+        );
+        aoPlane.rotation.x = -Math.PI / 2; aoPlane.position.y = 0.004;
+        plinthGroup.add(aoPlane);
+
+        // Real-Time Planar Mirror Reflection Disc on Obsidian Pedestal (Exact Perspective-Projected Matrix)
+        const mirrorUniforms = {
+          uMirrorTex: { value: mirrorRT.texture },
+          uMirrorMatrix: { value: new THREE.Matrix4() },
+          uStrength: { value: 0.36 }
+        };
+        const mirrorMat = new THREE.ShaderMaterial({
+          uniforms: mirrorUniforms,
+          transparent: true,
+          depthWrite: false,
+          vertexShader: `
+            uniform mat4 uMirrorMatrix;
+            varying vec4 vReflCoord;
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vReflCoord = uMirrorMatrix * wp;
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            precision highp float;
+            uniform sampler2D uMirrorTex;
+            uniform float uStrength;
+            varying vec4 vReflCoord;
+            varying vec2 vUv;
+            void main() {
+              vec2 rUv = (vReflCoord.xy / max(0.0001, vReflCoord.w)) * 0.5 + 0.5;
+              // Soft 5-tap micro-blur for polished stone reflection feel
+              vec2 off = vec2(0.0032);
+              vec3 c = texture2D(uMirrorTex, clamp(rUv, 0.002, 0.998)).rgb * 0.44;
+              c += texture2D(uMirrorTex, clamp(rUv + vec2(off.x, 0.0), 0.002, 0.998)).rgb * 0.14;
+              c += texture2D(uMirrorTex, clamp(rUv - vec2(off.x, 0.0), 0.002, 0.998)).rgb * 0.14;
+              c += texture2D(uMirrorTex, clamp(rUv + vec2(0.0, off.y), 0.002, 0.998)).rgb * 0.14;
+              c += texture2D(uMirrorTex, clamp(rUv - vec2(0.0, off.y), 0.002, 0.998)).rgb * 0.14;
+              float dist = length((vUv - 0.5) * 2.0);
+              float fade = smoothstep(0.98, 0.16, dist);
+              float luma = dot(c, vec3(0.299, 0.587, 0.114));
+              gl_FragColor = vec4(c * 1.15, clamp(fade * uStrength * smoothstep(0.03, 0.25, luma), 0.0, 0.55));
+            }
+          `
+        });
+        const mirrorDisc = new THREE.Mesh(new THREE.CircleGeometry(2.14, 72), mirrorMat);
+        mirrorDisc.rotation.x = -Math.PI / 2;
+        mirrorDisc.position.y = 0.0032;
+        plinthGroup.add(mirrorDisc);
+
+        // 5. Crisp High-Frequency Voronoi Optical Caustics Shader (Fine luminous refractive threads!)
+        const causticUniforms = {
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(0x10B981) },
+          uIntensity: { value: 0.95 },
+          uFatness: { value: 1.0 },
+          uBass: { value: 0.0 }
+        };
+        const causticMat = new THREE.ShaderMaterial({
+          uniforms: causticUniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+          `,
+          fragmentShader: `
+            precision highp float;
+            varying vec2 vUv;
+            uniform float uTime, uIntensity, uFatness, uBass;
+            uniform vec3 uColor;
+
+            vec2 hash2(vec2 p) {
+              p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+              return fract(sin(p) * 43758.5453);
+            }
+            float voronoiEdge(vec2 x, float t) {
+              vec2 n = floor(x), f = fract(x);
+              float md1 = 8.0, md2 = 8.0;
+              for (int j = -1; j <= 1; j++) {
+                for (int i = -1; i <= 1; i++) {
+                  vec2 g = vec2(float(i), float(j));
+                  vec2 o = hash2(n + g);
+                  o = 0.5 + 0.42 * sin(t * 0.85 + 6.2831 * o);
+                  float d = length(g + o - f);
+                  if (d < md1) { md2 = md1; md1 = d; }
+                  else if (d < md2) { md2 = d; }
+                }
+              }
+              return md2 - md1;
+            }
+
+            void main() {
+              vec2 p = (vUv - 0.5) * 2.0;
+              float r = length(p) / max(0.85, uFatness * 0.94);
+              // Tight, jewel-like caustic ring concentrated right around the optical base
+              float mask = smoothstep(0.98, 0.25, r) * smoothstep(0.08, 0.52, r);
+              float e1 = voronoiEdge(p * 4.2 + vec2(uTime * 0.08, -uTime * 0.06), uTime);
+              float e2 = voronoiEdge(p * 6.5 - vec2(uTime * 0.06, uTime * 0.09), uTime * 1.15);
+              float filaments = pow(clamp(1.0 - min(e1, e2) * 3.8, 0.0, 1.0), 3.6);
+              float coreGlow = smoothstep(0.75, 0.0, r) * 0.22;
+              float alpha = (coreGlow + filaments * mask * (0.95 + uBass * 0.6)) * uIntensity;
+              vec3 col = mix(uColor, vec3(0.88, 1.0, 0.96), filaments * 0.55);
+              gl_FragColor = vec4(col * 1.15, clamp(alpha, 0.0, 0.78));
+            }
+          `
+        });
+        const causticPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), causticMat);
+        causticPlane.rotation.x = -Math.PI / 2; causticPlane.position.y = 0.006;
+        plinthGroup.add(causticPlane);
+
+        // Status Orbital Hairline Ring
+        const statusRingMat = new THREE.MeshBasicMaterial({ color: 0x34D399, transparent: true, opacity: 0.36 });
+        const statusRing = new THREE.Mesh(new THREE.TorusGeometry(2.46, 0.005, 12, 128), statusRingMat);
+        statusRing.rotation.x = Math.PI / 2; statusRing.position.y = 0.015;
+        plinthGroup.add(statusRing);
+
+        // 6. Slime Root + Internal 3D Objects (Rendered in Pass 1 -> Optically Refracted by Pass 2!)
+        const slimeGroup = new THREE.Group();
+        stageGroup.add(slimeGroup);
+
+        // 16 Rising 3D Champagne Micro-Bubbles (Crisp pearlescent highlights inside the crystal)
+        const BUBBLE_COUNT = 16;
+        const bubbleInst = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(0.036, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.06, metalness: 0.15, envMapIntensity: 2.0 }),
+          BUBBLE_COUNT
+        );
+        slimeGroup.add(bubbleInst);
+        const bubbleSeeds = Array.from({ length: BUBBLE_COUNT }, (_, i) => ({
+          ang: i * 2.39996, rad: 0.24 + (i % 5) * 0.11, spd: 0.12 + (i % 6) * 0.032, phase: i * 0.19, sc: 0.48 + (i % 4) * 0.28
+        }));
+
+        // Up to 8 Gleaming 24k Gold Token Pearls (Strictly in lower belly y=0.22..0.38, NEVER overlapping face!)
+        const MAX_ORBS = 8;
+        const goldOrbs = [];
+        const orbMat = new THREE.MeshStandardMaterial({
+          color: 0xEAB308,
+          emissive: 0x78350F,
+          emissiveIntensity: 0.35,
+          roughness: 0.14,
+          metalness: 0.98,
+          envMapIntensity: 2.2
+        });
+        // Procedural Radial Volumetric Glow Sprite Texture for Submerged 24k Gold & Crystal Gems
+        function makeGlowTex(innerRgba, midRgba) {
+          const gc = document.createElement("canvas"); gc.width = 128; gc.height = 128;
+          const gx = gc.getContext("2d");
+          const gg = gx.createRadialGradient(64, 64, 2, 64, 64, 62);
+          gg.addColorStop(0, innerRgba); gg.addColorStop(0.45, midRgba); gg.addColorStop(1, "rgba(0,0,0,0)");
+          gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+          return new THREE.CanvasTexture(gc);
+        }
+        const goldHaloMat = new THREE.SpriteMaterial({
+          map: makeGlowTex("rgba(255,235,160,0.85)", "rgba(234,179,8,0.28)"),
+          blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
+        });
+        const gemHaloMat = new THREE.SpriteMaterial({
+          map: makeGlowTex("rgba(167,243,208,0.85)", "rgba(16,185,129,0.26)"),
+          blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
+        });
+        for (let i = 0; i < MAX_ORBS; i++) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 24), orbMat);
+          const halo = new THREE.Sprite(goldHaloMat); halo.scale.set(0.46, 0.46, 1); m.add(halo);
+          m.visible = false;
+          slimeGroup.add(m);
+          goldOrbs.push(m);
+        }
+
+        // Up to 3 Faceted Luminous Belly Crystal Gems (Positioned cleanly at rear-lower sides, ZERO mouth clipping!)
+        const bellyGemMeshes = [];
+        const bellyGemMat = new THREE.MeshStandardMaterial({
+          color: 0x6EE7B7,
+          emissive: 0x059669,
+          emissiveIntensity: 0.85,
+          roughness: 0.08,
+          metalness: 0.4,
+          envMapIntensity: 1.8
+        });
+        for (let i = 0; i < 3; i++) {
+          const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), bellyGemMat);
+          const halo = new THREE.Sprite(gemHaloMat); halo.scale.set(0.42, 0.42, 1); g.add(halo);
+          g.visible = false;
+          slimeGroup.add(g);
+          bellyGemMeshes.push(g);
+        }
+
+        // Sculpted 3D Mouse Cursor Arrow (Trapped & wiggling inside belly on Chomp, then visibly SPIT OUT!)
+        const cursorShape = new THREE.Shape();
+        cursorShape.moveTo(0, 0.16);
+        cursorShape.lineTo(0.13, -0.04);
+        cursorShape.lineTo(0.055, -0.04);
+        cursorShape.lineTo(0.095, -0.14);
+        cursorShape.lineTo(0.035, -0.165);
+        cursorShape.lineTo(-0.008, -0.065);
+        cursorShape.lineTo(-0.075, -0.115);
+        cursorShape.closePath();
+        const cursorGeo = new THREE.ExtrudeGeometry(cursorShape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+        cursorGeo.center();
+        const caughtCursorMesh = new THREE.Mesh(
+          cursorGeo,
+          new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xE2E8F0, emissiveIntensity: 0.25, roughness: 0.18, metalness: 0.08 })
+        );
+        const cursorOutline = new THREE.Mesh(
+          cursorGeo,
+          new THREE.MeshBasicMaterial({ color: 0x050807, side: THREE.BackSide })
+        );
+        cursorOutline.scale.set(1.12, 1.12, 1.15);
+        caughtCursorMesh.add(cursorOutline);
+        caughtCursorMesh.visible = false;
+        slimeGroup.add(caughtCursorMesh);
+
+        // 2D Full-Viewport Jelly Droplet Trail Canvas (Active during 12s Slime Cursor mode)
+        const trailCanvas = document.getElementById("slime-trail-canvas");
+        const t2d = trailCanvas.getContext("2d");
+        const jellyDrops = [];
+        let spitAnimT = 0;
+        function resizeTrail() {
+          trailCanvas.width = window.innerWidth;
+          trailCanvas.height = window.innerHeight;
+        }
+        resizeTrail();
+        window.addEventListener("resize", resizeTrail);
+
+        // 7. TRUE 2-PASS OPTICAL REFRACTION CRYSTAL JELLY SHADER
+        const jellyUniforms = {
+          uSceneTex: { value: sceneRT.texture },
+          uRes: { value: new THREE.Vector2(1024, 1024) },
+          uTime: { value: 0 },
+          uColorMid: { value: new THREE.Color(0x0E9E6C) },
+          uColorSss: { value: new THREE.Color(0x66F0B9) },
+          uAbsorb: { value: new THREE.Vector3(0.92, 0.14, 0.34) },
+          uFatness: { value: 1.0 },
+          uSquash: { value: 0.0 },
+          uMelt: { value: 0.0 },
+          uBass: { value: 0.0 },
+          uNightGlow: { value: 1.0 },
+          uPokePos: { value: new THREE.Vector3(0, 0.75, 1.0) },
+          uPokeStr: { value: 0.0 },
+          uDragVec: { value: new THREE.Vector3(0, 0, 0) }
+        };
+
+        const jellyVS = `
+          precision highp float;
+          uniform float uTime, uFatness, uSquash, uMelt, uBass, uPokeStr;
+          uniform vec3 uPokePos, uDragVec;
+          varying vec3 vNormalW;
+          varying vec3 vNormalV;
+          varying vec3 vWorldPos;
+          varying vec3 vLocalPos;
+
+          vec3 deformSlime(vec3 pos) {
+            float ny = pos.y;
+            float baseWiden = 1.0 + 0.25 * smoothstep(0.22, -0.88, ny);
+            float topTaper = 1.0 - 0.11 * smoothstep(0.18, 1.0, ny);
+            float sx = clamp(1.0 + uSquash * 0.22, 0.80, 1.26);
+            float sy = 1.0 / sx;
+
+            float rx = 1.12 * uFatness * sx * (1.0 + uMelt * 0.65);
+            float ry = 0.90 * (1.0 + (uFatness - 1.0) * 0.62) * sy * max(0.18, 1.0 - uMelt * 0.80);
+
+            vec3 p = vec3(pos.x * rx * baseWiden * topTaper, (ny + 1.0) * 0.5 * ry * 1.70, pos.z * rx * baseWiden * topTaper);
+            float flatBottom = smoothstep(0.0, 0.20, p.y);
+            p.y = mix(p.y * 0.22, p.y, flatBottom);
+
+            float wave = sin(p.x * 5.0 + uTime * 2.9) * cos(p.z * 4.6 - uTime * 2.5) * (0.015 + uBass * 0.064) * flatBottom;
+            p += normalize(pos + vec3(0.0, 0.001, 0.0)) * wave;
+
+            // Elastic Grab & Stretch deformation (base stays suctioned to pedestal, upper body stretches!)
+            float dragMag = length(uDragVec);
+            if (dragMag > 0.001) {
+              float heightWeight = smoothstep(0.05, 1.25, p.y);
+              float dirAlign = 0.55 + 0.45 * max(0.0, dot(normalize(pos + vec3(0.0, 0.001, 0.0)), normalize(uDragVec)));
+              p += uDragVec * heightWeight * dirAlign;
+              // Volume conservation pinch perpendicular to stretch
+              float pinch = 1.0 - min(0.22, dragMag * 0.16) * heightWeight;
+              p.x *= pinch; p.z *= pinch;
+            }
+            return p;
+          }
+
+          void main() {
+            vec3 p = deformSlime(position);
+            vec4 wp = modelMatrix * vec4(p, 1.0);
+
+            if (uPokeStr > 0.005) {
+              float dPoke = length(wp.xyz - uPokePos);
+              float indent = exp(-dPoke * dPoke * 3.2) * uPokeStr * 0.16;
+              float ringRipple = sin(dPoke * 16.0 - uTime * 14.0) * exp(-dPoke * 2.5) * uPokeStr * 0.022;
+              vec3 pushDir = normalize(wp.xyz - uPokePos + vec3(0.0, 0.001, 0.0));
+              p -= pushDir * indent;
+              p += normal * ringRipple;
+              wp = modelMatrix * vec4(p, 1.0);
+            }
+
+            // Branchless Duff orthonormal basis (zero pole discontinuity or jagged normal seam!)
+            float eps = 0.025;
+            vec3 nUnit = normalize(position + vec3(0.0, 0.0001, 0.0));
+            float sg = nUnit.z >= 0.0 ? 1.0 : -1.0;
+            float aa = -1.0 / (sg + nUnit.z);
+            float bb = nUnit.x * nUnit.y * aa;
+            vec3 t1 = vec3(1.0 + sg * nUnit.x * nUnit.x * aa, sg * bb, -sg * nUnit.x);
+            vec3 t2 = vec3(bb, sg + nUnit.y * nUnit.y * aa, -nUnit.y);
+            vec3 p0 = deformSlime(nUnit);
+            vec3 p1 = deformSlime(normalize(nUnit + t1 * eps));
+            vec3 p2 = deformSlime(normalize(nUnit + t2 * eps));
+            vec3 dNorm = normalize(cross(p1 - p0, p2 - p0));
+            if (dot(dNorm, nUnit) < 0.0) dNorm = -dNorm;
+
+            vLocalPos = p;
+            vWorldPos = wp.xyz;
+            vNormalW = normalize(mat3(modelMatrix) * dNorm);
+            vNormalV = normalize(normalMatrix * dNorm);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `;
+
+        const jellyFS = `
+          precision highp float;
+          uniform sampler2D uSceneTex;
+          uniform vec2 uRes;
+          uniform float uTime, uNightGlow, uBass, uSquash;
+          uniform vec3 uColorMid, uColorSss, uAbsorb;
+          varying vec3 vNormalW;
+          varying vec3 vNormalV;
+          varying vec3 vWorldPos;
+          varying vec3 vLocalPos;
+
+          // Sharp curved studio softbox window reflection (gives true blown-glass wet gloss!)
+          float softbox(vec3 R, vec3 dir, vec2 size, float sharpness) {
+            vec3 up = abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            vec3 right = normalize(cross(up, dir));
+            vec3 localUp = cross(dir, right);
+            float d = dot(R, dir);
+            if (d <= 0.0) return 0.0;
+            vec2 proj = vec2(dot(R, right), dot(R, localUp)) / d;
+            vec2 edge = abs(proj) - size;
+            float dist = length(max(edge, 0.0)) + min(max(edge.x, edge.y), 0.0);
+            return smoothstep(sharpness, -sharpness, dist);
+          }
+
+          void main() {
+            vec3 N = normalize(vNormalW);
+            vec3 Nv = normalize(vNormalV);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            float ndotv = clamp(dot(N, V), 0.0, 1.0);
+
+            // 1. TRUE SCREEN-SPACE OPTICAL REFRACTION WITH RGB CHROMATIC DISPERSION
+            vec2 screenUv = gl_FragCoord.xy / max(vec2(1.0), uRes);
+            vec2 refrOffset = Nv.xy * (0.068 + (1.0 - ndotv) * 0.055);
+            vec2 uvR = clamp(screenUv - refrOffset * 0.94, 0.002, 0.998);
+            vec2 uvG = clamp(screenUv - refrOffset * 1.00, 0.002, 0.998);
+            vec2 uvB = clamp(screenUv - refrOffset * 1.07, 0.002, 0.998);
+            vec3 refracted = vec3(
+              texture2D(uSceneTex, uvR).r,
+              texture2D(uSceneTex, uvG).g,
+              texture2D(uSceneTex, uvB).b
+            );
+
+            // 2. DEEP BEER-LAMBERT OPTICAL ABSORPTION (Jewel-deep emerald/ruby/sapphire, ZERO foggy whiteout!)
+            float thickness = clamp(0.45 + (1.0 - ndotv) * 1.25 + smoothstep(1.35, 0.0, vLocalPos.y) * 0.45, 0.25, 2.1);
+            vec3 transmittance = exp(-thickness * uAbsorb * 1.35);
+            vec3 body = refracted * transmittance;
+
+            // Deep jewel internal scattering (richer at grazing thickness and base caustics)
+            vec3 L1 = normalize(vec3(-0.55, 0.82, 0.62));
+            vec3 L2 = normalize(vec3(0.58, 0.35, -0.72));
+            float wrapDiff = clamp(dot(N, L1) * 0.45 + 0.55, 0.0, 1.0);
+            float baseGlow = smoothstep(0.95, 0.02, vLocalPos.y) * (0.38 + uBass * 0.22);
+            float backSSS = pow(clamp(dot(V, -L2 + N * 0.38), 0.0, 1.0), 2.8) * (0.48 + uNightGlow * 0.25);
+
+            vec3 col = body + uColorMid * (0.28 + 0.26 * wrapDiff) * (0.45 + (1.0 - ndotv) * 0.55);
+            col += uColorSss * (baseGlow * 0.42 + backSSS * 0.52);
+
+            // 3. LIVING MICRO-WETNESS NORMAL + THIN-FILM IRIDESCENCE + GALLERY SOFTBOX REFLECTIONS
+            vec3 wetPerturb = vec3(
+              sin(vLocalPos.y * 19.0 + uTime * 1.9) * cos(vLocalPos.x * 16.0 - uTime * 1.5),
+              cos(vLocalPos.z * 18.0 + uTime * 1.6) * sin(vLocalPos.y * 15.0 + uTime * 1.3),
+              sin(vLocalPos.x * 17.0 - uTime * 1.7) * cos(vLocalPos.z * 16.0 + uTime * 1.4)
+            ) * 0.022;
+            vec3 Nw = normalize(N + wetPerturb);
+            vec3 R = reflect(-V, Nw);
+            float winKey = softbox(R, normalize(vec3(-0.52, 0.62, 0.58)), vec2(0.14, 0.34), 0.055);
+            float winRim = softbox(R, normalize(vec3(0.68, 0.42, -0.58)), vec2(0.08, 0.38), 0.07);
+            float wetFresnel = pow(1.0 - ndotv, 4.0);
+
+            // Subtle grazing thin-film optical iridescence (emerald -> champagne -> violet whisper)
+            float iridPhase = (1.0 - ndotv) * 6.5 + uTime * 0.55 + abs(uSquash) * 2.8;
+            vec3 irid = 0.5 + 0.5 * cos(iridPhase + vec3(0.0, 2.094, 4.188));
+
+            col += vec3(1.0, 0.985, 0.95) * winKey * (0.58 + wetFresnel * 0.55);
+            col += mix(uColorSss, vec3(1.0, 0.95, 0.85), 0.5) * winRim * (0.35 + wetFresnel * 0.45);
+            col += mix(uColorSss, vec3(0.95, 1.0, 0.98), 0.48) * wetFresnel * (0.58 + uNightGlow * 0.25);
+            col += irid * pow(1.0 - ndotv, 3.4) * (0.20 + abs(uSquash) * 0.16);
+
+            // Razor-sharp wet clearcoat pinpoint specular
+            vec3 H1 = normalize(L1 + V);
+            float pinSpec = pow(clamp(dot(N, H1), 0.0, 1.0), 220.0) * 1.15;
+            col += vec3(1.0) * pinSpec;
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        const slimeGeo = new THREE.SphereGeometry(1, 64, 48);
+        const slimeMat = new THREE.ShaderMaterial({
+          uniforms: jellyUniforms,
+          vertexShader: jellyVS,
+          fragmentShader: jellyFS,
+          transparent: false,
+          depthWrite: true
+        });
+        const slimeMesh = new THREE.Mesh(slimeGeo, slimeMat);
+        slimeGroup.add(slimeMesh);
+
+        // Invisible hit mesh for 3D Raycaster cursor poke
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.12, 20, 20),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.y = 0.78;
+        slimeGroup.add(hitMesh);
+
+        // Secondary 3D Metaball Split Mini-Slime (Shares 2-pass optical refraction!)
+        const miniMat = slimeMat.clone();
+        miniMat.uniforms = THREE.UniformsUtils.clone(jellyUniforms);
+        miniMat.uniforms.uSceneTex.value = sceneRT.texture;
+        const miniSlime = new THREE.Mesh(new THREE.SphereGeometry(0.40, 40, 30), miniMat);
+        miniSlime.visible = false;
+        stageGroup.add(miniSlime);
+
+        // 8. CRISP OUTER-SURFACE 3D FACE (Piano-Black Glossy Obsidian Eyes + Soft Radial Blush — ZERO washout!)
+        const faceGroup = new THREE.Group();
+        slimeGroup.add(faceGroup);
+
+        const obsidianEyeMat = new THREE.MeshStandardMaterial({
+          color: 0x030806,
+          roughness: 0.04,
+          metalness: 0.1,
+          envMapIntensity: 2.2
+        });
+        const catchMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+
+        const makeEye = (side) => {
+          const g = new THREE.Group();
+          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.092, 24, 24), obsidianEyeMat);
+          iris.scale.set(0.84, 1.22, 0.48);
+          g.add(iris);
+          const pupilGroup = new THREE.Group();
+          const catch1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), catchMat);
+          catch1.position.set(-0.024, 0.038, 0.046);
+          pupilGroup.add(catch1);
+          const catch2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 10), catchMat);
+          catch2.position.set(0.020, -0.030, 0.042);
+          pupilGroup.add(catch2);
+          g.add(pupilGroup);
+          g.userData.pupil = pupilGroup;
+          g.position.set(side * 0.27, 0.04, -0.035);
+          g.rotation.y = side * 0.20;
+          return g;
+        };
+        const leftEye = makeEye(-1), rightEye = makeEye(1);
+        faceGroup.add(leftEye, rightEye);
+
+        const arcCurve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(-0.085, -0.02, 0), new THREE.Vector3(0, 0.075, 0.015), new THREE.Vector3(0.085, -0.02, 0)
+        );
+        const arcGeo = new THREE.TubeGeometry(arcCurve, 16, 0.020, 8, false);
+        const leftArc = new THREE.Mesh(arcGeo, obsidianEyeMat); leftArc.position.set(-0.27, 0.04, -0.01); leftArc.rotation.y = -0.20; leftArc.visible = false;
+        const rightArc = new THREE.Mesh(arcGeo, obsidianEyeMat); rightArc.position.set(0.27, 0.04, -0.01); rightArc.rotation.y = 0.20; rightArc.visible = false;
+        faceGroup.add(leftArc, rightArc);
+
+        // Soft Gaussian Radial Blush Texture (seated cleanly on outer contour)
+        const blushCanvas = document.createElement("canvas");
+        blushCanvas.width = 128; blushCanvas.height = 128;
+        const bctx = blushCanvas.getContext("2d");
+        const bGrad = bctx.createRadialGradient(64, 64, 4, 64, 64, 58);
+        bGrad.addColorStop(0, "rgba(244, 114, 152, 0.56)");
+        bGrad.addColorStop(0.5, "rgba(244, 114, 152, 0.18)");
+        bGrad.addColorStop(1, "rgba(244, 114, 152, 0.0)");
+        bctx.fillStyle = bGrad; bctx.fillRect(0, 0, 128, 128);
+        const blushMat = new THREE.MeshBasicMaterial({
+          map: new THREE.CanvasTexture(blushCanvas),
+          transparent: true, depthWrite: false
+        });
+        const blushL = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.15), blushMat);
+        blushL.position.set(-0.44, -0.055, -0.09); blushL.rotation.y = -0.38;
+        const blushR = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.15), blushMat);
+        blushR.position.set(0.44, -0.055, -0.09); blushR.rotation.y = 0.38;
+        faceGroup.add(blushL, blushR);
+
+        // Crisp Sculpted Cat-Smile (seated proudly on front surface — ZERO clipping!)
+        const smileL = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(-0.095, -0.045, 0.015), new THREE.Vector3(-0.046, -0.105, 0.028), new THREE.Vector3(0, -0.055, 0.032)
+        );
+        const smileR = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(0, -0.055, 0.032), new THREE.Vector3(0.046, -0.105, 0.028), new THREE.Vector3(0.095, -0.045, 0.015)
+        );
+        faceGroup.add(
+          new THREE.Mesh(new THREE.TubeGeometry(smileL, 16, 0.015, 10, false), obsidianEyeMat),
+          new THREE.Mesh(new THREE.TubeGeometry(smileR, 16, 0.015, 10, false), obsidianEyeMat)
+        );
+
+        const blownBubbleMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 24, 24),
+          new THREE.MeshPhysicalMaterial({ color: 0xE0F2FE, roughness: 0.04, metalness: 0.05, transparent: true, opacity: 0.52 })
+        );
+        blownBubbleMesh.visible = false;
+        faceGroup.add(blownBubbleMesh);
+
+        // 9. JEWELRY-GRADE SCULPTED 3D ACCESSORIES
+        const accRoot = new THREE.Group();
+        slimeGroup.add(accRoot);
+
+        // (a) Haute-Joaillerie 24k Gold Filigree Coronet (Faceted gold band, sculpted fleur-de-lis arches, velvet cushion, emerald & ruby bezels)
+        const crownGroup = new THREE.Group();
+        // Lower recessed dark-gold cushion ring (seats flush onto jelly dome with zero seam gap)
+        const lowerBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.228, 0.075, 48), goldDarkMat);
+        lowerBand.position.y = 0.038;
+        crownGroup.add(lowerBand);
+
+        // Double beveled 24k gold rim molding
+        const rimBot = new THREE.Mesh(new THREE.TorusGeometry(0.236, 0.017, 14, 64), gold24kMat);
+        rimBot.rotation.x = Math.PI / 2; rimBot.position.y = 0.012;
+        const rimMid = new THREE.Mesh(new THREE.TorusGeometry(0.248, 0.013, 14, 64), gold24kMat);
+        rimMid.rotation.x = Math.PI / 2; rimMid.position.y = 0.078;
+        crownGroup.add(rimBot, rimMid);
+
+        // Deep emerald-obsidian velvet inner cap (eliminates hollow flat interior!)
+        const velvetCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.225, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
+          new THREE.MeshStandardMaterial({ color: 0x062018, roughness: 0.85, metalness: 0.05 })
+        );
+        velvetCap.scale.set(1.0, 0.62, 1.0); velvetCap.position.y = 0.04;
+        crownGroup.add(velvetCap);
+
+        // 8 Sculpted Gothic Filigree Arches & Faceted Gold Finials around the circlet
+        const rubyMat = new THREE.MeshStandardMaterial({ color: 0xC8102E, emissive: 0x5A0614, emissiveIntensity: 0.55, roughness: 0.06, metalness: 0.22, envMapIntensity: 2.2 });
+        const emGemMat = new THREE.MeshStandardMaterial({ color: 0x10B981, emissive: 0x044E36, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.22, envMapIntensity: 2.0 });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const isMajor = i % 2 === 0;
+          const spireH = isMajor ? 0.175 : 0.115;
+          const archG = new THREE.Group();
+          archG.rotation.y = a;
+
+          // Curved filigree arch strut
+          const strutCurve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(-0.068, 0.078, 0.242),
+            new THREE.Vector3(0.0, 0.078 + spireH * 0.92, 0.268),
+            new THREE.Vector3(0.068, 0.078, 0.242)
+          );
+          archG.add(new THREE.Mesh(new THREE.TubeGeometry(strutCurve, 14, 0.013, 8, false), gold24kMat));
+
+          // Central faceted diamond-shaped gold spire crest
+          const crest = new THREE.Mesh(new THREE.OctahedronGeometry(isMajor ? 0.032 : 0.022, 0), gold24kMat);
+          crest.scale.set(0.75, 1.45, 0.55);
+          crest.position.set(0, 0.078 + spireH, 0.264);
+          archG.add(crest);
+
+          // Tiny 24k gold bead finial at the tip
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(isMajor ? 0.019 : 0.013, 12, 12), gold24kMat);
+          tip.position.set(0, 0.078 + spireH + (isMajor ? 0.044 : 0.030), 0.266);
+          archG.add(tip);
+
+          // Bezel-set jewel on the band below every major arch (Front = Pigeon-Blood Ruby, Sides = Emeralds)
+          if (isMajor) {
+            const bzl = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.007, 10, 20), gold24kMat);
+            bzl.position.set(0, 0.046, 0.246);
+            archG.add(bzl);
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.026, 0), i === 0 ? rubyMat : emGemMat);
+            gem.scale.set(0.95, 1.15, 0.55);
+            gem.position.set(0, 0.046, 0.250);
+            archG.add(gem);
+          }
+          crownGroup.add(archG);
+        }
+        accRoot.add(crownGroup);
+
+        // (b) Botanical Sprout (Lv.1)
+        const sproutGroup = new THREE.Group();
+        const stemCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -0.02, 0), new THREE.Vector3(0.04, 0.16, 0), new THREE.Vector3(0, 0.29, 0));
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x10B981, roughness: 0.24, metalness: 0.08, envMapIntensity: 1.4 });
+        sproutGroup.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 14, 0.020, 8, false), new THREE.MeshStandardMaterial({ color: 0x065F46, roughness: 0.35 })));
+        const leafL = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), leafMat);
+        leafL.scale.set(1.25, 0.34, 0.65); leafL.position.set(-0.135, 0.30, 0); leafL.rotation.z = 0.42;
+        const leafR = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), leafMat);
+        leafR.scale.set(1.20, 0.34, 0.62); leafR.position.set(0.125, 0.27, 0); leafR.rotation.z = -0.38;
+        sproutGroup.add(leafL, leafR);
+        accRoot.add(sproutGroup);
+
+        // (c) Studio Shades (Lv.2)
+        const shadesGroup = new THREE.Group();
+        const lensMat = new THREE.MeshStandardMaterial({ color: 0x050807, roughness: 0.05, metalness: 0.92, envMapIntensity: 2.0 });
+        const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.04), lensMat); lensL.position.set(-0.26, -0.68, 0.94);
+        const lensR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.04), lensMat); lensR.position.set(0.26, -0.68, 0.94);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.035), gold24kMat); bridge.position.set(0, -0.65, 0.94);
+        shadesGroup.add(lensL, lensR, bridge);
+        accRoot.add(shadesGroup);
+
+        // (d) Studio Headphones (Lv.3)
+        const hpGroup = new THREE.Group();
+        const hpBand = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.048, 14, 48, Math.PI * 0.92), new THREE.MeshStandardMaterial({ color: 0x181C1B, roughness: 0.28, metalness: 0.65 }));
+        hpBand.rotation.z = Math.PI * 0.04; hpBand.position.set(0, -0.60, 0.05);
+        const cupMat = new THREE.MeshStandardMaterial({ color: 0x0B0F0E, roughness: 0.22, metalness: 0.78 });
+        const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.13, 24), cupMat); cupL.rotation.z = Math.PI / 2; cupL.position.set(-0.95, -0.66, 0.05);
+        const cupR = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.13, 24), cupMat); cupR.rotation.z = Math.PI / 2; cupR.position.set(0.95, -0.66, 0.05);
+        hpGroup.add(hpBand, cupL, cupR);
+        accRoot.add(hpGroup);
+
+        // (e) Wizard Hat (Lv.4)
+        const wizardGroup = new THREE.Group();
+        const wizMat = new THREE.MeshStandardMaterial({ color: 0x1E1B4B, roughness: 0.42, metalness: 0.25 });
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.68, 0.035, 36), wizMat);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.39, 0.74, 32), wizMat); cone.position.y = 0.37; cone.rotation.z = -0.14;
+        const wizBand = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.022, 12, 36), gold24kMat); wizBand.rotation.x = Math.PI / 2; wizBand.position.y = 0.045;
+        wizardGroup.add(brim, cone, wizBand);
+        accRoot.add(wizardGroup);
+
+        function syncAccessoryVisibility() {
+          crownGroup.visible = acc === "crown";
+          sproutGroup.visible = acc === "sprout";
+          shadesGroup.visible = acc === "shades";
+          hpGroup.visible = acc === "headphones";
+          wizardGroup.visible = acc === "wizard";
+        }
+        syncAccessoryVisibility();
+
+        // Global Window Pointer Tracking (Eyes & 3D Parallax ALWAYS track cursor anywhere on screen!)
+        const raycaster = new THREE.Raycaster();
+        let smoothLookX = 0, smoothLookY = 0;
+        window.addEventListener("pointermove", e => {
+          const r = canvas.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+          const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
+          pointerNDC.set(nx, ny);
+          lookX = Math.max(-1, Math.min(1, nx));
+          lookY = Math.max(-1, Math.min(1, -ny));
+
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObject(hitMesh, false);
+          if (hits.length > 0) {
+            pokeWorld.copy(hits[0].point);
+            pokeStr = Math.min(1.0, pokeStr + 0.38);
+          }
+          if (slimedCursorT > 0 && Math.random() < 0.72) {
+            jellyDrops.push({ x: e.clientX + (Math.random() - 0.5) * 6, y: e.clientY + (Math.random() - 0.5) * 6, r: 4.5 + Math.random() * 4.5, life: 1.0 });
+          }
+
+          const dxP = e.clientX - lastMxP; lastMxP = e.clientX;
+          if (Math.abs(dxP) > 6 && soulMood === "NORMAL") {
+            const dP = dxP > 0 ? 1 : -1;
+            if (performance.now() - teaseT > 1600) teaseFlips = 0;
+            if (dP !== lastDirP) {
+              lastDirP = dP; teaseFlips++; teaseT = performance.now();
+              if (teaseFlips >= 5) {
+                teaseFlips = 0; soulMood = "SWALLOW_CURSOR"; soulT = 1.75; sqVel -= 7;
+                FoleyAudio.playJellySquish(1.1); setState("PETTING", "Chomp! Swallowed your cursor~");
+              }
+            }
+          }
+        });
+        // Elastic Grab, Stretch & Spring Snap-Back Physics
+        let isDragging = false, dragStartX = 0, dragStartY = 0, didStretch = false;
+        const dragVec = new THREE.Vector3(0, 0, 0);
+        const dragTarget = new THREE.Vector3(0, 0, 0);
+        const dragVel = new THREE.Vector3(0, 0, 0);
+        let typingPulse = 0;
+
+        canvas.addEventListener("pointerdown", e => {
+          const r = canvas.getBoundingClientRect();
+          pointerNDC.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+          raycaster.setFromCamera(pointerNDC, camera);
+          if (raycaster.intersectObject(hitMesh, false).length > 0) {
+            isDragging = true; didStretch = false;
+            dragStartX = e.clientX; dragStartY = e.clientY;
+            canvas.style.cursor = "grabbing";
+            FoleyAudio.playJellySquish(0.65);
+          }
+        });
+        window.addEventListener("pointermove", e => {
+          if (!isDragging) return;
+          const dx = (e.clientX - dragStartX) / 140;
+          const dy = -(e.clientY - dragStartY) / 140;
+          if (Math.hypot(dx, dy) > 0.06) didStretch = true;
+          dragTarget.set(
+            Math.max(-0.78, Math.min(0.78, dx)),
+            Math.max(-0.22, Math.min(0.88, dy)),
+            0
+          );
+          if (didStretch) {
+            st = "DRAGGING";
+            document.getElementById("stat-state").textContent = "State: STRETCHING";
+          }
+        });
+        window.addEventListener("pointerup", () => {
+          if (!isDragging) return;
+          isDragging = false;
+          if (slimedCursorT <= 0 && soulMood !== "SWALLOW_CURSOR") canvas.style.cursor = "grab";
+          const stretchStrength = dragTarget.length();
+          if (didStretch && stretchStrength > 0.08) {
+            sqVel += 10.5 * stretchStrength;
+            crownTiltV += -dragTarget.x * 5.2;
+            FoleyAudio.playStretchSnap(stretchStrength);
+            setState("IDLE", "Boing! Elastic optical snap-back~");
+          }
+          dragTarget.set(0, 0, 0);
+        });
+
+        canvas.addEventListener("click", () => {
+          if (didStretch) { didStretch = false; return; }
+          if (soulMood === "POUTING") { soulMood = "NORMAL"; setState("PETTING", "Forgiven ♥"); }
+          else { setState("PETTING", "Optical crystal squish~"); }
+          sqVel += 9.2;
+          FoleyAudio.playJellySquish(0.95);
+        });
+
+        // Zero-Keylogging Live Typing Rhythm Ripple (Ignores keycodes, senses rhythm only!)
+        window.addEventListener("keydown", e => {
+          if (e.repeat || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+          if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+          sqVel += 3.8;
+          dragVel.x += (Math.random() - 0.5) * 1.9;
+          typingPulse = 1.0;
+          FoleyAudio.playTypingTap();
+          if (st === "IDLE") {
+            bubble.textContent = "Typing rhythm sensed · Zero keycodes logged";
+            bubble.classList.remove("hidden", "urgent");
+          }
+        });
+
+        function resizeThree() {
+          const w = canvas.parentElement.clientWidth;
+          const h = canvas.parentElement.clientHeight;
+          const curDpr = Math.min(window.devicePixelRatio || 1, 2);
+          camera.aspect = w / Math.max(1, h);
+          camera.updateProjectionMatrix();
+          mirrorCam.aspect = camera.aspect;
+          mirrorCam.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+          const rtW = Math.max(256, Math.round(w * curDpr));
+          const rtH = Math.max(256, Math.round(h * curDpr));
+          sceneRT.setSize(rtW, rtH);
+          jellyUniforms.uRes.value.set(rtW, rtH);
+          miniMat.uniforms.uRes.value.set(rtW, rtH);
+
+          // Generous crown headroom below top HUD & editorial right-shift on desktop
+          stageGroup.position.x = w >= 920 ? 0.90 : 0.0;
+          stageGroup.position.y = w >= 920 ? -0.30 : -0.52;
+        }
+        resizeThree();
+        window.addEventListener("resize", resizeThree);
+
+        // Pre-populate 1 belly gem for immediate depth showcase
+        belly.push({ id: "b0", label: "api.rs", content: "pub async fn watch_jsonl(path: &Path) -> Result<()>" });
+        updateStats();
+
+        const dummy = new THREE.Object3D();
+        const bgDark = new THREE.Color(0x060908);
+        const bgLight = new THREE.Color(0xF5F2EB);
+        const curBg = new THREE.Color(0x060908);
+        const colMid = new THREE.Color();
+        const colSss = new THREE.Color();
+        const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+        let last = performance.now();
+        function animate(now) {
+          const dt = Math.min(0.033, (now - last) / 1000);
+          last = now;
+          const t = now / 1000;
+
+          // Smooth Theme Transition
+          const targetTheme = isDarkTheme ? 1.0 : 0.0;
+          themeBlend += (targetTheme - themeBlend) * Math.min(1, dt * 5.5);
+          curBg.copy(bgLight).lerp(bgDark, themeBlend);
+          scene.background = curBg;
+          plinthMat.color.setRGB(1.0 + (1.0 - themeBlend) * 5.2, 1.0 + (1.0 - themeBlend) * 4.9, 1.0 + (1.0 - themeBlend) * 4.5);
+          hemiLight.intensity = 0.28 + (1.0 - themeBlend) * 0.45;
+
+          // Spring, Elastic Grab-Stretch & Typing Rhythm Physics
+          sqVel += (-180 * sqPos - 8.2 * sqVel) * dt;
+          sqPos += sqVel * dt;
+          typingPulse = Math.max(0, typingPulse - dt * 2.8);
+
+          // 2nd-order underdamped elastic spring for Grab & Stretch snap-back
+          const kDrag = isDragging ? 95 : 210;
+          const dDrag = isDragging ? 14 : 6.2;
+          dragVel.x += ((dragTarget.x - dragVec.x) * kDrag - dragVel.x * dDrag) * dt;
+          dragVel.y += ((dragTarget.y - dragVec.y) * kDrag - dragVel.y * dDrag) * dt;
+          dragVec.x += dragVel.x * dt;
+          dragVec.y += dragVel.y * dt;
+          pokeStr = Math.max(0, pokeStr - dt * 3.2);
+          stealthMelt += ((stealth ? 1 : 0) - stealthMelt) * Math.min(1, dt * 4.5);
+
+          const tTilt = (soulMood === "SNEEZING" && soulT > 0.45) ? 0.52 : 0;
+          crownTiltV += ((tTilt - crownTilt) * 65 - crownTiltV * 6.5) * dt;
+          crownTilt += crownTiltV * dt;
+
+          if (soulMood !== "NORMAL") {
+            soulT -= dt;
+            if (soulMood === "BLOWING_BUBBLE") {
+              blownR = Math.min(1, blownR + dt * 0.46);
+              if (soulT <= 0) { soulMood = "STARTLED"; soulT = 0.6; blownR = 0; sqVel += 11; FoleyAudio.playBubblePop(); setState("IDLE", "POP!"); }
+            } else if (soulMood === "DIZZY" && soulT <= 0) {
+              soulMood = "POUTING"; soulT = 4.5; poutDir = Math.random() > 0.5 ? 1 : -1;
+              setState("IDLE", "Hmph... pouting for 5s (click to pet)");
+            } else if (soulMood === "NODDING_OFF") {
+              nodDrop = soulT > 0.45 ? Math.min(1, nodDrop + dt * 0.65) : 0;
+              if (soulT <= 0) { soulMood = "NORMAL"; sqVel += 8; setState("IDLE", "Awake! Still coding with you."); }
+            } else if (soulMood === "SWALLOW_CURSOR" && soulT <= 0) {
+              soulMood = "NORMAL"; slimedCursorT = 12.0; spitAnimT = 0.52; sqVel += 11.5;
+              FoleyAudio.playBubblePop();
+              setState("TASK_DONE", "Ptoo! Your mouse is now a Translucent Slime Cursor (12s)");
+            } else if (soulT <= 0) { soulMood = "NORMAL"; blownR = 0; nodDrop = 0; }
+          }
+
+          if (wallSide !== 0) {
+            wallY -= dt * 0.55;
+            slimeGroup.position.x += (wallSide * 1.4 - slimeGroup.position.x) * Math.min(1, dt * 8);
+            slimeGroup.position.y = Math.max(0, wallY);
+            slimeGroup.rotation.z = -wallSide * 0.42;
+            if (wallY <= 0.01) { wallSide = 0; sqVel += 10; setState("IDLE", "Plop — back on pedestal."); }
+          } else {
+            slimeGroup.position.x += (0 - slimeGroup.position.x) * Math.min(1, dt * 7);
+            slimeGroup.position.y += (0 - slimeGroup.position.y) * Math.min(1, dt * 7);
+            slimeGroup.rotation.z += (0 - slimeGroup.rotation.z) * Math.min(1, dt * 7);
+          }
+
+          if (splitActive) {
+            if (splitPhase === "sep") {
+              splitX += splitVx * dt; splitVx *= Math.pow(0.18, dt);
+              if (Math.abs(splitVx) < 0.25 || Math.abs(splitX) > 1.72) splitPhase = "ret";
+            } else {
+              splitX -= Math.sign(splitX) * 1.55 * dt;
+              if (Math.abs(splitX) < 0.14) { splitActive = false; splitX = 0; sqVel += 9.5; setState("IDLE", "Merged seamlessly."); }
+            }
+            miniSlime.position.set(splitX, Math.abs(Math.sin(t * 7.5)) * 0.26, 0.22);
+          }
+
+          // Active Optical Palette & Absorption Coefficients
+          const rawP = st === "PETTING" ? PAL["berry-pink"] : PAL[flavor];
+          const p = (st === "HIGH_LOAD" || (st === "TASK_ERROR" && !empathy) || st === "NEED_APPROVAL") ? PAL.overheat : rawP;
+          const mid = absorbedRgb ?? p.mid;
+          const sss = absorbedRgb ? [Math.min(255, mid[0]+75), Math.min(255, mid[1]+75), Math.min(255, mid[2]+75)] : p.sss;
+          const absorb = absorbedRgb ? [1.0 - mid[0]/255, 1.0 - mid[1]/255, 1.0 - mid[2]/255] : p.absorb;
+
+          // Real cursor eaten (hidden) while chomping, then transformed into Translucent Slime Cursor for 12s!
+          if (soulMood === "SWALLOW_CURSOR") {
+            canvas.style.cursor = "none";
+            document.body.style.cursor = "none";
+            lastSlimedHex = "__EATEN__";
+            caughtCursorMesh.visible = true;
+            caughtCursorMesh.position.set(Math.sin(t * 17) * 0.16, 0.52 + Math.cos(t * 13) * 0.06, 0.14);
+            caughtCursorMesh.rotation.set(0.15, Math.sin(t * 11) * 0.35, Math.sin(t * 16) * 0.42);
+            caughtCursorMesh.scale.setScalar(1.15);
+          } else if (spitAnimT > 0) {
+            spitAnimT = Math.max(0, spitAnimT - dt);
+            const sp = 1.0 - spitAnimT / 0.52; // 0 -> 1 flying out of mouth!
+            caughtCursorMesh.visible = true;
+            caughtCursorMesh.position.set(Math.sin(sp * 4.0) * 0.25, 0.72 + Math.sin(sp * Math.PI) * 0.55, 0.85 + sp * 2.4);
+            caughtCursorMesh.rotation.set(sp * 5.0, sp * 6.0, sp * 8.0);
+            caughtCursorMesh.scale.setScalar(1.2 * (1.0 - sp * 0.55));
+            if (spitAnimT === 0) caughtCursorMesh.visible = false;
+          } else {
+            caughtCursorMesh.visible = false;
+          }
+
+          if (slimedCursorT > 0) {
+            slimedCursorT = Math.max(0, slimedCursorT - dt);
+            const key = mid.join(",");
+            if (key !== lastSlimedHex) {
+              lastSlimedHex = key; const cCss = buildSlimeCursor(mid);
+              canvas.style.cursor = cCss; document.body.style.cursor = cCss; document.documentElement.style.cursor = cCss;
+            }
+            if (slimedCursorT === 0) {
+              lastSlimedHex = ""; canvas.style.cursor = "grab"; document.body.style.cursor = "auto"; document.documentElement.style.cursor = "auto";
+            }
+          }
+
+          // Render translucent jelly droplet trail behind the Slime Cursor
+          if (jellyDrops.length > 0 || t2d) {
+            t2d.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+            for (let i = jellyDrops.length - 1; i >= 0; i--) {
+              const d = jellyDrops[i];
+              d.life -= dt * 1.9;
+              d.y += dt * 18;
+              if (d.life <= 0) { jellyDrops.splice(i, 1); continue; }
+              const rr = d.r * d.life;
+              const g = t2d.createRadialGradient(d.x - rr * 0.3, d.y - rr * 0.3, 0.5, d.x, d.y, rr);
+              g.addColorStop(0, `rgba(255,255,255,${(d.life * 0.85).toFixed(2)})`);
+              g.addColorStop(0.45, `rgba(${mid[0]},${mid[1]},${mid[2]},${(d.life * 0.65).toFixed(2)})`);
+              g.addColorStop(1, `rgba(${mid[0]},${mid[1]},${mid[2]},0)`);
+              t2d.fillStyle = g;
+              t2d.beginPath(); t2d.arc(d.x, d.y, rr, 0, Math.PI * 2); t2d.fill();
+            }
+          }
+
+          colMid.setRGB(mid[0]/255, mid[1]/255, mid[2]/255);
+          colSss.setRGB(sss[0]/255, sss[1]/255, sss[2]/255);
+          const fat = 1 + Math.min(1, costUsd / 5) * 0.36;
+          const bass = bassOn ? (0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(t * 10.5)), 2)) : 0;
+          const squashNow = sqPos + Math.sin(t * 2.4) * 0.04;
+
+          jellyUniforms.uTime.value = t;
+          jellyUniforms.uColorMid.value.copy(colMid);
+          jellyUniforms.uColorSss.value.copy(colSss);
+          jellyUniforms.uAbsorb.value.set(absorb[0], absorb[1], absorb[2]);
+          jellyUniforms.uFatness.value = fat;
+          jellyUniforms.uSquash.value = squashNow;
+          jellyUniforms.uMelt.value = stealthMelt;
+          jellyUniforms.uBass.value = bass;
+          jellyUniforms.uNightGlow.value = nightGlow ? 1.0 : 0.25;
+          jellyUniforms.uPokePos.value.copy(pokeWorld);
+          jellyUniforms.uPokeStr.value = pokeStr;
+          jellyUniforms.uDragVec.value.copy(dragVec);
+
+          if (splitActive) {
+            miniMat.uniforms.uTime.value = t;
+            miniMat.uniforms.uColorMid.value.copy(colMid);
+            miniMat.uniforms.uColorSss.value.copy(colSss);
+            miniMat.uniforms.uAbsorb.value.set(absorb[0], absorb[1], absorb[2]);
+            miniMat.uniforms.uSquash.value = Math.sin(t * 7.5) * 0.24;
+            miniMat.uniforms.uNightGlow.value = jellyUniforms.uNightGlow.value;
+          }
+
+          // Update Voronoi Floor Caustics & Status Ring
+          causticUniforms.uTime.value = t;
+          causticUniforms.uColor.value.copy(colMid);
+          causticUniforms.uFatness.value = fat * (1.0 + squashNow * 0.18 + typingPulse * 0.14);
+          causticUniforms.uBass.value = Math.max(bass, typingPulse * 0.85);
+          causticUniforms.uIntensity.value = (0.62 + themeBlend * 0.42 + typingPulse * 0.25) * (1.0 - stealthMelt * 0.25);
+          mirrorUniforms.uStrength.value = 0.18 + themeBlend * 0.26;
+          causticLight.color.copy(colMid);
+          causticLight.intensity = 1.2 + bass * 1.0 + (st === "NEED_APPROVAL" ? Math.abs(Math.sin(t * 8)) * 1.5 : 0);
+          statusRingMat.color.copy(st === "NEED_APPROVAL" ? new THREE.Color(0xF87171) : (st === "AI_THINKING" ? new THREE.Color(0xDFBC72) : colMid));
+          statusRingMat.opacity = st === "NEED_APPROVAL" ? 0.55 + Math.abs(Math.sin(t * 8)) * 0.4 : 0.34;
+
+          // Animate Internal 3D Champagne Bubbles (Rendered in Pass 1 -> Optically Refracted!)
+          for (let i = 0; i < BUBBLE_COUNT; i++) {
+            const b = bubbleSeeds[i];
+            const prog = (b.phase + t * b.spd) % 1.0;
+            const by = 0.16 + prog * 1.15 * (1.0 - stealthMelt * 0.78);
+            const rScale = Math.sin(prog * Math.PI) * b.sc * (1.0 - stealthMelt * 0.6);
+            dummy.position.set(Math.cos(b.ang + t * 0.32) * b.rad * fat, by, Math.sin(b.ang + t * 0.32) * b.rad * fat - 0.10);
+            dummy.scale.setScalar(Math.max(0.001, rScale));
+            dummy.updateMatrix();
+            bubbleInst.setMatrixAt(i, dummy.matrix);
+          }
+          bubbleInst.instanceMatrix.needsUpdate = true;
+
+          // Animate Internal 24k Gold Token Pearls (Strictly low in belly & clear of face)
+          const orbsCount = costUsd <= 0.01 ? 0 : Math.min(MAX_ORBS, Math.max(1, Math.ceil(costUsd * 2.2)));
+          for (let i = 0; i < MAX_ORBS; i++) {
+            const m = goldOrbs[i];
+            m.visible = i < orbsCount && stealthMelt < 0.65;
+            if (m.visible) {
+              const ang = t * 0.62 + (i / orbsCount) * Math.PI * 2;
+              m.position.set(Math.cos(ang) * 0.62 * fat, 0.20 + Math.sin(t * 1.6 + i * 1.5) * 0.05, Math.sin(ang) * 0.36 * fat - 0.20);
+              m.rotation.y = t * 1.2 + i;
+            }
+          }
+
+          // Animate Internal Belly Shelf Crystal Gems (Cleanly suspended in lower rear crystal)
+          for (let i = 0; i < 3; i++) {
+            const g = bellyGemMeshes[i];
+            g.visible = i < belly.length && stealthMelt < 0.65;
+            if (g.visible) {
+              const angleOffset = (i - 1) * 0.85 + 0.55;
+              g.position.set(Math.sin(angleOffset) * 0.54, 0.34 + Math.cos(t * 2.2 + i) * 0.05, -0.28);
+              g.rotation.y = t * 1.4 + i;
+              g.rotation.x = Math.sin(t + i) * 0.35;
+            }
+          }
+
+          // Smooth Living Eye-Tracking + Exact Outer Surface Placement (ZERO Z-Clipping!)
+          smoothLookX += (lookX - smoothLookX) * Math.min(1, dt * 9.5);
+          smoothLookY += (lookY - smoothLookY) * Math.min(1, dt * 9.5);
+
+          const sxNow = clampNum(1.0 + squashNow * 0.22, 0.80, 1.26);
+          const domeHeight = 1.53 * (1.0 + (fat - 1.0) * 0.62) * (1.0 / sxNow) * Math.max(0.22, 1.0 - stealthMelt * 0.78);
+          const frontRadius = 1.12 * fat * sxNow * 1.135; // Exact deformed front surface radius at mid-belly
+          const yaw = soulMood === "POUTING" ? poutDir * 0.48 : smoothLookX * 0.32;
+          const showFace = stealthMelt < 0.55;
+          faceGroup.position.set(
+            Math.sin(yaw) * (frontRadius + 0.04) + dragVec.x * 0.58,
+            domeHeight * 0.50 - smoothLookY * 0.13 - nodDrop * 0.20 + dragVec.y * 0.48,
+            Math.cos(yaw) * (frontRadius + 0.04)
+          );
+          faceGroup.rotation.y = yaw + dragVec.x * 0.25;
+          faceGroup.rotation.x = smoothLookY * 0.20 + nodDrop * 0.32 - dragVec.y * 0.25;
+
+          // Individual pupil + specular catchlight tracking inside each eye
+          [leftEye, rightEye].forEach(eye => {
+            if (eye.userData.pupil) {
+              eye.userData.pupil.position.x = smoothLookX * 0.028;
+              eye.userData.pupil.position.y = -smoothLookY * 0.022;
+            }
+          });
+
+          const happyOrSleep = soulMood === "SWALLOW_CURSOR" || st === "PETTING" || st === "SLEEPING" || nodDrop > 0.4;
+          leftEye.visible = !happyOrSleep; rightEye.visible = !happyOrSleep;
+          leftArc.visible = happyOrSleep; rightArc.visible = happyOrSleep;
+          leftArc.rotation.z = (st === "PETTING" || soulMood === "SWALLOW_CURSOR") ? 0 : Math.PI;
+          rightArc.rotation.z = leftArc.rotation.z;
+          leftEye.rotation.z = soulMood === "DIZZY" ? t * 12 : 0;
+          rightEye.rotation.z = soulMood === "DIZZY" ? -t * 12 : 0;
+
+          blownBubbleMesh.visible = blownR > 0.02;
+          if (blownBubbleMesh.visible) {
+            blownBubbleMesh.position.set(0.14, -0.07, 0.20 + blownR * 0.18);
+            blownBubbleMesh.scale.setScalar(0.24 + blownR * 1.1);
+          }
+
+          const showAcc = stealthMelt < 0.55 && wallSide === 0;
+          accRoot.position.set(dragVec.x * 0.88, domeHeight - 0.045 + dragVec.y * 0.88, 0);
+          accRoot.rotation.z = crownTilt - dragVec.x * 0.38 + Math.sin(t * 2.0) * 0.025;
+          syncAccessoryVisibility();
+
+          // Silky Damped Camera Parallax
+          camParallaxX += (pointerNDC.x * 0.54 - camParallaxX) * Math.min(1, dt * 3.4);
+          camParallaxY += (pointerNDC.y * 0.24 - camParallaxY) * Math.min(1, dt * 3.4);
+          camera.position.set(camParallaxX, 1.94 + camParallaxY, 6.25);
+          camera.lookAt(camTarget);
+
+          // ===================================================================
+          // PASS 1: Render scene BEHIND & INSIDE jelly into sceneRT
+          // ===================================================================
+          slimeMesh.visible = false;
+          miniSlime.visible = false;
+          faceGroup.visible = false;
+          accRoot.visible = false;
+          mirrorDisc.visible = false;
+
+          renderer.setRenderTarget(sceneRT);
+          renderer.render(scene, camera);
+
+          // ===================================================================
+          // PASS 1.5: Render Real-Time Planar Mirror Reflection on Pedestal (y = stageGroup.y)
+          // ===================================================================
+          const planeY = stageGroup.position.y;
+          mirrorCam.position.set(camera.position.x, 2.0 * planeY - camera.position.y, camera.position.z);
+          mirrorCam.lookAt(camTarget.x, 2.0 * planeY - camTarget.y, camTarget.z);
+          mirrorCam.updateMatrixWorld();
+          mirrorUniforms.uMirrorMatrix.value.multiplyMatrices(mirrorCam.projectionMatrix, mirrorCam.matrixWorldInverse);
+
+          plinthGroup.visible = false;
+          slimeMesh.visible = true;
+          miniSlime.visible = splitActive;
+          faceGroup.visible = showFace;
+          accRoot.visible = showAcc;
+
+          renderer.setRenderTarget(mirrorRT);
+          renderer.render(scene, mirrorCam);
+          renderer.setRenderTarget(null);
+
+          // ===================================================================
+          // PASS 2: Render full scene WITH refracting crystal + mirror pedestal + crisp face & crown
+          // ===================================================================
+          plinthGroup.visible = true;
+          mirrorDisc.visible = true;
+
+          renderer.render(scene, camera);
+          requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+      } else {
+        document.getElementById("stat-mode").innerHTML = '<span class="dot"></span><span>3D Renderer Unavailable</span>';
+      }
+
+      /* Interactive Controls Wiring */
+      const swatches = document.querySelectorAll(".swatch-btn");
+      function absorbHex(hex) {
+        absorbedRgb = hexToRgb(hex);
+        copyText(hex.toUpperCase(), `Absorbed ${hex.toUpperCase()} → Copied`);
+        setState("IDLE", `Absorbed ${hex.toUpperCase()} into optical crystal`);
+      }
+      swatches.forEach(btn => {
+        btn.addEventListener("click", () => {
+          swatches.forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          if (btn.dataset.flv) {
+            absorbedRgb = null; flavor = btn.dataset.flv; sqVel += 5;
+            setState("IDLE", `Optical tint: ${btn.title}`);
+          } else if (btn.dataset.hex) { absorbHex(btn.dataset.hex); }
+        });
+      });
+      document.getElementById("color-pick").addEventListener("input", e => {
+        swatches.forEach(x => x.classList.remove("active"));
+        absorbHex(e.target.value);
+      });
+      document.getElementById("btn-color-reset").addEventListener("click", () => {
+        absorbedRgb = null; flavor = "classic-green";
+        swatches.forEach(x => x.classList.toggle("active", x.dataset.flv === "classic-green"));
+        setState("IDLE", "Restored Imperial Optical Jade");
+      });
+
+      document.getElementById("btn-split").addEventListener("click", () => {
+        splitActive = true; splitX = 0.45; splitVx = 3.2; splitPhase = "sep"; sqVel += 9;
+        FoleyAudio.playJellySquish(1.0); setState("AI_JUGGLING", "3D Metaball Split → Re-merging seamlessly");
+      });
+      document.getElementById("btn-fling-l").addEventListener("click", () => {
+        wallSide = Math.random() > 0.5 ? 1 : -1; wallY = 0.85; sqVel += 9;
+        setState("IDLE", "Wall-stick engaged — sliding down with gravity");
+      });
+      document.getElementById("btn-stealth").addEventListener("click", e => {
+        stealth = !stealth; e.currentTarget.classList.toggle("active", stealth);
+        setState("IDLE", stealth ? "Screen share detected → Melted into discreet puddle" : "Meeting ended → Bubbled back up");
+      });
+      document.getElementById("btn-night").addEventListener("click", e => {
+        nightGlow = !nightGlow; e.currentTarget.classList.toggle("active", nightGlow);
+        applyTheme(nightGlow);
+        setState("IDLE", nightGlow ? "Obsidian Night Atelier ON" : "Sunlit Alabaster Gallery ON");
+      });
+      document.getElementById("btn-bass").addEventListener("click", e => {
+        bassOn = !bassOn; e.currentTarget.classList.toggle("active", bassOn);
+        setState("AI_WORKING", bassOn ? "Bass standing-wave resonance active" : "Bass resonance off");
+      });
+
+      document.getElementById("btn-multi").addEventListener("click", () => {
+        splitActive = true; splitX = 0.45; splitVx = 2.8; splitPhase = "sep";
+        setState("AI_JUGGLING", "2 active terminals: frontend + api");
+      });
+      document.getElementById("btn-api-alert").addEventListener("click", () => {
+        FoleyAudio.playDangerGuard(); setState("NEED_APPROVAL", "[api] Guard intercepted: rm -rf ./build — Allow?", true);
+      });
+      document.getElementById("load-slider").addEventListener("input", e => {
+        const v = Number(e.target.value);
+        document.getElementById("load-val").textContent = v + "%";
+        if (v >= 75) setState("HIGH_LOAD", `GPU ${v}% — Thermal shimmer active`, true);
+        else if (st === "HIGH_LOAD") setState("IDLE", "");
+      });
+
+      document.getElementById("btn-burn").addEventListener("click", () => {
+        costUsd = Number((costUsd + 0.9).toFixed(2)); sqVel += 6.5; FoleyAudio.playGoldCoin();
+        if (!burpFired && costUsd >= 2.0) {
+          burpFired = true;
+          setState("NEED_APPROVAL", `Burp! $${costUsd.toFixed(2)} burned in this agent loop!`, true);
+        } else {
+          setState("AI_WORKING", `Consumed tokens → $${costUsd.toFixed(2)} (${(1 + Math.min(1, costUsd/5)*0.38).toFixed(2)}×)`);
+        }
+        updateStats();
+      });
+
+      const sampleSnippets = [
+        { label: "err.log", content: "error[E0382]: borrow of moved value: `session_tx`" },
+        { label: "mcp.json", content: '{"command":"node","args":["mcp-server/index.mjs"]}' },
+        { label: "sql.txt", content: "SELECT model, SUM(cost_usd) FROM runs GROUP BY 1;" },
+        { label: "api.rs", content: "pub async fn watch_jsonl(path: &Path) -> Result<()>" }
+      ];
+      document.getElementById("btn-belly-in").addEventListener("click", () => {
+        const tpl = sampleSnippets[(snippetIdx - 1) % sampleSnippets.length];
+        if (belly.length >= 3) belly.shift();
+        belly.push({ id: "b" + snippetIdx++, label: tpl.label, content: tpl.content });
+        sqVel -= 6;
+        setState("AI_THINKING", `Swallowed ${tpl.label} — click pill above to spit`);
+        updateStats();
+      });
+
+      const TIERS = [[1,0,"sprout"],[2,50,"shades"],[3,150,"headphones"],[4,300,"wizard"],[5,500,"crown"]];
+      document.getElementById("btn-xp").addEventListener("click", () => {
+        xp += 60; let unlocked = null;
+        for (const [lv, req, item] of TIERS) {
+          if (xp >= req && lv > level) { level = lv; acc = item; unlocked = item; }
+        }
+        document.getElementById("acc-sel").value = acc;
+        setState("TASK_DONE", unlocked ? `Level ${level} reached — unlocked ${unlocked}` : `+60 Commit XP (${xp} total)`);
+        updateStats();
+      });
+      document.getElementById("acc-sel").addEventListener("change", e => { acc = e.target.value; sqVel += 4.5; });
+
+      document.getElementById("btn-export-card").addEventListener("click", () => {
+        const out = document.createElement("canvas");
+        out.width = 800; out.height = 420;
+        const ox = out.getContext("2d");
+        const bg = ox.createLinearGradient(0, 0, 800, 420);
+        if (isDarkTheme) { bg.addColorStop(0, "#060908"); bg.addColorStop(1, "#101E19"); }
+        else { bg.addColorStop(0, "#F5F2EB"); bg.addColorStop(1, "#E7E1D4"); }
+        ox.fillStyle = bg; ox.fillRect(0, 0, 800, 420);
+
+        if (canvas.width > 0 && canvas.height > 0) {
+          const sSize = Math.min(canvas.width, canvas.height);
+          const sx = Math.min(canvas.width - sSize, Math.max(0, canvas.width * 0.58 - sSize * 0.5));
+          const sy = (canvas.height - sSize) / 2;
+          ox.save();
+          ox.beginPath(); ox.roundRect(36, 48, 316, 316, 20); ox.clip();
+          ox.drawImage(canvas, sx, sy, sSize, sSize, 36, 48, 316, 316);
+          ox.restore();
+        }
+        ox.strokeStyle = isDarkTheme ? "rgba(243,239,230,0.16)" : "rgba(14,26,22,0.16)";
+        ox.lineWidth = 1.5;
+        ox.beginPath(); ox.roundRect(36, 48, 316, 316, 20); ox.stroke();
+
+        ox.fillStyle = isDarkTheme ? "#34D399" : "#0F7655";
+        ox.font = "600 12px monospace"; ox.fillText("SLIMEPULSE v6.1 · WEEKLY CODING CARD", 386, 86);
+        ox.fillStyle = isDarkTheme ? "#F3EFE6" : "#0E1A16";
+        ox.font = "400 38px Georgia, serif"; ox.fillText("Optical Atelier", 386, 134);
+        ox.fillStyle = isDarkTheme ? "#98AAA3" : "#4C5D57";
+        ox.font = "500 14px monospace"; ox.fillText("DATE · " + new Date().toISOString().slice(0, 10), 386, 166);
+
+        [
+          ["EVOLUTION", `Lv.${level} (${xp} Commit XP)`],
+          ["TOKEN SPEND", `$${costUsd.toFixed(2)} (${(1 + Math.min(1, costUsd/5)*0.38).toFixed(2)}x)`],
+          ["BELLY SHELF", `${belly.length} / 3 Capsules`],
+          ["ENGINE", "60 FPS 2-Pass Optical GLSL"]
+        ].forEach(([k, v], i) => {
+          const y = 216 + i * 38;
+          ox.fillStyle = isDarkTheme ? "#64766F" : "#768781";
+          ox.font = "600 11px monospace"; ox.fillText(k, 386, y);
+          ox.fillStyle = isDarkTheme ? "#F3EFE6" : "#0E1A16";
+          ox.font = "600 15px monospace"; ox.fillText(v, 504, y);
+        });
+
+        const a = document.createElement("a");
+        a.href = out.toDataURL("image/png"); a.download = "slimepulse-v6-card.png"; a.click();
+        setState("TASK_DONE", "Weekly Slime Coding Card PNG exported");
+        showToast("Exported slimepulse-v6-card.png (800×420)");
+      });
+
+      document.getElementById("btn-sneeze").addEventListener("click", () => {
+        soulMood = "SNEEZING"; soulT = 1.15; crownTilt = 0.56; crownTiltV = 1.6; sqVel += 11;
+        FoleyAudio.playStretchSnap(1.1); setState("IDLE", "Achoo~ (tilted the 24k coronet!)");
+      });
+      document.getElementById("btn-bubble").addEventListener("click", () => {
+        soulMood = "BLOWING_BUBBLE"; soulT = 2.25; blownR = 0.06;
+        setState("IDLE", "Idle moment — blowing a crystal bubble...");
+      });
+      document.getElementById("btn-dizzy").addEventListener("click", () => {
+        soulMood = "DIZZY"; soulT = 2.0; sqVel += 10;
+        setState("IDLE", "Whoa... room is spinning!");
+      });
+      document.getElementById("btn-chomp").addEventListener("click", () => {
+        soulMood = "SWALLOW_CURSOR"; soulT = 1.75; sqVel -= 7;
+        FoleyAudio.playJellySquish(1.1); setState("PETTING", "Chomp! Swallowed your cursor~");
+      });
+      document.getElementById("btn-nod").addEventListener("click", () => {
+        soulMood = "NODDING_OFF"; soulT = 2.5; nodDrop = 0;
+        setState("IDLE", "Late-night coding... nodding off...");
+      });
+      document.getElementById("btn-empathy").addEventListener("click", () => {
+        empathy = true;
+        setState("TASK_ERROR", "3 fails in a row — take a breath, we’ll fix it together ♥");
+      });
+
+      /* =======================================================================
+         10-SECOND AUTOMATED AI WORKFLOW LIVE STORY CHOREOGRAPHER
+      ======================================================================= */
+      const storyBtn = document.getElementById("btn-live-story");
+      const storyLbl = document.getElementById("story-label");
+      let storyTimers = [], storyRunning = false;
+
+      function stopLiveStory() {
+        storyTimers.forEach(clearTimeout);
+        storyTimers = [];
+        storyRunning = false;
+        storyLbl.textContent = "10s Live Story";
+        storyBtn.classList.remove("active");
+      }
+
+      storyBtn.addEventListener("click", () => {
+        if (storyRunning) { stopLiveStory(); showToast("Live Story stopped"); return; }
+        storyRunning = true;
+        storyLbl.textContent = "Playing Story...";
+        storyBtn.classList.add("active");
+        const step = (ms, fn) => storyTimers.push(setTimeout(fn, ms));
+
+        step(0, () => {
+          activateTab("agents");
+          setState("AI_THINKING", "1/5 · Claude Code: Planning auth refactor...");
+          FoleyAudio.playJellySquish(0.6);
+        });
+        step(2100, () => {
+          activateTab("stomach");
+          costUsd = Number((costUsd + 0.9).toFixed(2));
+          sqVel += 7; FoleyAudio.playGoldCoin(); updateStats();
+          setState("AI_WORKING", `2/5 · Editing lib.rs · Token spend $${costUsd.toFixed(2)}`);
+        });
+        step(4300, () => {
+          activateTab("optics");
+          splitActive = true; splitX = 0.45; splitVx = 3.0; splitPhase = "sep"; sqVel += 8;
+          FoleyAudio.playJellySquish(0.9);
+          setState("AI_JUGGLING", "3/5 · Multi-session mitosis: frontend + api");
+        });
+        step(6500, () => {
+          activateTab("agents");
+          FoleyAudio.playDangerGuard();
+          setState("NEED_APPROVAL", "4/5 · Guard intercepted: rm -rf ./dist — Allow?", true);
+        });
+        step(8700, () => {
+          soulMood = "SNEEZING"; soulT = 0.9; crownTilt = 0.42; crownTiltV = 1.2; sqVel += 10;
+          FoleyAudio.playBubblePop();
+          setState("TASK_DONE", "5/5 · Approved & 30/30 tests passed!");
+          storyTimers.push(setTimeout(stopLiveStory, 1600));
+        });
+      });
+
+      bubble.addEventListener("click", () => bubble.classList.add("hidden"));
+
+      document.querySelectorAll("[data-jump-demo]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("atelier").scrollIntoView({ behavior: "smooth" });
+          const act = btn.dataset.jumpDemo;
+          setTimeout(() => {
+            if (act === "split") { activateTab("optics"); document.getElementById("btn-split").click(); }
+            else if (act === "burn") { activateTab("stomach"); document.getElementById("btn-burn").click(); }
+            else if (act === "alert") { activateTab("agents"); document.getElementById("btn-api-alert").click(); }
+            else if (act === "belly") { activateTab("stomach"); document.getElementById("btn-belly-in").click(); }
+            else if (act === "stealth") { activateTab("optics"); document.getElementById("btn-stealth").click(); }
+            else if (act === "card") { activateTab("stomach"); document.getElementById("btn-export-card").click(); }
+            else if (act === "multi") { activateTab("agents"); document.getElementById("btn-multi").click(); }
+            else if (act === "soul") { activateTab("soul"); document.getElementById("btn-chomp").click(); }
+          }, 420);
+        });
+      });
+
+      const AGENT_SNIPPETS = {
+        claude: {
+          title: "~/.claude/settings.json",
+          code: `# Easiest: SlimePulse tray icon -> One-Click Claude Code Hooks
+# Token spend is read automatically from ~/.claude/projects
+
+# Optional: block dangerous commands before they run
+# (use the path to your SlimePulse clone)
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "Bash|PowerShell",
+      "hooks": [{ "type": "command", "command": "node /path/to/slimepulse/hooks/guard-dangerous-command.mjs" }]
+    }]
+  }
+}
+
+# Or let the installer write it, with the lazy catcher too:
+node hooks/install.mjs --agent claude --guard --lazy --write`
+        },
+        codex: {
+          title: "OpenAI Codex CLI — Zero-Config + Hooks",
+          code: `# 1. Session & token watcher (zero config):
+~/.codex/sessions/
+
+# 2. Optional hooks: command guard, lazy catcher, one slime per session
+node hooks/install.mjs --agent codex --guard --lazy --events --write
+#    then approve them in Codex with /hooks
+
+# 3. Optional MCP server (~/.codex/config.toml):
+[mcp_servers.slimepulse]
+command = "node"
+args = ["/path/to/slimepulse/mcp-server/index.mjs"]`
+        },
+        opencode: {
+          title: "OpenCode — Zero-Config Watcher",
+          code: `# SlimePulse follows local OpenCode sessions with no setup:
+~/.local/share/opencode/
+
+# The slime tints itself by the file type being edited:
+# .rs -> molten orange    .py -> cobalt blue
+# .ts -> ocean cyan       .go -> sky cyan`
+        },
+        mcp: {
+          title: "Gemini CLI & Cursor — Stdio MCP Server",
+          code: `// Easiest: SlimePulse Settings -> 1-Click Setup Cursor MCP (or Gemini)
+{
+  "mcpServers": {
+    "slimepulse": {
+      "command": "node",
+      "args": ["/path/to/slimepulse/mcp-server/index.mjs"]
+    }
+  }
+}
+
+// Exposed MCP tools (zero external dependencies):
+// • slimepulse_set_state    (IDLE, AI_WORKING, NEED_APPROVAL, ...)
+// • slimepulse_notify       (bubble message + urgent escalation)
+// • slimepulse_report_usage (live token cost & stomach growth)`
+        }
+      };
+      const agentTitleEl = document.getElementById("agent-code-title");
+      const agentBodyEl = document.getElementById("agent-code-body");
+      let currentAgentKey = "claude";
+      function renderAgentCode(key) {
+        currentAgentKey = key;
+        agentTitleEl.textContent = AGENT_SNIPPETS[key].title;
+        agentBodyEl.textContent = AGENT_SNIPPETS[key].code;
+        document.querySelectorAll(".agent-row").forEach(r => r.classList.toggle("active", r.dataset.agent === key));
+      }
+      document.querySelectorAll(".agent-row").forEach(r => r.addEventListener("click", () => renderAgentCode(r.dataset.agent)));
+      document.getElementById("btn-copy-agent").addEventListener("click", () => copyText(AGENT_SNIPPETS[currentAgentKey].code, "Snippet copied to clipboard"));
+      renderAgentCode("claude");
+
+      document.querySelectorAll(".cmd-copy").forEach(btn => {
+        btn.addEventListener("click", () => copyText(btn.dataset.copy, `Copied: ${btn.dataset.copy}`));
+      });
+
+      document.querySelectorAll(".faq-q").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".faq-item");
+          const isOpen = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

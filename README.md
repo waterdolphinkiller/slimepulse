@@ -1,24 +1,24 @@
-# SlimePulse — 3D Desktop Pet & Companion for Claude Code, Cursor & Codex
+# SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex & Cursor
 
-**A 3D jelly slime that lives on your desktop and reacts to your AI coding agents in real time** — Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor. It flashes red when an agent reaches for `rm -rf`, melts out of sight when you share your screen, and runs 100% on your machine.
+**A free, open-source 3D jelly slime that lives on your desktop and reacts to your AI coding agents in real time** — Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor. The slime tracks token spend, flashes red when an agent reaches for `rm -rf`, raises an eyebrow when an agent says "done" without running the tests, melts out of sight when you share your screen, and runs 100% on your machine.
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Try it in your browser (no install)</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Play with the slime in your browser (no install)</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download for Windows, macOS &amp; Linux</b></a>
   &nbsp;·&nbsp;
-  <a href="./README_ZH.md">中文</a>
+  <a href="./README_ZH.md">中文说明（史莱姆 AI 桌宠）</a>
 </p>
 
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/">
-    <img width="768" height="432" alt="SlimePulse 3D desktop pet for Claude Code chomping the cursor into a pink slime cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
+    <img width="768" height="432" alt="SlimePulse 3D slime desktop pet for Claude Code chomping the cursor into a pink slime cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
   </a>
 </p>
 
-## ▶ Try it now (no install)
+## ▶ Try the 3D slime now (no install)
 
-Open the **[live demo](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser. Poke the jelly, fling it onto a wall, feed it tokens until it burps, split it into mini-slimes and export a Weekly Slime Card PNG. Nothing is uploaded.
+Open the **[SlimePulse website](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser and play with the slime: poke the jelly, fling it onto a wall, feed it tokens until it burps, split it into mini-slimes, make it chomp your cursor and export a Weekly Slime Card PNG. Nothing is uploaded.
 
 Prefer to watch? Here is the 25-second tour:
 
@@ -53,7 +53,7 @@ If macOS asks for Input Monitoring or Accessibility access, that only powers the
 
 **Linux.** For the AppImage, run `chmod +x SlimePulse_*.AppImage` and then start it. On Debian or Ubuntu you can install the `.deb` with `sudo apt install ./SlimePulse_*.deb`. On Wayland-only sessions the typing animation is off; everything else works.
 
-## 🤖 Connect your agents
+## 🤖 Connect your AI coding agents
 
 | Agent | How SlimePulse follows it | Setup |
 | :--- | :--- | :--- |
@@ -64,20 +64,21 @@ If macOS asks for Input Monitoring or Accessibility access, that only powers the
 
 Blocking dangerous commands before they run, the [lazy catcher](#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt), the all-sessions table (`npm run sessions`) and the Codex / Gemini event relay are Node.js scripts in this repository. To use them, clone it (`git clone https://github.com/waterdolphinkiller/slimepulse`) and follow the [FAQ](#faq) below.
 
-## ✨ Why SlimePulse? (What No Sprite-Sheet Pet Has)
+## ✨ Why a slime? (What no sprite-sheet desktop pet has)
 
 | Feature | SlimePulse | Typical Pixel-Sprite Pets |
 | :--- | :--- | :--- |
 | **Rendering Engine** | **100% Pure-Code 60 FPS Optical Jelly** (SSS + floor caustics + Fresnel rim + 3D bubbles) | Fixed low-FPS PNG sprite sheets |
 | **Tactile Physics** | **Cursor Poke Indentation** + **Wall-Stick & Gravity Slide** | Click-only canned animations |
-| **Zero-Config Token Stomach** | **Passively watches** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs — grows plumper (`1.0x→1.38x`) with floating golden `$` orbs + humorous `$2.00` burp alert | Manual or absent |
+| **Zero-Config Token Tracker ("Token Stomach")** | **Passively watches** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs — grows plumper (`1.0x→1.38x`) with floating golden `$` orbs + humorous `$2.00` burp alert | Manual or absent |
 | **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE` and similar; with the optional hook for Claude Code, Codex CLI or Gemini CLI it also blocks them before they run | None |
 | **Lazy Catcher** | When Claude Code or Codex says "done", checks it against what the agent actually did: claimed the tests pass but ran none, changed code after the last test, skipped or weakened tests, left `TODO` placeholders, stopped with its own to-do list open. The slime raises an eyebrow 🤨 and says what it caught; opt-in `--block` sends the agent back to finish | None |
 | **Translucent Belly Shelf** | Swallow up to **3 logs/snippets** into the jelly belly (visible floating capsules) & spit back to clipboard | None |
 | **Language Tint & Evolution** | Live chromatic tint for `.rs` / `.py` / `.ts` / `.go` + local Commit XP (`Lv.1→Lv.5`) unlocking 5 pure-code accessories | Static skins |
 | **Shareable Viral Card** | One-click **Weekly Slime Coding Card PNG (`800×420`)** + 20-line JSON **Slime DNA** | None |
 
-### More things it does
+### More slime tricks
+- **One slime per agent session**: run several agents at once and each session gets its own mini slime; click one to jump to its terminal.
 - **Optical Color Eyedropper**: Absorb any color into the translucent jelly & copy `#HEX`.
 - **Tear-Apart Split & Re-Merge**: Snap off a liquid mini-slime that hops back and merges smoothly.
 - **Direct Clickable Belly Capsules**: Click any floating capsule inside the belly to spit that exact snippet to clipboard.
@@ -97,7 +98,7 @@ npm run tauri dev       # run the desktop app
 npm run tauri build     # build an installer for this computer
 ```
 
-The live demo is the single file `preview.html`; open it in a browser to hack on the jelly without Rust.
+The website is `site/index.html` (published to GitHub Pages with [pages.yml](.github/workflows/pages.yml)). `preview.html` is a lightweight single-file slime demo; open it in a browser to hack on the jelly without Rust.
 
 ## 📦 Releasing
 
@@ -110,6 +111,9 @@ The typing animation discards key codes in Rust the moment they arrive (`EventTy
 MIT License · [中文文档 (README_ZH.md)](./README_ZH.md)
 
 ## FAQ
+
+### Can I play with the 3D slime online without installing anything?
+Yes. The [SlimePulse website](https://waterdolphinkiller.github.io/slimepulse/) has an interactive 3D slime sandbox that runs in any modern browser: poke, stretch and split the jelly, feed it tokens, and switch tints with optional ASMR sound. The desktop slime pet is the free download above.
 
 ### Does SlimePulse work with Claude Code, Cursor, Codex, and Gemini CLI?
 Yes. SlimePulse automatically watches local session logs for Claude Code, OpenAI Codex CLI, and OpenCode with zero configuration, and includes a one-click MCP config writer for Cursor and Gemini CLI.

@@ -68,7 +68,25 @@ runTest("v6.0 GitHub Actions CI, 3-Platform Release & Pages Live Demo Workflows"
   const pages = fs.readFileSync(path.join(ROOT, ".github/workflows/pages.yml"), "utf8");
   assert.ok(ci.includes("npm run test:v3") && ci.includes("npm run build"));
   assert.ok(rel.includes("tauri-apps/tauri-action") && rel.includes("macos-latest") && rel.includes("windows-latest") && rel.includes("ubuntu-22.04"));
-  assert.ok(pages.includes("cp preview.html _site/index.html") && pages.includes("deploy-pages"));
+  assert.ok(pages.includes("cp site/index.html _site/index.html") && pages.includes("deploy-pages"));
+  // The site's og:image and JSON-LD screenshot point at /assets/banner.png, so it must be deployed too.
+  assert.ok(pages.includes("cp assets/banner.png _site/assets/banner.png") && fs.existsSync(path.join(ROOT, "assets/banner.png")));
+});
+
+runTest("Website (site/index.html): version, structured data and FAQ stay in step", () => {
+  const html = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
+  const version = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const node = (type) => ld["@graph"].find((n) => n["@type"] === type);
+  assert.equal(node("SoftwareApplication").softwareVersion, version, "site JSON-LD softwareVersion must match package.json");
+  assert.ok(html.includes(`v${version}`), `site must show v${version}`);
+  assert.ok(!/v\d+\.\d+\.\d+/.test(html.replaceAll(`v${version}`, "")), "site shows an old version number");
+  // Google wants FAQ structured data to match the FAQ people can read on the page.
+  const visible = html.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&");
+  for (const q of node("FAQPage").mainEntity) {
+    assert.ok(visible.includes(q.name), `FAQ question missing on the page: ${q.name}`);
+    assert.ok(visible.includes(q.acceptedAnswer.text), `FAQ answer differs from the page: ${q.name}`);
+  }
 });
 
 runTest("v6.0 Unified Version 6.1.1 Across All Manifests", () => {
