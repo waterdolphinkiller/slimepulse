@@ -44,7 +44,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "app", "dmg", "appimage", "deb"],
+    "category": "DeveloperTool",
+    "shortDescription": "Desktop pet that watches your AI coding agents",
+    "resources": {
+      "../mcp-server/index.mjs": "mcp-server/index.mjs"
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

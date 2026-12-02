@@ -57,6 +57,21 @@ pub struct DetectedAgent {
     pub config_hint: String,
 }
 
+/// Builds a `Command` for a helper program. On Windows the release build is a GUI app
+/// (`windows_subsystem = "windows"`), so a plain `Command` would pop up a console window
+/// every time it runs `nvidia-smi` or PowerShell. `CREATE_NO_WINDOW` keeps it hidden.
+pub(crate) fn quiet_command(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(program);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
 #[tauri::command]
 fn detect_installed_agents() -> Vec<DetectedAgent> {
     let home = dirs::home_dir();
@@ -99,8 +114,20 @@ fn detect_installed_agents() -> Vec<DetectedAgent> {
 
 
 #[tauri::command]
-fn install_mcp_for_agent(agent: String, mcp_script_path: String) -> Result<String, String> {
-    claude_hooks::install_mcp_for_agent(&agent, &mcp_script_path).map_err(|e| e.to_string())
+fn install_mcp_for_agent(app: AppHandle, agent: String, mcp_script_path: String) -> Result<String, String> {
+    // Installed builds ship the MCP server as a bundled resource. Write its absolute path
+    // into the agent config; the path the settings page passes only exists in a repo checkout.
+    let script = app
+        .path()
+        .resolve("mcp-server/index.mjs", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .map(|p| {
+            let s = p.display().to_string();
+            s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s)
+        })
+        .unwrap_or(mcp_script_path);
+    claude_hooks::install_mcp_for_agent(&agent, &script).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -188,7 +215,7 @@ fn focus_terminal_window(hint: Option<String>) -> Result<String, String> {
     {
         // Support direct URL scheme deep-links for Codex / Claude desktop apps if hinted
         if target.eq_ignore_ascii_case("codex") {
-            if Command::new("open").arg("codex://launch").status().map(|s| s.success()).unwrap_or(false) {
+            if quiet_command("open").arg("codex://launch").status().map(|s| s.success()).unwrap_or(false) {
                 return Ok("Opened codex://launch".into());
             }
         }
@@ -197,7 +224,7 @@ fn focus_terminal_window(hint: Option<String>) -> Result<String, String> {
             let script = format!(
                 "tell application \"System Events\" to if exists (process \"{app_name}\") then tell application \"{app_name}\" to activate"
             );
-            if let Ok(out) = Command::new("osascript").args(["-e", &script]).output() {
+            if let Ok(out) = quiet_command("osascript").args(["-e", &script]).output() {
                 if out.status.success() {
                     return Ok(format!("Activated {app_name} ({target})"));
                 }
@@ -214,7 +241,7 @@ foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell
   if ($wshell.AppActivate($t)) { Write-Output $t; exit 0 }
 }
 "#;
-        let _ = Command::new("powershell")
+        let _ = quiet_command("powershell")
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
             .output();
         return Ok(format!("Focused terminal ({target})"));
@@ -223,7 +250,7 @@ foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell
     #[cfg(target_os = "linux")]
     {
         for wm_target in ["Cursor", "Visual Studio Code", "Terminal", "kitty", "Alacritty"] {
-            if Command::new("wmctrl").args(["-a", wm_target]).status().map(|s| s.success()).unwrap_or(false) {
+            if quiet_command("wmctrl").args(["-a", wm_target]).status().map(|s| s.success()).unwrap_or(false) {
                 return Ok(format!("Activated {wm_target} ({target})"));
             }
         }
@@ -242,7 +269,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("SlimePulse v3.0 — Optical Jelly AI Companion");
+        .tooltip(format!("SlimePulse v{} — AI agent desktop pet", env!("CARGO_PKG_VERSION")));
 
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
@@ -309,6 +336,15 @@ pub fn run() {
     tracing_subscriber::fmt::init();
 
     tauri::Builder::default()
+        // Must be registered first. Launching SlimePulse again (a second click on the
+        // shortcut, or the installer's "run after install") brings back the running pet
+        // instead of starting a second copy that fights over port 47890 and the tray.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.unminimize();
+                let _ = win.show();
+            }
+        }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .on_window_event(|window, event| {

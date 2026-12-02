@@ -1,66 +1,112 @@
 # SlimePulse — 3D Desktop Pet & Companion for Claude Code, Cursor & Codex
 
-**SlimePulse** is an open-source, lightweight (<10 MB) desktop pet for **Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI, and Cursor**. Unlike static pixel-art pets, SlimePulse renders a real-time 3D refractive jelly in pure WebGL2 (zero image assets) on **macOS, Windows, and Linux**—while guarding against dangerous shell commands (`rm -rf`), melting away automatically during Zoom/OBS screen shares, and turning your mouse into a translucent slime cursor.
+**A 3D jelly slime that lives on your desktop and reacts to your AI coding agents in real time** — Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor. It flashes red when an agent reaches for `rm -rf`, melts out of sight when you share your screen, and runs 100% on your machine.
 
 <p align="center">
-  <img width="768" height="432" alt="SlimePulse 3D desktop pet for Claude Code chomping cursor into a pink slime cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Try it in your browser (no install)</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download for Windows, macOS &amp; Linux</b></a>
+  &nbsp;·&nbsp;
+  <a href="./README_ZH.md">中文</a>
 </p>
 
-### 25-Second Full Demo
+<p align="center">
+  <a href="https://waterdolphinkiller.github.io/slimepulse/">
+    <img width="768" height="432" alt="SlimePulse 3D desktop pet for Claude Code chomping the cursor into a pink slime cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
+  </a>
+</p>
+
+## ▶ Try it now (no install)
+
+Open the **[live demo](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser. Poke the jelly, fling it onto a wall, feed it tokens until it burps, split it into mini-slimes and export a Weekly Slime Card PNG. Nothing is uploaded.
+
+Prefer to watch? Here is the 25-second tour:
 
 https://github.com/user-attachments/assets/79704576-b0db-4031-a5f9-a357239aef1c
 
-> Zero sprite sheets. Zero heavy Electron RAM bloat. Zero keylogging. Just optical translucent emerald jelly physics that lives on your desktop, watches your AI agents work, tracks real token spend automatically, intercepts dangerous shell commands, and lets you export your Weekly Slime Coding Card.
+## ⬇ Download
+
+Get the installer for your computer from **[the latest release](https://github.com/waterdolphinkiller/slimepulse/releases/latest)**:
+
+| Your computer | Download this file |
+| :--- | :--- |
+| Windows 10 / 11 | `SlimePulse_<version>_x64-setup.exe` |
+| macOS 11 or later (Apple Silicon and Intel) | `SlimePulse_<version>_universal.dmg` |
+| Linux (x64) | `SlimePulse_<version>_amd64.AppImage`, or the `.deb` on Debian / Ubuntu |
+
+### First launch (unsigned builds)
+
+SlimePulse is not signed with a paid Apple or Microsoft certificate yet, so your computer warns you the first time you open it. The installers are built by GitHub Actions straight from this repository ([build logs](https://github.com/waterdolphinkiller/slimepulse/actions/workflows/release.yml)). You only need to do this once.
+
+**Windows.** If you see *"Windows protected your PC"*, click **More info**, then **Run anyway**.
+
+**macOS.** Drag SlimePulse into Applications and open it. If macOS says Apple *"cannot check it for malicious software"*:
+
+- macOS 15 Sequoia or later: open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** and confirm.
+- macOS 14 or earlier: Control-click SlimePulse in Applications, choose **Open**, then click **Open** again.
+- If macOS says the app *"is damaged and can't be opened"*, run this once in Terminal, then open it again:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/SlimePulse.app
+  ```
+
+If macOS asks for Input Monitoring or Accessibility access, that only powers the little paw-tap animation while you type. SlimePulse never reads which keys you press, and everything else works if you say no.
+
+**Linux.** For the AppImage, run `chmod +x SlimePulse_*.AppImage` and then start it. On Debian or Ubuntu you can install the `.deb` with `sudo apt install ./SlimePulse_*.deb`. On Wayland-only sessions the typing animation is off; everything else works.
+
+## 🤖 Connect your agents
+
+| Agent | How SlimePulse follows it | Setup |
+| :--- | :--- | :--- |
+| Claude Code | Hook events plus the `~/.claude/projects` session logs | Tray icon → **One-Click Claude Code Hooks** |
+| OpenAI Codex CLI | `~/.codex/sessions` session logs | None, it is automatic |
+| OpenCode | `~/.local/share/opencode` session logs | None, it is automatic |
+| Cursor, Gemini CLI | Bundled MCP server (needs Node.js 18+) | Settings → **1-Click Setup Cursor MCP** (or Gemini) |
+
+Blocking dangerous commands before they run, the all-sessions table (`npm run sessions`) and the Codex / Gemini event relay are Node.js scripts in this repository. To use them, clone it (`git clone https://github.com/waterdolphinkiller/slimepulse`) and follow the [FAQ](#faq) below.
 
 ## ✨ Why SlimePulse? (What No Sprite-Sheet Pet Has)
 
-| Feature | SlimePulse v6.0 | Typical Pixel-Sprite Pets |
+| Feature | SlimePulse | Typical Pixel-Sprite Pets |
 | :--- | :--- | :--- |
 | **Rendering Engine** | **100% Pure-Code 60 FPS Optical Jelly** (SSS + floor caustics + Fresnel rim + 3D bubbles) | Fixed low-FPS PNG sprite sheets |
 | **Tactile Physics** | **Cursor Poke Indentation** + **Wall-Stick & Gravity Slide** | Click-only canned animations |
 | **Zero-Config Token Stomach** | **Passively watches** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs — grows plumper (`1.0x→1.38x`) with floating golden `$` orbs + humorous `$2.00` burp alert | Manual or absent |
-| **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE` and similar; with the optional Claude Code hook it also blocks them before they run | None |
+| **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE` and similar; with the optional hook for Claude Code, Codex CLI or Gemini CLI it also blocks them before they run | None |
 | **Translucent Belly Shelf** | Swallow up to **3 logs/snippets** into the jelly belly (visible floating capsules) & spit back to clipboard | None |
 | **Language Tint & Evolution** | Live chromatic tint for `.rs` / `.py` / `.ts` / `.go` + local Commit XP (`Lv.1→Lv.5`) unlocking 5 pure-code accessories | Static skins |
 | **Shareable Viral Card** | One-click **Weekly Slime Coding Card PNG (`800×420`)** + 20-line JSON **Slime DNA** | None |
 
-## ⚡ 3-Second Live Sandbox (No Install)
-Open `preview.html` directly in any browser (or deploy via the included `.github/workflows/pages.yml` to GitHub Pages) to poke the jelly, fling it onto walls, burn tokens, test multi-session mitosis, and export a Weekly Slime Card PNG.
-
-## 🚀 Quick Start
-
-```bash
-# 1. Run environment & 2026 AI agent diagnostics
-npm run doctor
-
-# 2. Run all automated functional & audit tests
-npm test && npm run test:v2 && npm run test:v3
-
-# 3. Install & run desktop app locally (Tauri 2 + Rust)
-npm install
-npm run tauri dev
-```
-
-## 🤖 Supported 2026 AI Agents
-- **Claude Code**: One-click `~/.claude/settings.json` hook installer + passive `~/.claude/projects/*.jsonl` token watcher.
-- **OpenAI Codex CLI**: Zero-config passive `~/.codex/sessions/*.jsonl` watcher + `codex://launch` deep-link focus + MCP Server.
-- **OpenCode**: Zero-config passive `~/.local/share/opencode` watcher + MCP Server.
-- **Gemini CLI & Cursor**: Zero-dependency stdio MCP Server (`node mcp-server/index.mjs`) with `slimepulse_set_state`, `slimepulse_notify`, and `slimepulse_report_usage`.
-
-## 📦 Automated 3-Platform Releases
-Push any `v*` tag (e.g. `git tag v6.0.0 && git push --tags`) and `.github/workflows/release.yml` automatically builds macOS Universal (`.dmg`), Windows (`.exe`), and Linux (`.AppImage`) installers.
-
-## 🔒 Privacy Guarantee
-Global typing ripples strictly ignore keycodes (`EventType::KeyPress(_)`). Zero telemetry, zero cloud accounts, 100% local-first.
-
-[中文文档 (README_ZH.md)](./README_ZH.md) · MIT License
-
-## 🫧 v6.0 Living Optical Jelly Highlights
+### More things it does
 - **Optical Color Eyedropper**: Absorb any color into the translucent jelly & copy `#HEX`.
 - **Tear-Apart Split & Re-Merge**: Snap off a liquid mini-slime that hops back and merges smoothly.
 - **Direct Clickable Belly Capsules**: Click any floating capsule inside the belly to spit that exact snippet to clipboard.
 - **Auto-Stealth Meeting Melt**: Detects Zoom / OBS / Teams / Loom / ScreenStudio and melts smoothly into a flat bottom puddle.
 - **Late-Night Bioluminescent Jellyfish + Empathy Band-Aid Mode + 3-Line Error Prompt Compressor + Bass Ripple Resonance**.
+
+## 🛠 Build from source
+
+You need Node.js 18+ and Rust (plus the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS).
+
+```bash
+npm install
+npm run doctor          # checks your environment and which AI agents are installed
+npm test                # guard, multi-agent and core tests
+npm run tauri dev       # run the desktop app
+npm run tauri build     # build an installer for this computer
+```
+
+The live demo is the single file `preview.html`; open it in a browser to hack on the jelly without Rust.
+
+## 📦 Releasing
+
+Every pull request that touches the app builds the macOS, Windows and Linux installers on GitHub Actions and attaches them to the run, so you can try them before a release. To publish one, set the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a tag such as `v6.1.0`. The [Desktop Installers workflow](.github/workflows/release.yml) uploads the files to a draft release; check them and click **Publish**.
+
+## 🔒 Privacy
+
+The typing animation discards key codes in Rust the moment they arrive (`EventType::KeyPress(_)`). No telemetry, no accounts, nothing leaves your computer: agent events go to a local server on `127.0.0.1:47890` only.
+
+MIT License · [中文文档 (README_ZH.md)](./README_ZH.md)
+
 ## FAQ
 
 ### Does SlimePulse work with Claude Code, Cursor, Codex, and Gemini CLI?
@@ -123,4 +169,4 @@ The same hook forwards Codex and Gemini events to the desktop app, so each of th
 No. SlimePulse monitors active meeting and recording processes (Zoom, OBS, Microsoft Teams, Loom, Screen Studio) and automatically melts flat into stealth mode while muting sound effects until the call ends.
 
 ### How much RAM and disk space does SlimePulse use?
-Because it is built with Tauri 2, Rust, and a pure-code WebGL2 shader (zero image assets or Electron runtime), the native installer stays under 10 MB with minimal CPU and memory overhead.
+Very little. It is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser. The 6.1.0 installers are about 2 MB on Windows, 5 MB on macOS and 3 MB as a Linux `.deb`; the Linux AppImage is about 78 MB because it carries its own WebKitGTK. On Windows the running app uses about 45 MB of RAM, plus the shared WebView2 processes.
