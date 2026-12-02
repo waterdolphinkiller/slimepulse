@@ -114,8 +114,20 @@ fn detect_installed_agents() -> Vec<DetectedAgent> {
 
 
 #[tauri::command]
-fn install_mcp_for_agent(agent: String, mcp_script_path: String) -> Result<String, String> {
-    claude_hooks::install_mcp_for_agent(&agent, &mcp_script_path).map_err(|e| e.to_string())
+fn install_mcp_for_agent(app: AppHandle, agent: String, mcp_script_path: String) -> Result<String, String> {
+    // Installed builds ship the MCP server as a bundled resource. Write its absolute path
+    // into the agent config; the path the settings page passes only exists in a repo checkout.
+    let script = app
+        .path()
+        .resolve("mcp-server/index.mjs", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .map(|p| {
+            let s = p.display().to_string();
+            s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s)
+        })
+        .unwrap_or(mcp_script_path);
+    claude_hooks::install_mcp_for_agent(&agent, &script).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
