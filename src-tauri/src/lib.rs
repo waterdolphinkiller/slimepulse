@@ -3,9 +3,12 @@ mod hardware;
 mod hit_test;
 mod input_monitor;
 mod log_watcher;
+mod screen_color;
 mod webhook;
 
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
+use std::path::PathBuf;
 use std::process::Command;
 use tauri::{
     menu::{Menu, MenuItem},
@@ -60,7 +63,7 @@ pub struct DetectedAgent {
 /// Builds a `Command` for a helper program. On Windows the release build is a GUI app
 /// (`windows_subsystem = "windows"`), so a plain `Command` would pop up a console window
 /// every time it runs `nvidia-smi` or PowerShell. `CREATE_NO_WINDOW` keeps it hidden.
-pub(crate) fn quiet_command(program: &str) -> Command {
+pub(crate) fn quiet_command<S: AsRef<OsStr>>(program: S) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(program);
     #[cfg(target_os = "windows")]
@@ -113,21 +116,131 @@ fn detect_installed_agents() -> Vec<DetectedAgent> {
 }
 
 
-#[tauri::command]
-fn install_mcp_for_agent(app: AppHandle, agent: String, mcp_script_path: String) -> Result<String, String> {
-    // Installed builds ship the MCP server as a bundled resource. Write its absolute path
-    // into the agent config; the path the settings page passes only exists in a repo checkout.
-    let script = app
-        .path()
-        .resolve("mcp-server/index.mjs", tauri::path::BaseDirectory::Resource)
+/// Absolute path of a file bundled with the app (`bundle.resources` in tauri.conf.json), without
+/// the `\\?\` prefix Windows adds, or None when it is not there (a repo checkout run with `vite`).
+fn resource_path(app: &AppHandle, rel: &str) -> Option<String> {
+    app.path()
+        .resolve(rel, tauri::path::BaseDirectory::Resource)
         .ok()
         .filter(|p| p.exists())
         .map(|p| {
             let s = p.display().to_string();
             s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s)
         })
-        .unwrap_or(mcp_script_path);
+}
+
+#[tauri::command]
+fn install_mcp_for_agent(app: AppHandle, agent: String, mcp_script_path: String) -> Result<String, String> {
+    // Installed builds ship the MCP server as a bundled resource. Write its absolute path
+    // into the agent config; the path the settings page passes only exists in a repo checkout.
+    let script = resource_path(&app, "mcp-server/index.mjs").unwrap_or(mcp_script_path);
     claude_hooks::install_mcp_for_agent(&agent, &script).map_err(|e| e.to_string())
+}
+
+/// Where the bundled MCP server is, so Slime Lab can show and copy a config that works as is.
+#[tauri::command]
+fn mcp_server_path(app: AppHandle) -> Option<String> {
+    resource_path(&app, "mcp-server/index.mjs")
+}
+
+/// Node.js runs the agent hooks (guard, lazy check, events for Codex and Gemini) and the MCP
+/// server. Apps started from the macOS Finder get a minimal PATH, so also look where Homebrew,
+/// nvm and Volta put it.
+fn find_node() -> Option<PathBuf> {
+    #[allow(unused_mut)]
+    let mut candidates: Vec<PathBuf> = vec![PathBuf::from("node")];
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(pf) = std::env::var_os("ProgramFiles") {
+            candidates.push(PathBuf::from(pf).join("nodejs").join("node.exe"));
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        for p in ["/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node"] {
+            candidates.push(PathBuf::from(p));
+        }
+        if let Some(home) = dirs::home_dir() {
+            candidates.push(home.join(".volta").join("bin").join("node"));
+            if let Ok(dir) = std::fs::read_dir(home.join(".nvm").join("versions").join("node")) {
+                let mut found: Vec<PathBuf> = dir
+                    .flatten()
+                    .map(|e| e.path().join("bin").join("node"))
+                    .filter(|p| p.exists())
+                    .collect();
+                found.sort();
+                if let Some(newest) = found.pop() {
+                    candidates.push(newest);
+                }
+            }
+        }
+    }
+    candidates.into_iter().find(|c| {
+        quiet_command(c)
+            .arg("--version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    })
+}
+
+/// "v22.11.0", or None when Node.js is not installed.
+#[tauri::command]
+async fn node_version() -> Option<String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let node = find_node()?;
+        let out = quiet_command(&node).arg("--version").output().ok()?;
+        Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallerRun {
+    pub ok: bool,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+/// The only options Slime Lab may pass to hooks/install.mjs.
+const INSTALLER_ARGS: &[&str] = &[
+    "--agent", "claude", "codex", "gemini", "cursor", "--events", "--guard", "--lazy", "--block", "--mcp",
+    "--status", "--remove", "--write", "--json",
+];
+
+/// Runs the bundled hook installer (hooks/install.mjs) with Node.js: connect, disconnect or read
+/// the status of one agent. Errors: "node-missing", or a message for the user.
+#[tauri::command]
+async fn run_agent_installer(app: AppHandle, args: Vec<String>) -> Result<InstallerRun, String> {
+    if let Some(bad) = args.iter().find(|a| !INSTALLER_ARGS.contains(&a.as_str())) {
+        return Err(format!("Unsupported installer option: {bad}"));
+    }
+    let script = resource_path(&app, "hooks/install.mjs")
+        .ok_or_else(|| "The bundled hook installer is missing. Reinstall SlimePulse.".to_string())?;
+    let joined = tauri::async_runtime::spawn_blocking(move || -> Result<InstallerRun, String> {
+        let node = find_node().ok_or_else(|| "node-missing".to_string())?;
+        let out = quiet_command(&node)
+            .arg(&script)
+            .args(&args)
+            .output()
+            .map_err(|e| format!("Could not run Node.js: {e}"))?;
+        Ok(InstallerRun {
+            ok: out.status.success(),
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        })
+    })
+    .await;
+    joined.map_err(|e| e.to_string())?
+}
+
+/// The colour under the mouse cursor (Windows; other systems return an error).
+#[tauri::command]
+async fn screen_color_at_cursor() -> Result<screen_color::ScreenColor, String> {
+    screen_color::at_cursor()
 }
 
 #[tauri::command]
@@ -261,8 +374,8 @@ foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "toggle_pet", "Zen Mode: Show / Hide Slime", true, None::<&str>)?;
     let mute_item = MenuItem::with_id(app, "toggle_mute", "Mute / Unmute Sound Effects", true, None::<&str>)?;
-    let settings_item = MenuItem::with_id(app, "settings", "Settings & Slime DNA", true, None::<&str>)?;
-    let hook_item = MenuItem::with_id(app, "install_hooks", "One-Click Claude Code Hooks", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", "Slime Lab (Settings)", true, None::<&str>)?;
+    let hook_item = MenuItem::with_id(app, "install_hooks", "Connect Agents...", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quit SlimePulse", true, None::<&str>)?;
 
     let menu = Menu::with_items(app, &[&show_item, &mute_item, &settings_item, &hook_item, &quit_item])?;
@@ -287,27 +400,13 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 }
             }
             "install_hooks" => {
-                let res = claude_hooks::install_hooks(47890);
-                let (state, label) = match res {
-                    Ok(_) => ("TASK_DONE", "Claude Code Hooks installed!"),
-                    Err(_) => ("TASK_ERROR", "Could not update ~/.claude/settings.json"),
-                };
-                let _ = app.emit(
-                    "slimepulse://agent-event",
-                    AgentEventPayload {
-                        state: state.into(),
-                        label: Some(label.into()),
-                        source: Some("system".into()),
-                        session_id: None,
-                        project_name: None,
-                        tool_name: None,
-                        file_path: None,
-                        tokens_used: None,
-                        cost_usd: None,
-                        subagent_delta: None,
-                        duration_ms: Some(3500),
-                    },
-                );
+                // Open Slime Lab on its Connect tab, where each agent's card says what it changes.
+                if let Some(win) = app.get_webview_window("settings") {
+                    let _ = win.show();
+                    let _ = win.unminimize();
+                    let _ = win.set_focus();
+                }
+                let _ = app.emit("slimepulse://lab-tab", serde_json::json!({ "tab": "connect" }));
             }
             "quit" => app.exit(0),
             _ => {}
@@ -387,6 +486,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             detect_installed_agents,
             install_mcp_for_agent,
+            mcp_server_path,
+            node_version,
+            run_agent_installer,
+            screen_color_at_cursor,
             save_window_position,
             install_claude_code_hooks,
             uninstall_claude_code_hooks,

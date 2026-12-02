@@ -28,9 +28,11 @@
       },
       {
         "label": "settings",
-        "title": "SlimePulse Settings & Slime DNA",
-        "width": 540,
-        "height": 680,
+        "title": "Slime Lab",
+        "width": 760,
+        "height": 640,
+        "minWidth": 560,
+        "minHeight": 480,
         "visible": false,
         "resizable": true,
         "decorations": true,
@@ -48,7 +50,14 @@
     "category": "DeveloperTool",
     "shortDescription": "Desktop pet that watches your AI coding agents",
     "resources": {
-      "../mcp-server/index.mjs": "mcp-server/index.mjs"
+      "../mcp-server/index.mjs": "mcp-server/index.mjs",
+      "../hooks/install.mjs": "hooks/install.mjs",
+      "../hooks/agents.mjs": "hooks/agents.mjs",
+      "../hooks/guard-dangerous-command.mjs": "hooks/guard-dangerous-command.mjs",
+      "../hooks/dangerous-commands.mjs": "hooks/dangerous-commands.mjs",
+      "../hooks/relay-event.mjs": "hooks/relay-event.mjs",
+      "../hooks/lazy-check.mjs": "hooks/lazy-check.mjs",
+      "../hooks/lazy-rules.mjs": "hooks/lazy-rules.mjs"
     },
     "macOS": {
       "signingIdentity": "-"

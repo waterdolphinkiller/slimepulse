@@ -725,6 +725,9 @@ export class SoftBodySlimeEngine {
       baseRy = (66 + this.wallImpactSplat * 10) * (1 + (fat - 1) * 0.4);
       wobbleAmp = 3.0;
       leanX = 0;
+      // The "wall" is the window edge: keep the whole (possibly well-fed) body inside it.
+      const inset = baseRx + wobbleAmp + 6;
+      cx = this.wallSide === "left" ? inset : W - inset;
     } else if (st === "IDLE") {
       const b = Math.sin(t * 2.9);
       baseRx += b * 4.0;

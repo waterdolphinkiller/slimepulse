@@ -52,7 +52,8 @@ runTest("v6.0 Weekly Slime Coding Card PNG Exporter (cardExporter.ts + main.ts +
 
   assert.ok(cardTs.includes("export function renderSlimeCardDataUrl") && cardTs.includes("export function downloadSlimeCardPng"));
   assert.ok(mainTs.includes("downloadSlimeCardPng") && mainTs.includes('action === "export-card"'));
-  assert.ok(indexHtml.includes('data-action="export-card"'));
+  // The right-click bubble ring is built in main.ts (menuEntries) and mounts into #bubble-menu.
+  assert.ok(indexHtml.includes('id="bubble-menu"') && mainTs.includes('id: "export-card"'));
   assert.ok(previewHtml.includes("btn-export-card") && previewHtml.includes("WEEKLY CODING CARD"));
 });
 

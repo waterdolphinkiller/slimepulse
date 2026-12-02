@@ -9,8 +9,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function loadTsExports(relPath, exportNames) {
   let code = fs.readFileSync(path.join(ROOT, relPath), "utf8");
@@ -54,7 +55,7 @@ function runTest(name, fn) {
 console.log("Running SlimePulse v4.0.0 Living Optical Jelly Test Suite...\n");
 
 runTest("v4.0 Local Stacktrace -> 3-Line Minimal Repro Prompt Compressor", () => {
-  const { compressErrorToPrompt } = loadTsExports("src/core/aiCompanion.ts", ["compressErrorToPrompt"]);
+  const { compressErrorToPrompt } = loadTsExports("src/core/promptCompressor.ts", ["compressErrorToPrompt"]);
   const noisyLog = [
     "Starting build...",
     "TypeError: Cannot read properties of undefined (reading 'slice')",

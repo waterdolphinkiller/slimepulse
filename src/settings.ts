@@ -1,9 +1,42 @@
-import { getStrings, MCP_SNIPPET_JSON, type LocaleSetting } from "./core/i18n.ts";
-import { DEFAULT_CONFIG, type AppConfig, type SlimeAccessory, type SlimeDNA, type SlimeFlavor } from "./core/types.ts";
-import { invokeSafe, writeClipboardText } from "./bridge/tauriBridge.ts";
+/**
+ * Slime Lab: the settings window. Every change saves itself (the desktop slime picks it up through
+ * the shared localStorage), the jar shows a live slime, and the Connect tab wires coding agents up
+ * through the bundled hook installer.
+ */
+import { fill, mcpSnippetJson, MCP_SNIPPET_JSON, type LocaleSetting } from "./core/i18n.ts";
+import { getLabStrings, type LabKey, type LabStrings } from "./core/labStrings.ts";
+import { DEFAULT_CONFIG, type AppConfig, type PetState, type SlimeAccessory, type SlimeFlavor } from "./core/types.ts";
+import { invokeSafe, isTauriEnv, listenAppEvent, writeClipboardText } from "./bridge/tauriBridge.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION } from "./core/petSize.ts";
+import { SlimeRenderer } from "./core/renderer.ts";
+import { PetStateMachine } from "./core/stateMachine.ts";
+import { SLIME_PALETTES } from "./core/slimeEngine.ts";
+import { decodeDna, encodeDna } from "./core/dnaCode.ts";
+import { askAi, AI_TEST_SNIPPET, PROVIDER_DEFAULTS } from "./core/aiCompanion.ts";
+import {
+  AGENT_FEATURES,
+  AGENT_IDS,
+  AGENT_NAMES,
+  DETECT_IDS,
+  connectArgs,
+  connectionLevel,
+  emptyStatus,
+  needsNode,
+  parseInstallerReply,
+  removeArgs,
+  statusArgs,
+  testEventBody,
+  toStatus,
+  type AgentId,
+  type AgentStatus,
+  type Feature,
+  type InstallerReply,
+} from "./core/connect.ts";
 
 const CONFIG_KEY = "slimepulse_config_v20";
+const TAB_KEY = "slimepulse_lab_tab";
+type Tab = "look" | "connect" | "habits" | "ai";
+const TABS: Tab[] = ["look", "connect", "habits", "ai"];
 
 function loadConfig(): AppConfig {
   try {
@@ -24,187 +57,656 @@ function saveConfig(cfg: AppConfig): void {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
 }
 
-async function initSettings(): Promise<void> {
-  const cfg = loadConfig();
+const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const radioValue = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
+const setRadio = (name: string, value: string) => {
+  for (const r of document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) r.checked = r.value === value;
+};
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-  const localeSel = document.getElementById("locale-select") as HTMLSelectElement;
-  const scaleSel = document.getElementById("scale-select") as HTMLSelectElement;
-  const lockChk = document.getElementById("lock-position") as HTMLInputElement;
-  const ecoChk = document.getElementById("eco-mode") as HTMLInputElement;
-  const agentListEl = document.getElementById("agent-list") as HTMLDivElement;
+/** Small DOM builder: text children are set as text, never parsed as HTML (file paths come from disk). */
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Array<Node | string | null | false>
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === false) continue;
+    if (k === "class") el.className = String(v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children) if (c) el.append(c);
+  return el;
+}
 
-  const flavorSel = document.getElementById("flavor-select") as HTMLSelectElement;
-  const accSel = document.getElementById("accessory-select") as HTMLSelectElement;
-  const transInput = document.getElementById("translucency-range") as HTMLInputElement;
-  const bubbleInput = document.getElementById("bubble-range") as HTMLInputElement;
-  const dnaBox = document.getElementById("dna-json") as HTMLTextAreaElement;
-  const loadInput = document.getElementById("load-threshold") as HTMLInputElement;
-  const budgetInput = document.getElementById("budget-alert-usd") as HTMLInputElement;
-  const pomoInput = document.getElementById("pomo-minutes") as HTMLInputElement;
-  const stealthChk = document.getElementById("meeting-stealth-enabled") as HTMLInputElement;
-  const nightChk = document.getElementById("night-glow-enabled") as HTMLInputElement;
-  const soundChk = document.getElementById("sound-enabled") as HTMLInputElement;
-  const rippleChk = document.getElementById("ripple-enabled") as HTMLInputElement;
-  const providerSel = document.getElementById("ai-provider") as HTMLSelectElement;
-  const endpointInput = document.getElementById("ai-endpoint") as HTMLInputElement;
-  const modelInput = document.getElementById("ai-model") as HTMLInputElement;
-  const keyInput = document.getElementById("ai-key") as HTMLInputElement;
-  const statusEl = document.getElementById("hook-status") as HTMLSpanElement;
+let cfg = loadConfig();
+let t: LabStrings = getLabStrings(cfg.locale);
 
-  const syncDnaBox = () => {
-    const dna: SlimeDNA = {
-      version: 1,
-      flavor: flavorSel.value as SlimeFlavor,
-      accessory: accSel.value as SlimeAccessory,
-      translucency: Number(transInput.value),
-      bubbleDensity: Number(bubbleInput.value),
-    };
-    dnaBox.value = JSON.stringify(dna, null, 2);
-  };
+// ---------- elements ----------
+const localeSel = byId<HTMLSelectElement>("locale-select");
+const saveState = byId<HTMLSpanElement>("save-state");
+const transInput = byId<HTMLInputElement>("translucency-range");
+const bubbleInput = byId<HTMLInputElement>("bubble-range");
+const dnaInput = byId<HTMLInputElement>("dna-code");
+const dnaNote = byId<HTMLParagraphElement>("dna-note");
+const lockChk = byId<HTMLInputElement>("lock-position");
+const ecoChk = byId<HTMLInputElement>("eco-mode");
+const soundChk = byId<HTMLInputElement>("sound-enabled");
+const rippleChk = byId<HTMLInputElement>("ripple-enabled");
+const stealthChk = byId<HTMLInputElement>("meeting-stealth-enabled");
+const nightChk = byId<HTMLInputElement>("night-glow-enabled");
+const loadInput = byId<HTMLInputElement>("load-threshold");
+const budgetInput = byId<HTMLInputElement>("budget-alert-usd");
+const pomoInput = byId<HTMLInputElement>("pomo-minutes");
+const endpointInput = byId<HTMLInputElement>("ai-endpoint");
+const modelInput = byId<HTMLInputElement>("ai-model");
+const keyInput = byId<HTMLInputElement>("ai-key");
+const keyHint = byId<HTMLElement>("ai-key-hint");
+const aiResult = byId<HTMLSpanElement>("ai-result");
+const agentListEl = byId<HTMLDivElement>("agent-list");
 
+function setNote(el: HTMLElement, text: string, kind: "ok" | "bad" | "warn" | "" = "") {
+  el.textContent = text;
+  el.className = `note${kind ? ` ${kind}` : ""}`;
+}
+
+// ---------- text ----------
+function applyTexts(): void {
+  document.documentElement.lang = localeSel.value === "auto" ? navigator.language || "en" : localeSel.value;
+  document.title = t.title;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-t]")) {
+    const key = el.dataset.t as LabKey;
+    if (key in t) el.textContent = t[key];
+  }
+  updateKeyHint();
+  renderAllCards();
+  renderMcpSnippet();
+  void checkWebhook();
+  renderNodeStatus();
+}
+
+// ---------- colour ----------
+function applyJelly(): void {
+  const pal = SLIME_PALETTES[cfg.dna.flavor] ?? SLIME_PALETTES["classic-green"];
+  document.documentElement.style.setProperty("--jelly", pal.midBody.join(" "));
+  document.documentElement.style.setProperty("--jelly-deep", pal.rimStroke.join(" "));
+}
+
+// ---------- form <-> config ----------
+function fillForm(): void {
   localeSel.value = cfg.locale;
-  scaleSel.value = String(cfg.petScale);
-  lockChk.checked = cfg.lockPosition;
-  ecoChk.checked = cfg.ecoMode;
-  flavorSel.value = cfg.dna.flavor;
-  accSel.value = cfg.dna.accessory;
+  setRadio("flavor", cfg.dna.flavor);
+  setRadio("accessory", cfg.dna.accessory);
+  setRadio("scale", String(cfg.petScale));
   transInput.value = String(cfg.dna.translucency);
   bubbleInput.value = String(cfg.dna.bubbleDensity);
+  if (document.activeElement !== dnaInput) dnaInput.value = encodeDna(cfg.dna);
+  lockChk.checked = cfg.lockPosition;
+  ecoChk.checked = cfg.ecoMode;
+  soundChk.checked = cfg.enableSoundEffects;
+  rippleChk.checked = cfg.enableTypingRipples;
+  setRadio("ambient", cfg.ambientSound);
+  stealthChk.checked = cfg.autoMeetingStealth;
+  nightChk.checked = cfg.autoNightGlow;
   loadInput.value = String(cfg.highLoadThreshold);
   budgetInput.value = String(cfg.budgetAlertUsd);
   pomoInput.value = String(cfg.pomodoroMinutes);
-  stealthChk.checked = cfg.autoMeetingStealth;
-  nightChk.checked = cfg.autoNightGlow;
-  soundChk.checked = cfg.enableSoundEffects;
-  rippleChk.checked = cfg.enableTypingRipples;
-  providerSel.value = cfg.aiProvider;
+  setRadio("provider", cfg.aiProvider);
   endpointInput.value = cfg.aiEndpoint;
   modelInput.value = cfg.aiModel;
   keyInput.value = cfg.aiApiKey;
-  syncDnaBox();
+  updateKeyHint();
+}
 
-  // Populate live 2026 Multi-Agent Detection badges
-  const detected = await invokeSafe<Array<{ name: string; detected: boolean; configHint: string }>>("detect_installed_agents");
-  const agents = detected ?? [
-    { name: "Claude Code", detected: false, configHint: "Hooks + Log Watcher" },
-    { name: "OpenAI Codex CLI", detected: false, configHint: "Auto Log Watcher" },
-    { name: "OpenCode", detected: false, configHint: "Log Watcher + MCP" },
-    { name: "Gemini CLI", detected: false, configHint: "MCP Server" },
-    { name: "Cursor", detected: false, configHint: "MCP Server" },
-  ];
-  agentListEl.innerHTML = "";
-  for (const a of agents) {
-    const pill = document.createElement("span");
-    pill.className = a.detected ? "badge ok" : "badge";
-    pill.textContent = `${a.detected ? "✓" : "•"} ${a.name}`;
-    pill.title = a.configHint;
-    agentListEl.appendChild(pill);
-  }
-
-  [flavorSel, accSel, transInput, bubbleInput].forEach((el) => el.addEventListener("input", syncDnaBox));
-
-
-  const installMcpAgent = async (agent: "cursor" | "gemini") => {
-    const res = await invokeSafe<string>("install_mcp_for_agent", {
-      agent,
-      mcpScriptPath: "slimepulse/mcp-server/index.mjs",
-    });
-    const toast = document.getElementById("save-toast");
-    if (toast) {
-      toast.textContent = res ? `Configured ${agent} at ${res}` : `Run desktop app to auto-write ${agent} MCP config.`;
-      setTimeout(() => (toast.textContent = ""), 3000);
-    }
+function readForm(): void {
+  cfg = {
+    ...cfg,
+    locale: localeSel.value as LocaleSetting,
+    petScale: clampPetScale(radioValue("scale") || cfg.petScale),
+    petScaleVersion: PET_SCALE_VERSION,
+    dna: {
+      version: 1,
+      flavor: (radioValue("flavor") || cfg.dna.flavor) as SlimeFlavor,
+      accessory: (radioValue("accessory") || cfg.dna.accessory) as SlimeAccessory,
+      translucency: clamp(Number(transInput.value) || cfg.dna.translucency, 0.45, 0.9),
+      bubbleDensity: clamp(Math.round(Number(bubbleInput.value) || cfg.dna.bubbleDensity), 3, 14),
+    },
+    lockPosition: lockChk.checked,
+    ecoMode: ecoChk.checked,
+    enableSoundEffects: soundChk.checked,
+    enableTypingRipples: rippleChk.checked,
+    ambientSound: (radioValue("ambient") || cfg.ambientSound) as AppConfig["ambientSound"],
+    autoMeetingStealth: stealthChk.checked,
+    autoNightGlow: nightChk.checked,
+    highLoadThreshold: clamp(Number(loadInput.value) || 75, 20, 99),
+    budgetAlertUsd: clamp(Number(budgetInput.value) || 2, 0.5, 100),
+    pomodoroMinutes: clamp(Math.round(Number(pomoInput.value) || 45), 5, 180),
+    aiProvider: (radioValue("provider") || cfg.aiProvider) as AppConfig["aiProvider"],
+    aiEndpoint: endpointInput.value.trim(),
+    aiModel: modelInput.value.trim(),
+    aiApiKey: keyInput.value.trim(),
   };
-  document.getElementById("btn-install-cursor")?.addEventListener("click", () => void installMcpAgent("cursor"));
-  document.getElementById("btn-install-gemini")?.addEventListener("click", () => void installMcpAgent("gemini"));
+}
 
-  document.getElementById("btn-copy-mcp")?.addEventListener("click", async () => {
-    const ok = await writeClipboardText(MCP_SNIPPET_JSON);
-    const toast = document.getElementById("save-toast");
-    const i18n = getStrings(localeSel.value as LocaleSetting);
-    if (toast) {
-      toast.textContent = ok ? i18n.mcpCopied : "Copy failed.";
-      setTimeout(() => (toast.textContent = ""), 3000);
-    }
-  });
+let saveTimer = 0;
+let lastSaved = "";
+function scheduleSave(): void {
+  saveState.textContent = t.saving;
+  saveState.className = "save-state";
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    saveConfig(cfg);
+    lastSaved = JSON.stringify(cfg);
+    saveState.textContent = `✓ ${t.saved}`;
+    saveState.className = "save-state saved";
+  }, 250);
+}
 
-  document.getElementById("btn-copy-dna")?.addEventListener("click", async () => {
-    const ok = await writeClipboardText(dnaBox.value);
-    const toast = document.getElementById("save-toast");
-    if (toast) {
-      toast.textContent = ok ? "Slime DNA copied to clipboard!" : "Copy failed — select text manually.";
-      setTimeout(() => (toast.textContent = ""), 2200);
-    }
-  });
+function onFormChange(): void {
+  readForm();
+  applyJelly();
+  renderer?.setDNA(cfg.dna);
+  if (document.activeElement !== dnaInput) dnaInput.value = encodeDna(cfg.dna);
+  scheduleSave();
+}
 
-  document.getElementById("btn-import-dna")?.addEventListener("click", () => {
-    try {
-      const imported = JSON.parse(dnaBox.value) as Partial<SlimeDNA>;
-      if (imported.flavor) flavorSel.value = imported.flavor;
-      if (imported.accessory) accSel.value = imported.accessory;
-      if (typeof imported.translucency === "number") transInput.value = String(imported.translucency);
-      if (typeof imported.bubbleDensity === "number") bubbleInput.value = String(imported.bubbleDensity);
-      syncDnaBox();
-    } catch {
-      const toast = document.getElementById("save-toast");
-      if (toast) toast.textContent = "Invalid Slime DNA JSON!";
-    }
-  });
+// ---------- live preview ----------
+const labCanvas = byId<HTMLCanvasElement>("lab-canvas");
+const jarGlass = document.querySelector<HTMLDivElement>(".jar-glass")!;
+const jarSay = byId<HTMLParagraphElement>("jar-say");
+let renderer: SlimeRenderer | null = null;
+try {
+  renderer = new SlimeRenderer(labCanvas);
+  renderer.setDNA(cfg.dna);
+  renderer.enableTypingRipples = false;
+} catch {
+  renderer = null; // no canvas support: the Lab still works without the jar
+}
+// The jar is a preview: it never dozes off, so flavour and hat changes stay visible.
+const fsm = new PetStateMachine(cfg.highLoadThreshold, Number.POSITIVE_INFINITY);
+let lastFrame = performance.now();
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const installed = await invokeSafe<boolean>("check_claude_code_hooks");
-  statusEl.textContent = installed ? "Connected (~/.claude/settings.json)" : "Not configured";
-  statusEl.className = installed ? "badge ok" : "badge";
+function frame(now: number): void {
+  const dt = Math.min(64, now - lastFrame);
+  lastFrame = now;
+  if (renderer && !document.hidden) {
+    const snap = fsm.tick(Date.now());
+    renderer.render(snap, reducedMotion ? 0 : now, reducedMotion ? 0 : dt);
+    const say = snap.bubbleText ?? "";
+    if (jarSay.textContent !== say) jarSay.textContent = say;
+    jarSay.hidden = !say;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 
-  document.getElementById("btn-save")?.addEventListener("click", () => {
-    const next: AppConfig = {
-      ...cfg,
-      locale: localeSel.value as LocaleSetting,
-      petScale: clampPetScale(scaleSel.value),
-      petScaleVersion: PET_SCALE_VERSION,
-      lockPosition: lockChk.checked,
-      ecoMode: ecoChk.checked,
-      dna: {
-        version: 1,
-        flavor: flavorSel.value as SlimeFlavor,
-        accessory: accSel.value as SlimeAccessory,
-        translucency: Number(transInput.value),
-        bubbleDensity: Number(bubbleInput.value),
-      },
-      highLoadThreshold: Number(loadInput.value) || 75,
-      budgetAlertUsd: Math.max(0.1, Number(budgetInput.value) || 2.0),
-      pomodoroMinutes: Number(pomoInput.value) || 45,
-      autoMeetingStealth: stealthChk.checked,
-      autoNightGlow: nightChk.checked,
-      enableSoundEffects: soundChk.checked,
-      enableTypingRipples: rippleChk.checked,
-      aiProvider: providerSel.value as AppConfig["aiProvider"],
-      aiEndpoint: endpointInput.value.trim(),
-      aiModel: modelInput.value.trim(),
-      aiApiKey: keyInput.value.trim(),
-    };
-    saveConfig(next);
-    const toast = document.getElementById("save-toast");
-    if (toast) {
-      toast.textContent = "Saved!";
-      setTimeout(() => (toast.textContent = ""), 2000);
-    }
-  });
+function jarPoint(e: PointerEvent): { x: number; y: number } {
+  const r = labCanvas.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * labCanvas.width, y: ((e.clientY - r.top) / r.height) * labCanvas.height };
+}
+jarGlass.addEventListener("pointermove", (e) => {
+  const p = jarPoint(e);
+  renderer?.setCursorLook(p.x, p.y);
+});
+jarGlass.addEventListener("pointerleave", () => renderer?.setCursorLook(labCanvas.width / 2, labCanvas.height * 0.56));
+let petTimer = 0;
+jarGlass.addEventListener("click", () => {
+  fsm.setPetting(true);
+  window.clearTimeout(petTimer);
+  petTimer = window.setTimeout(() => fsm.setPetting(false), 1200);
+});
 
-  document.getElementById("btn-install-hooks")?.addEventListener("click", async () => {
-    const res = await invokeSafe<{ settingsPath: string }>("install_claude_code_hooks", {
-      port: cfg.webhookPort,
-    });
-    if (res) {
-      statusEl.textContent = `Installed at ${res.settingsPath}`;
-      statusEl.className = "badge ok";
-    }
-  });
-
-  document.getElementById("btn-uninstall-hooks")?.addEventListener("click", async () => {
-    await invokeSafe("uninstall_claude_code_hooks");
-    statusEl.textContent = "Removed";
-    statusEl.className = "badge";
+let demoTimer = 0;
+for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-demo]")) {
+  btn.addEventListener("click", () => {
+    const state = btn.dataset.demo as PetState;
+    fsm.dismissApproval();
+    const label = state === "TASK_DONE" ? t.demoDoneSay : state === "NEED_APPROVAL" ? t.demoAlertSay : undefined;
+    fsm.handleAgentEvent({ state, label, durationMs: 3500 });
+    window.clearTimeout(demoTimer);
+    if (state === "NEED_APPROVAL") demoTimer = window.setTimeout(() => fsm.dismissApproval(), 3500);
   });
 }
 
-void initSettings();
+// ---------- tabs ----------
+const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+
+function selectTab(tab: Tab, focus = false): void {
+  for (const b of tabButtons) {
+    const on = b.dataset.tab === tab;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+    if (on && focus) b.focus();
+  }
+  for (const name of TABS) byId(`panel-${name}`).hidden = name !== tab;
+  try {
+    localStorage.setItem(TAB_KEY, tab);
+  } catch {
+    /* private mode: the tab just isn't remembered */
+  }
+  if (tab === "connect") void refreshConnect();
+}
+
+for (const b of tabButtons) {
+  b.addEventListener("click", () => selectTab(b.dataset.tab as Tab));
+  b.addEventListener("keydown", (e) => {
+    const i = tabButtons.indexOf(b);
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    selectTab(tabButtons[(i + step + tabButtons.length) % tabButtons.length].dataset.tab as Tab, true);
+  });
+}
+
+function initialTab(): Tab {
+  const hash = location.hash.slice(1) as Tab;
+  if (TABS.includes(hash)) return hash;
+  try {
+    const saved = localStorage.getItem(TAB_KEY) as Tab | null;
+    if (saved && TABS.includes(saved)) return saved;
+  } catch {
+    /* ignore */
+  }
+  return "look";
+}
+
+// ---------- look: share code ----------
+byId("btn-copy-dna").addEventListener("click", async () => {
+  const ok = await writeClipboardText(encodeDna(cfg.dna));
+  setNote(dnaNote, ok ? t.shareCopied : t.copyFailed, ok ? "ok" : "bad");
+});
+const applyDnaCode = () => {
+  const dna = decodeDna(dnaInput.value);
+  if (!dna) {
+    setNote(dnaNote, t.shareBad, "bad");
+    return;
+  }
+  cfg = { ...cfg, dna };
+  fillForm();
+  dnaInput.value = encodeDna(dna);
+  onFormChange();
+  setNote(dnaNote, t.shareApplied, "ok");
+};
+byId("btn-import-dna").addEventListener("click", applyDnaCode);
+dnaInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") applyDnaCode();
+});
+
+// ---------- habits: steppers ----------
+for (const btn of document.querySelectorAll<HTMLButtonElement>(".stepper button[data-step]")) {
+  btn.addEventListener("click", () => {
+    const input = btn.parentElement!.querySelector<HTMLInputElement>("input")!;
+    const next = (Number(input.value) || 0) + Number(btn.dataset.step);
+    input.value = String(clamp(Math.round(next * 10) / 10, Number(input.min), Number(input.max)));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+for (const input of [loadInput, budgetInput, pomoInput]) {
+  input.addEventListener("change", () => {
+    input.value = String(clamp(Number(input.value) || Number(input.min), Number(input.min), Number(input.max)));
+    onFormChange();
+  });
+}
+
+// ---------- AI ----------
+function updateKeyHint(): void {
+  const provider = radioValue("provider") || cfg.aiProvider;
+  keyHint.textContent = provider === "ollama" ? t.apiKeyNone : t.apiKeyHint;
+  keyInput.placeholder = provider === "anthropic" ? "sk-ant-…" : provider === "openai" ? "sk-…" : "";
+  endpointInput.placeholder = PROVIDER_DEFAULTS[provider as AppConfig["aiProvider"]]?.endpoint ?? "";
+  modelInput.placeholder = PROVIDER_DEFAULTS[provider as AppConfig["aiProvider"]]?.model ?? "";
+}
+
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="provider"]')) {
+  r.addEventListener("change", () => {
+    // Swap in the new provider's defaults unless the user typed their own endpoint or model.
+    const known = Object.values(PROVIDER_DEFAULTS);
+    const next = PROVIDER_DEFAULTS[r.value as AppConfig["aiProvider"]];
+    const legacyAnthropic = "https://api.anthropic.com/v1/messages";
+    if (!endpointInput.value.trim() || known.some((d) => d.endpoint === endpointInput.value.trim()) || endpointInput.value.trim() === legacyAnthropic) {
+      endpointInput.value = next.endpoint;
+    }
+    if (!modelInput.value.trim() || known.some((d) => d.model === modelInput.value.trim())) modelInput.value = next.model;
+    updateKeyHint();
+    setNote(aiResult, "");
+  });
+}
+
+byId<HTMLButtonElement>("btn-ai-test").addEventListener("click", async (e) => {
+  const btn = e.currentTarget as HTMLButtonElement;
+  readForm();
+  btn.disabled = true;
+  setNote(aiResult, t.aiTesting);
+  try {
+    const reply = await askAi(AI_TEST_SNIPPET, cfg);
+    const short = reply.replace(/\s+/g, " ").slice(0, 140);
+    setNote(aiResult, fill(t.aiOk, { reply: short + (reply.length > 140 ? "…" : "") }), "ok");
+  } catch (err) {
+    setNote(aiResult, fill(t.aiFail, { error: err instanceof Error ? err.message : String(err) }), "bad");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- connect ----------
+const tauri = isTauriEnv();
+const AGENT_LOOK: Record<AgentId, { mono: string; color: string }> = {
+  claude: { mono: "CC", color: "#b4552d" },
+  codex: { mono: "Cx", color: "#3f6fd8" },
+  gemini: { mono: "G", color: "#7c4dce" },
+  cursor: { mono: "Cu", color: "#3a4452" },
+};
+
+let nodeVersion: string | null = null;
+let nodeChecked = false;
+let mcpPath: string | null = null;
+const statuses = new Map<AgentId, AgentStatus>(AGENT_IDS.map((a) => [a, emptyStatus(a)]));
+const detected = new Map<AgentId, boolean>();
+const cardNotes = new Map<AgentId, { text: string; kind: "ok" | "bad" | "warn" | "" }>();
+const backups = new Map<AgentId, string>();
+const busy = new Set<AgentId>();
+
+interface InstallerRun {
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+}
+
+async function runInstaller(args: string[]): Promise<InstallerReply> {
+  try {
+    const out = await invokeSafe<InstallerRun>("run_agent_installer", { args });
+    if (!out) return { ok: false, error: t.desktopOnly };
+    return parseInstallerReply(out.stdout, out.stderr);
+  } catch (err) {
+    const msg = String(err);
+    return { ok: false, error: msg === "node-missing" ? t.nodeMissing : msg };
+  }
+}
+
+async function refreshStatus(agent: AgentId): Promise<void> {
+  if (!tauri) return;
+  if (nodeVersion) {
+    const reply = await runInstaller(statusArgs(agent));
+    statuses.set(agent, toStatus(agent, reply));
+    if (!reply.ok) cardNotes.set(agent, { text: fill(t.changeFailed, { error: reply.error }), kind: "bad" });
+  } else if (agent === "claude") {
+    const on = await invokeSafe<boolean>("check_claude_code_hooks").catch(() => false);
+    statuses.set(agent, { ...emptyStatus(agent), events: Boolean(on) });
+  }
+}
+
+let connectLoaded = false;
+async function refreshConnect(): Promise<void> {
+  if (connectLoaded) return;
+  connectLoaded = true;
+  void checkWebhook();
+  if (!tauri) {
+    byId("desktop-only").hidden = false;
+    renderAllCards();
+    return;
+  }
+  const [version, path, agents] = await Promise.all([
+    invokeSafe<string | null>("node_version").catch(() => null),
+    invokeSafe<string | null>("mcp_server_path").catch(() => null),
+    invokeSafe<Array<{ id: string; detected: boolean }>>("detect_installed_agents").catch(() => null),
+  ]);
+  nodeVersion = version ?? null;
+  nodeChecked = true;
+  mcpPath = path ?? null;
+  for (const a of AGENT_IDS) detected.set(a, Boolean(agents?.find((d) => d.id === DETECT_IDS[a])?.detected));
+  byId("opencode-note").hidden = !agents?.find((d) => d.id === "opencode")?.detected;
+  renderNodeStatus();
+  renderMcpSnippet();
+  renderAllCards();
+  await Promise.all(AGENT_IDS.map(refreshStatus));
+  renderAllCards();
+}
+
+async function checkWebhook(): Promise<void> {
+  const pill = byId("hook-status");
+  const text = pill.querySelector(".txt")!;
+  const port = cfg.webhookPort;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) throw new Error(String(res.status));
+    pill.className = "pill ok";
+    text.textContent = fill(t.listening, { port: String(port) });
+  } catch {
+    pill.className = "pill bad";
+    text.textContent = fill(t.notListening, { port: String(port) });
+  }
+}
+
+function renderNodeStatus(): void {
+  const pill = byId("node-status");
+  if (!nodeChecked) {
+    pill.hidden = true;
+    return;
+  }
+  pill.hidden = false;
+  pill.className = nodeVersion ? "pill ok" : "pill warn";
+  pill.querySelector(".txt")!.textContent = nodeVersion ? fill(t.nodeOk, { version: nodeVersion }) : t.nodeMissing;
+  byId("node-get").hidden = Boolean(nodeVersion);
+}
+
+function renderMcpSnippet(): void {
+  byId("mcp-snippet").textContent = mcpPath ? mcpSnippetJson(mcpPath) : MCP_SNIPPET_JSON;
+}
+
+/** Turns one part on or off for one agent. Claude Code's reactions use the app's own curl hooks. */
+async function setFeature(agent: AgentId, feature: Feature, on: boolean, block = false): Promise<InstallerReply> {
+  if (agent === "claude" && feature === "events" && (on || !nodeVersion)) {
+    try {
+      if (on) {
+        const res = await invokeSafe<{ settingsPath: string; backupPath?: string | null }>("install_claude_code_hooks", { port: cfg.webhookPort });
+        return { ok: true, file: res?.settingsPath, backup: res?.backupPath ?? null, changed: true };
+      }
+      await invokeSafe("uninstall_claude_code_hooks");
+      return { ok: true, changed: true };
+    } catch (err) {
+      return { ok: false, error: String(err) };
+    }
+  }
+  return runInstaller(on ? connectArgs(agent, [feature], block) : removeArgs(agent, [feature]));
+}
+
+async function act(agent: AgentId, work: () => Promise<InstallerReply[]>, connecting: boolean): Promise<void> {
+  busy.add(agent);
+  cardNotes.set(agent, { text: connecting ? t.connecting : "…", kind: "" });
+  renderCard(agent);
+  const replies = await work();
+  const failed = replies.find((r): r is { ok: false; error: string } => !r.ok);
+  const backup = replies.map((r) => (r.ok && typeof r.backup === "string" ? r.backup : "")).find(Boolean);
+  if (backup) backups.set(agent, backup);
+  await refreshStatus(agent);
+  if (failed) cardNotes.set(agent, { text: fill(t.changeFailed, { error: failed.error }), kind: "bad" });
+  else if (connecting) cardNotes.set(agent, { text: t[`next.${agent}` as LabKey], kind: agent === "codex" ? "warn" : "ok" });
+  else cardNotes.delete(agent);
+  busy.delete(agent);
+  renderCard(agent);
+}
+
+/** Features the card can switch on right now (Node.js permitting). */
+function available(agent: AgentId): Feature[] {
+  return AGENT_FEATURES[agent].filter((f) => nodeVersion || !needsNode(agent, f));
+}
+
+function connectAll(agent: AgentId): Promise<void> {
+  const status = statuses.get(agent)!;
+  return act(agent, async () => {
+    const replies: InstallerReply[] = [];
+    let missing = available(agent).filter((f) => !status[f]);
+    if (status.stale.length) {
+      // Hooks pointing at moved files: take SlimePulse out and put back what was on, with new paths.
+      const wasOn = available(agent).filter((f) => status[f]);
+      replies.push(await runInstaller(removeArgs(agent)));
+      missing = [...new Set([...wasOn, ...missing])];
+    }
+    if (agent === "claude" && missing.includes("events")) {
+      replies.push(await setFeature(agent, "events", true));
+      missing = missing.filter((f) => f !== "events");
+    }
+    if (missing.length) replies.push(await runInstaller(connectArgs(agent, missing, status.lazyBlock)));
+    return replies;
+  }, true);
+}
+
+function disconnectAll(agent: AgentId): Promise<void> {
+  return act(agent, async () => {
+    if (agent === "claude" && !nodeVersion) return [await setFeature(agent, "events", false)];
+    return [await runInstaller(removeArgs(agent))];
+  }, false);
+}
+
+async function sendTest(agent: AgentId): Promise<void> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${cfg.webhookPort}/claude-hook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: testEventBody(agent, fill(t.testSay, { agent: AGENT_NAMES[agent] })),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    cardNotes.set(agent, { text: t.testSent, kind: "ok" });
+  } catch {
+    cardNotes.set(agent, { text: t.testFail, kind: "bad" });
+  }
+  renderCard(agent);
+}
+
+function featureSwitch(agent: AgentId, feature: Feature | "block", status: AgentStatus): HTMLLIElement {
+  const nodeBlocked = tauri && nodeChecked && feature !== "block" && !nodeVersion && needsNode(agent, feature);
+  const checked = feature === "block" ? status.lazyBlock : status[feature];
+  const input = h("input", {
+    type: "checkbox",
+    role: "switch",
+    checked: checked,
+    disabled: !tauri || busy.has(agent) || nodeBlocked || (feature === "block" && !nodeVersion),
+  });
+  input.addEventListener("change", () => {
+    const on = input.checked;
+    void act(agent, async () => {
+      if (feature === "block") return [await runInstaller(connectArgs(agent, ["lazy"], on))];
+      return [await setFeature(agent, feature, on, feature === "lazy" && status.lazyBlock)];
+    }, on && feature !== "block");
+  });
+  return h(
+    "li",
+    { class: feature === "block" ? "sub" : undefined },
+    h(
+      "label",
+      { class: "switch" },
+      input,
+      h("span", { class: "track", "aria-hidden": "true" }),
+      h(
+        "span",
+        { class: "lbl" },
+        h("span", {}, t[`feat.${feature}` as LabKey], nodeBlocked ? h("span", { class: "tag" }, ` · ${t.needsNode}`) : null),
+        h("small", {}, t[`featHint.${feature}` as LabKey]),
+      ),
+    ),
+  );
+}
+
+function renderCard(agent: AgentId): void {
+  const status = statuses.get(agent)!;
+  const level = connectionLevel(status);
+  const look = AGENT_LOOK[agent];
+  const isBusy = busy.has(agent);
+  const feats = h("ul", { class: "feats" });
+  for (const f of AGENT_FEATURES[agent]) {
+    feats.append(featureSwitch(agent, f, status));
+    if (f === "lazy" && status.lazy) feats.append(featureSwitch(agent, "block", status));
+  }
+
+  const actions = h("div", { class: "actions" });
+  const canAdd = available(agent).some((f) => !status[f]);
+  if (tauri && (canAdd || status.stale.length)) {
+    const btn = h("button", { type: "button", class: "btn primary", disabled: !tauri || isBusy }, status.stale.length ? t.reconnect : t.connect);
+    btn.addEventListener("click", () => void connectAll(agent));
+    actions.append(btn);
+  }
+  if (level !== "none" && agent !== "cursor") {
+    const btn = h("button", { type: "button", class: "btn ghost", disabled: isBusy }, t.test);
+    btn.addEventListener("click", () => void sendTest(agent));
+    actions.append(btn);
+  }
+  if (level !== "none") {
+    const btn = h("button", { type: "button", class: "btn ghost danger", disabled: !tauri || isBusy }, t.disconnect);
+    btn.addEventListener("click", () => void disconnectAll(agent));
+    actions.append(btn);
+  }
+
+  const note = cardNotes.get(agent) ?? (status.stale.length ? { text: t.stale, kind: "warn" as const } : null);
+  const backup = backups.get(agent);
+  const found = detected.get(agent);
+  const card = h(
+    "article",
+    { class: `agent${isBusy ? " busy" : ""}`, "data-agent": agent, "data-level": level, "aria-busy": isBusy ? "true" : undefined },
+    h(
+      "header",
+      {},
+      h("span", { class: "agent-icon", style: `--agent-color: ${look.color}`, "aria-hidden": "true" }, look.mono),
+      h("div", {}, h("h3", {}, AGENT_NAMES[agent]), found === undefined ? null : h("span", { class: "found" }, found ? `● ${t.found}` : `○ ${t.notFound}`)),
+      h("span", { class: "level" }, level === "full" ? t.levelFull : level === "partial" ? t.levelPartial : t.levelNone),
+    ),
+    feats,
+    actions.childElementCount ? actions : null,
+    note ? h("p", { class: `note ${note.kind}`, role: "status" }, note.text) : null,
+    status.file ? h("p", { class: "file" }, `${t.configFile}: `, h("code", {}, status.file)) : null,
+    backup ? h("p", { class: "file" }, `${t.backupFile}: `, h("code", {}, backup)) : null,
+  );
+  const old = agentListEl.querySelector(`[data-agent="${agent}"]`);
+  if (old) old.replaceWith(card);
+  else agentListEl.append(card);
+}
+
+function renderAllCards(): void {
+  for (const a of AGENT_IDS) renderCard(a);
+}
+
+byId("btn-copy-mcp").addEventListener("click", async () => {
+  const ok = await writeClipboardText(byId("mcp-snippet").textContent || "");
+  setNote(byId("mcp-note"), ok ? t.mcpCopied : t.copyFailed, ok ? "ok" : "bad");
+});
+
+// ---------- wiring ----------
+localeSel.addEventListener("change", () => {
+  readForm();
+  t = getLabStrings(cfg.locale);
+  applyTexts();
+  scheduleSave();
+});
+
+for (const panel of ["panel-look", "panel-habits", "panel-ai"]) {
+  byId(panel).addEventListener("input", (e) => {
+    if (e.target === dnaInput) return;
+    onFormChange();
+  });
+  byId(panel).addEventListener("change", (e) => {
+    if (e.target === dnaInput) return;
+    onFormChange();
+  });
+}
+
+// The desktop slime changes the config too (night mode, absorbed colours): follow along.
+window.addEventListener("storage", (e) => {
+  if (e.key !== CONFIG_KEY || !e.newValue || e.newValue === lastSaved) return;
+  cfg = loadConfig();
+  t = getLabStrings(cfg.locale);
+  fillForm();
+  applyJelly();
+  renderer?.setDNA(cfg.dna);
+});
+
+void listenAppEvent<{ tab?: string }>("slimepulse://lab-tab", (payload) => {
+  const tab = payload?.tab as Tab;
+  if (TABS.includes(tab)) selectTab(tab);
+});
+
+fillForm();
+applyJelly();
+applyTexts();
+selectTab(initialTab());

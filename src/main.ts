@@ -1,23 +1,30 @@
-import { analyzeClipboardSnippet, compressErrorToPrompt } from "./core/aiCompanion.ts";
+import { analyzeClipboardSnippet } from "./core/aiCompanion.ts";
+import { compressErrorToPrompt } from "./core/promptCompressor.ts";
 import { SlimeAudioEngine } from "./core/audioEngine.ts";
 import { SlimeBellyShelf, type BellyItem } from "./core/bellyShelf.ts";
 import { downloadSlimeCardPng } from "./core/cardExporter.ts";
 import { LANGUAGE_TINTS, SlimeEvolutionEngine } from "./core/evolution.ts";
 import { buildSlimeCursorCss, SlimeLivingSoul } from "./core/livingSoul.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
-import { getStrings, resolveLocale } from "./core/i18n.ts";
+import { fill, getStrings, resolveLocale } from "./core/i18n.ts";
 import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
+import { planMenu } from "./core/menuLayout.ts";
+import { nextNightMode, nightGlowOn, type NightMode } from "./core/nightMode.ts";
 import { PomodoroGuard } from "./core/pomodoro.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { TokenStomachTracker } from "./core/tokenTracker.ts";
 import { DEFAULT_CONFIG, type AppConfig } from "./core/types.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION, petWindowSize } from "./core/petSize.ts";
+import { BubbleMenu, type MenuEntry } from "./ui/bubbleMenu.ts";
 import {
+  emitAppEvent,
+  getPetWindowGeometry,
   invokeSafe,
   isTauriEnv,
   readClipboardText,
   resizePetWindow,
+  setPetWindowRect,
   startWindowDrag,
   subscribeTauriEvents,
   writeClipboardText,
@@ -87,7 +94,8 @@ async function bootstrap(): Promise<void> {
   const canvas = document.getElementById("pet-canvas") as HTMLCanvasElement;
   const bubbleEl = document.getElementById("speech-bubble") as HTMLDivElement;
   const loadBadgeEl = document.getElementById("load-badge") as HTMLDivElement;
-  const menuEl = document.getElementById("context-menu") as HTMLDivElement;
+  const menuRootEl = document.getElementById("bubble-menu") as HTMLDivElement;
+  const glCanvas = document.getElementById("gl-canvas") as HTMLCanvasElement | null;
 
   const config = loadConfig();
   const fsm = new PetStateMachine(config.highLoadThreshold);
@@ -103,16 +111,15 @@ async function bootstrap(): Promise<void> {
   let prevErrorsBeforeDone = 0;
 
   let meetingStealthActive = false;
-  let manualNightGlow: boolean | null = null;
+  // Night glow from the menu cycles auto → on → off → auto; "auto" follows the Slime Lab setting.
+  let nightMode: NightMode = "auto";
   let absorbedColor: [number, number, number] | null = null;
   let bassEnabled = false;
-  const fallbackSwatches = ["#F43F5E", "#8B5CF6", "#F59E0B", "#06B6D4"];
-  let swatchIdx = 0;
 
   const syncV2Overlay = (bassLevel = 0) => {
     const evoSnap = evolution.getSnapshot();
     const tokSnap = tokenTracker.getSnapshot();
-    const nightGlow = manualNightGlow !== null ? manualNightGlow : (config.autoNightGlow && isLateNightNow());
+    const nightGlow = nightGlowOn(nightMode, config.autoNightGlow, isLateNightNow());
     renderer.setV2Overlay({
       fatnessScale: tokenTracker.getFatnessScale(),
       goldenOrbs: tokenTracker.getGoldenOrbCount(),
@@ -133,23 +140,108 @@ async function bootstrap(): Promise<void> {
   renderer.enableTypingRipples = config.enableTypingRipples;
   syncV2Overlay();
 
+  const tr = () => getStrings(config.locale);
+  const say = (text: string, ms = 2800) => fsm.showBubble(text, ms);
+
+  // ---- Right-click bubble ring ------------------------------------------------------------
+  // In the desktop app the colour pick reads the screen through Rust (Windows only); in a browser
+  // the EyeDropper API does it where it exists.
+  type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
+  const browserEyeDropper = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+  const canPickColour = isTauriEnv() ? /Windows/i.test(navigator.userAgent) : Boolean(browserEyeDropper);
+  let picking: { timer: number; x: number; y: number; stillSince: number; startedAt: number } | null = null;
+  let cursorInsidePet = false;
+  const stopColourPick = (announce: boolean) => {
+    if (!picking) return;
+    clearTimeout(picking.timer);
+    picking = null;
+    bubbleEl.classList.remove("picking");
+    bubbleEl.style.removeProperty("--pick");
+    if (announce) say(tr().say.pickCancel, 2000);
+  };
+
+  const menu = new BubbleMenu(
+    menuRootEl,
+    tr().menuHint,
+    tr().bubbles.back,
+    (id) => void closeMenu().then(() => runAction(id)),
+    () => void closeMenu()
+  );
+
+  const menuEntries = (): MenuEntry[] => {
+    const b = tr().bubbles;
+    const t = tr();
+    const night = nightMode === "auto" ? t.stateAuto : nightMode === "on" ? t.stateOn : t.stateOff;
+    const entries: MenuEntry[] = [
+      { id: "swallow-belly", icon: "🫧", text: b.swallow },
+      { id: "eyedropper", icon: "🎨", text: b.eyedropper },
+      { id: "compress-prompt", icon: "🧪", text: b.compress },
+      {
+        id: "play",
+        icon: "🎈",
+        text: b.play,
+        children: [
+          { id: "split-merge", icon: "✂️", text: b.split },
+          { id: "fling-wall", icon: "💥", text: b.fling },
+          { id: "toggle-bass", icon: "🎵", text: b.bass, state: bassEnabled ? t.stateOn : t.stateOff },
+        ],
+      },
+      { id: "night-glow", icon: "🌙", text: b.night, state: night },
+      { id: "export-card", icon: "📸", text: b.card },
+      { id: "open-connect", icon: "🔌", text: b.connect },
+      { id: "open-settings", icon: "⚗️", text: b.lab },
+    ];
+    return entries.filter((e) => e.id !== "eyedropper" || canPickColour);
+  };
+
+  let menuBusy = false;
+  let restoreRect: { x: number; y: number; width: number; height: number } | null = null;
+
+  const openMenu = async () => {
+    if (menu.isOpen || menuBusy) return;
+    menuBusy = true;
+    try {
+      stopColourPick(false);
+      const sc = clampPetScale(config.petScale);
+      const geo = await getPetWindowGeometry();
+      const entries = menuEntries();
+      const plan = planMenu({ side: Math.round(geo.width), scale: sc, win: { x: geo.x, y: geo.y }, work: geo.work, count: entries.length });
+      if (isTauriEnv()) {
+        restoreRect = { x: geo.x, y: geo.y, width: geo.width, height: geo.height };
+        await setPetWindowRect({ x: plan.left, y: plan.top, width: plan.width, height: plan.height }, () => {
+          bodyLayerEl.style.transform = `translate(${plan.shiftX}px, ${plan.shiftY}px) scale(${sc})`;
+        });
+      }
+      document.body.classList.add("menu-open");
+      menu.open(entries, plan);
+    } finally {
+      menuBusy = false;
+    }
+  };
+
+  const closeMenu = async () => {
+    if (!menu.isOpen || menuBusy) return;
+    menuBusy = true;
+    try {
+      await menu.close();
+      document.body.classList.remove("menu-open");
+      const back = restoreRect;
+      restoreRect = null;
+      const sc = clampPetScale(config.petScale);
+      if (back) {
+        await setPetWindowRect(back, () => {
+          bodyLayerEl.style.transform = `scale(${sc})`;
+        });
+      }
+    } finally {
+      menuBusy = false;
+    }
+  };
+
   const applyUsabilityPrefs = () => {
-    const tr = getStrings(config.locale);
-    const map: Record<string, string> = {
-      "swallow-belly": tr.menuSwallow,
-      "eyedropper": tr.menuEyedropper,
-      "compress-prompt": tr.menuCompress,
-      "split-merge": tr.menuSplit,
-      "fling-wall": tr.menuFling,
-      "toggle-bass": tr.menuBass,
-      "night-glow": tr.menuNight,
-      "export-card": tr.menuCard,
-      "open-settings": tr.menuSettings,
-    };
-    menuEl.querySelectorAll<HTMLButtonElement>("button[data-action]").forEach((b) => {
-      const k = b.dataset.action;
-      if (k && map[k]) b.textContent = map[k];
-    });
+    menu.setTexts(tr().menuHint, tr().bubbles.back);
+    const pal = SLIME_PALETTES[config.dna.flavor] ?? SLIME_PALETTES["classic-green"];
+    menu.setJelly(pal.midBody, pal.rimStroke);
     // Scale the slime and shrink the window to fit it. On a size change in Settings the window
     // keeps the slime's feet where they were; at startup it keeps its restored position.
     const sc = clampPetScale(config.petScale);
@@ -177,11 +269,11 @@ async function bootstrap(): Promise<void> {
 
   // 15-second zero-popup first-run onboarding bubbles (runs once ever)
   if (!localStorage.getItem(ONBOARD_KEY)) {
-    const tr = getStrings(config.locale);
-    fsm.showBubble(tr.onboard1, 4500);
-    window.setTimeout(() => fsm.showBubble(tr.onboard2, 4800), 4800);
+    const t = tr();
+    fsm.showBubble(t.onboard1, 4500);
+    window.setTimeout(() => fsm.showBubble(t.onboard2, 4800), 4800);
     window.setTimeout(() => {
-      fsm.showBubble(tr.onboard3, 5200);
+      fsm.showBubble(t.onboard3, 5200);
       localStorage.setItem(ONBOARD_KEY, "1");
     }, 9900);
   }
@@ -206,6 +298,9 @@ async function bootstrap(): Promise<void> {
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
       void invokeSafe("toggle_zen_hide");
+    } else if (e.key === "Escape") {
+      if (picking) stopColourPick(true);
+      else if (menu.isOpen && !menuRootEl.contains(document.activeElement)) void closeMenu();
     }
   });
 
@@ -299,7 +394,10 @@ async function bootstrap(): Promise<void> {
         soul.recordCursorSwipe(dx, Math.abs(dx));
       }
       lastCursorX = p.x;
-      const overMenu = !menuEl.classList.contains("hidden");
+      cursorInsidePet = pos.insideWindow;
+      // While the bubble ring is open the whole (bigger) window takes clicks: a click on empty
+      // space closes the menu instead of reaching the app underneath.
+      const overMenu = menu.isOpen || menuBusy;
       const overBubble = !bubbleEl.classList.contains("hidden") && pos.y < bubbleEl.getBoundingClientRect().bottom + 4;
       const shouldIgnore = pos.insideWindow && !overMenu && !overBubble && !renderer.isPointOnSlime(p.x, p.y);
       if (shouldIgnore !== lastClickThrough) {
@@ -337,7 +435,15 @@ async function bootstrap(): Promise<void> {
 
   // Direct Click-to-Spit Belly Capsule before window drag
   canvas.addEventListener("mousedown", async (e) => {
-    menuEl.classList.add("hidden");
+    if (menu.isOpen || menuBusy) {
+      // A click on the slime while the bubbles are out just puts them away (no drag, no spit).
+      void closeMenu();
+      return;
+    }
+    if (picking && e.button === 0) {
+      stopColourPick(true);
+      return;
+    }
     if (e.button === 0) {
       const p = toStage(e.clientX, e.clientY);
       const hit = renderer.hitTestBellyCapsule(p.x, p.y);
@@ -346,14 +452,14 @@ async function bootstrap(): Promise<void> {
         syncV2Overlay();
         if (item) {
           renderer.triggerSpit();
-          const ok = await writeClipboardText(item.content);
-          fsm.showBubble(ok ? `Spit "${item.label}" -> Clipboard!` : `Spit "${item.label}"`, 3200);
+          await writeClipboardText(item.content);
+          say(fill(tr().say.spit, { label: item.label }), 3200);
           if (config.enableSoundEffects) audio.playSpit();
         }
         return;
       }
       if (config.lockPosition) {
-        fsm.showBubble(getStrings(config.locale).lockedHint, 2200);
+        say(tr().lockedHint, 2200);
         return;
       }
       fsm.setDragging(true);
@@ -364,10 +470,16 @@ async function bootstrap(): Promise<void> {
 
   canvas.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    menuEl.classList.toggle("hidden");
+    e.stopPropagation();
+    if (menu.isOpen) void closeMenu();
+    else void openMenu();
+  });
+  document.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (menu.isOpen) void closeMenu();
   });
   document.addEventListener("click", (e) => {
-    if (!menuEl.contains(e.target as Node)) menuEl.classList.add("hidden");
+    if (menu.isOpen && !menu.isBubble(e.target)) void closeMenu();
   });
 
   window.addEventListener("dragover", (e) => e.preventDefault());
@@ -389,91 +501,143 @@ async function bootstrap(): Promise<void> {
     if (config.enableSoundEffects) audio.playSquish(false);
   });
 
-  menuEl.addEventListener("click", async (e) => {
-    const btn = (e.target as HTMLElement).closest("button");
-    if (!btn) return;
-    const action = btn.dataset.action;
-    menuEl.classList.add("hidden");
+  const absorbColour = async (hex: string) => {
+    absorbedColor = hexToRgb(hex);
+    renderer.triggerDyeWave(absorbedColor);
+    if (config.enableSoundEffects) audio.playSquish(false);
+    await writeClipboardText(hex);
+    syncV2Overlay();
+    say(fill(tr().say.pickDone, { hex }), 3400);
+  };
 
+  // ---- Screen colour pick (desktop): rest the cursor on a colour for a second ----------------
+  // A click would also land in the app under the cursor, so the pick waits for the cursor to
+  // hold still instead. Esc, a click on the slime or 20 seconds cancel it.
+  const startColourPick = async () => {
+    if (!isTauriEnv()) {
+      if (!browserEyeDropper) return say(tr().say.pickUnsupported);
+      try {
+        const res = await new browserEyeDropper().open();
+        await absorbColour(res.sRGBHex.toUpperCase());
+      } catch {
+        /* the user cancelled the picker */
+      }
+      return;
+    }
+    stopColourPick(false);
+    const now = Date.now();
+    picking = { timer: 0, x: NaN, y: NaN, stillSince: now, startedAt: now };
+    say(tr().say.pickStart, 4000);
+    const tick = async () => {
+      if (!picking) return;
+      let c: { hex: string; x: number; y: number } | null = null;
+      try {
+        c = await invokeSafe<{ hex: string; x: number; y: number }>("screen_color_at_cursor");
+      } catch {
+        c = null;
+      }
+      if (!picking) return;
+      if (!c) {
+        stopColourPick(false);
+        return void say(tr().say.pickUnsupported);
+      }
+      const t = Date.now();
+      if (cursorInsidePet || Math.abs(c.x - picking.x) > 3 || Math.abs(c.y - picking.y) > 3) {
+        picking.stillSince = t;
+        picking.x = c.x;
+        picking.y = c.y;
+      }
+      if (!cursorInsidePet) {
+        bubbleEl.classList.add("picking");
+        bubbleEl.style.setProperty("--pick", c.hex);
+        say(fill(tr().say.pickLive, { hex: c.hex }), 1500);
+      }
+      if (!cursorInsidePet && t - picking.stillSince >= 1000 && t - picking.startedAt > 700) {
+        stopColourPick(false);
+        return void absorbColour(c.hex);
+      }
+      if (t - picking.startedAt > 20_000) return stopColourPick(true);
+      picking.timer = window.setTimeout(() => void tick(), 100);
+    };
+    void tick();
+  };
+
+  /** The slime body lives on the WebGL canvas and the face on the 2D one: draw a fresh frame so both can be copied. */
+  const exportCard = () => {
+    renderer.render(fsm.tick(Date.now()), performance.now(), 0);
+    const ok = downloadSlimeCardPng(glCanvas ? [glCanvas, canvas] : [canvas], {
+      dna: config.dna,
+      evolution: evolution.getSnapshot(),
+      tokens: tokenTracker.getSnapshot(),
+      bellyCount: bellyShelf.list().length,
+      lazy: lazyStats.getSnapshot(),
+    });
+    say(ok ? tr().say.cardSaved : tr().say.cardFailed, 3200);
+  };
+
+  const openLab = async (tab: "look" | "connect") => {
+    await invokeSafe("open_settings_window");
+    await emitAppEvent("slimepulse://lab-tab", { tab });
+  };
+
+  async function runAction(action: string): Promise<void> {
+    const t = tr();
     if (action === "swallow-belly") {
       const text = await readClipboardText();
-      if (!text.trim()) {
-        fsm.showBubble("Clipboard is empty!", 2400);
-      } else {
-        const item = bellyShelf.swallow(text.trim().slice(0, 14), text, "text");
-        renderer.triggerGulp();
-        if (config.enableSoundEffects) audio.playGulp();
-        syncV2Overlay();
-        fsm.showBubble(`Stored "${item.label}" — click belly to spit!`, 3200);
-      }
+      if (!text.trim()) return say(t.clipboardEmpty, 2400);
+      const item = bellyShelf.swallow(text.trim().slice(0, 14), text, "text");
+      renderer.triggerGulp();
+      if (config.enableSoundEffects) audio.playGulp();
+      syncV2Overlay();
+      say(fill(t.say.swallowed, { label: item.label }), 3200);
     } else if (action === "eyedropper") {
-      type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
-      const ED = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
-      let pickedHex: string | null = null;
-      if (ED) {
-        try {
-          const res = await new ED().open();
-          pickedHex = res.sRGBHex.toUpperCase();
-        } catch {
-          return; // User cancelled picker
-        }
-      } else {
-        pickedHex = fallbackSwatches[swatchIdx++ % fallbackSwatches.length];
-      }
-      if (pickedHex) {
-        absorbedColor = hexToRgb(pickedHex);
-        renderer.triggerDyeWave(absorbedColor);
-        if (config.enableSoundEffects) audio.playSquish(false);
-        await writeClipboardText(pickedHex);
-        syncV2Overlay();
-        fsm.showBubble(`Absorbed ${pickedHex} -> Copied!`, 3400);
-      }
+      await startColourPick();
     } else if (action === "compress-prompt") {
       const text = await readClipboardText();
-      const compact = compressErrorToPrompt(text);
-      await writeClipboardText(compact);
-      fsm.showBubble("Compressed stacktrace -> 3-line Prompt copied!", 3800);
+      if (!text.trim()) return say(t.clipboardEmpty, 2400);
+      await writeClipboardText(compressErrorToPrompt(text));
+      say(t.say.compressed, 3200);
     } else if (action === "split-merge") {
       renderer.triggerSplit(Math.random() > 0.5 ? 1 : -1);
-      fsm.showBubble("Boing! Split & re-merging...", 2600);
+      say(t.say.split, 2600);
     } else if (action === "fling-wall") {
       renderer.flingToWall(Math.random() > 0.5 ? 240 : -240, -140);
       if (config.enableSoundEffects) audio.playSplat();
-      fsm.showBubble("Splat! Sliding down...", 2600);
+      say(t.say.fling, 2600);
     } else if (action === "toggle-bass") {
       bassEnabled = !bassEnabled;
       if (!bassEnabled) renderer.setV2Overlay({ bassLevel: 0 });
-      fsm.showBubble(bassEnabled ? "Bass Ripple Resonance ON!" : "Bass Ripple OFF", 2400);
+      say(bassEnabled ? t.say.bassOn : t.say.bassOff, 2400);
     } else if (action === "night-glow") {
-      manualNightGlow = manualNightGlow === true ? false : true;
+      nightMode = nextNightMode(nightMode);
       syncV2Overlay();
-      fsm.showBubble(manualNightGlow ? "Bioluminescent Night Glow ON" : "Daylight Optical Jelly ON", 2600);
+      say(nightMode === "auto" ? t.say.nightAuto : nightMode === "on" ? t.say.nightOn : t.say.nightOff, 2600);
     } else if (action === "export-card") {
-      const ok = downloadSlimeCardPng(canvas, {
-        dna: config.dna,
-        evolution: evolution.getSnapshot(),
-        tokens: tokenTracker.getSnapshot(),
-        bellyCount: bellyShelf.list().length,
-        lazy: lazyStats.getSnapshot(),
-      });
-      fsm.showBubble(ok ? "Weekly Slime Card PNG saved!" : "Card export failed", 3200);
+      exportCard();
+    } else if (action === "open-connect") {
+      await openLab("connect");
     } else if (action === "open-settings") {
-      await invokeSafe("open_settings_window");
+      await openLab("look");
     }
-  });
+  }
 
-  window.addEventListener("storage", () => {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== null && e.key !== CONFIG_KEY) return; // only Slime Lab's config changes matter here
     const updated = loadConfig();
+    const flavorChanged = updated.dna.flavor !== config.dna.flavor;
     Object.assign(config, updated);
-    absorbedColor = null;
+    if (flavorChanged) absorbedColor = null; // a new flavour replaces a picked colour
     fsm.setHighLoadThreshold(config.highLoadThreshold);
     tokenTracker.setBudgetAlertUsd(config.budgetAlertUsd);
     renderer.setDNA(config.dna);
     renderer.enableTypingRipples = config.enableTypingRipples;
     pomodoro.setLimitMinutes(config.pomodoroMinutes);
     audio.setAmbient(config.ambientSound);
-    applyUsabilityPrefs();
-    syncV2Overlay();
+    // Resizing for a new slime size must start from the normal window, not the menu's bigger one.
+    void (menu.isOpen ? closeMenu() : Promise.resolve()).then(() => {
+      applyUsabilityPrefs();
+      syncV2Overlay();
+    });
   });
 
   let lastRender = performance.now();

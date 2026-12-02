@@ -49,6 +49,100 @@ export async function resizePetWindow(logicalSize: number, keepFeet: boolean): P
   }
 }
 
+export interface PetWindowGeometry {
+  /** Window top-left on screen and its size, in logical px. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Usable area of the window's monitor (without the taskbar), logical px. */
+  work: { x: number; y: number; width: number; height: number };
+}
+
+/** Where the pet window is and how much screen it has around it. In a browser: the page itself. */
+export async function getPetWindowGeometry(): Promise<PetWindowGeometry> {
+  const browser = (): PetWindowGeometry => ({
+    x: 0,
+    y: 0,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    work: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight },
+  });
+  if (!isTauriEnv()) return browser();
+  try {
+    const { getCurrentWindow, currentMonitor } = await import("@tauri-apps/api/window");
+    const win = getCurrentWindow();
+    const f = await win.scaleFactor();
+    const pos = await win.outerPosition();
+    const size = await win.outerSize();
+    const mon = await currentMonitor();
+    const area = (mon as unknown as { workArea?: { position: { x: number; y: number }; size: { width: number; height: number } } } | null)?.workArea;
+    const wp = area?.position ?? mon?.position ?? { x: 0, y: 0 };
+    const ws = area?.size ?? mon?.size ?? { width: 1e5, height: 1e5 };
+    return {
+      x: pos.x / f,
+      y: pos.y / f,
+      width: size.width / f,
+      height: size.height / f,
+      work: { x: wp.x / f, y: wp.y / f, width: ws.width / f, height: ws.height / f },
+    };
+  } catch (err) {
+    console.warn("SlimePulse: could not read the window geometry", err);
+    return browser();
+  }
+}
+
+/**
+ * Moves and resizes the pet window (logical px). `beforeMove` runs in the same tick as the move,
+ * so the page can shift its content with it and the slime does not visibly jump.
+ */
+export async function setPetWindowRect(
+  rect: { x: number; y: number; width: number; height: number },
+  beforeMove?: () => void
+): Promise<void> {
+  if (!isTauriEnv()) {
+    beforeMove?.();
+    return;
+  }
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const { PhysicalPosition, PhysicalSize } = await import("@tauri-apps/api/dpi");
+    const win = getCurrentWindow();
+    const f = await win.scaleFactor();
+    const size = new PhysicalSize(Math.round(rect.width * f), Math.round(rect.height * f));
+    const pos = new PhysicalPosition(Math.round(rect.x * f), Math.round(rect.y * f));
+    const old = await win.outerSize();
+    const growing = size.width >= old.width && size.height >= old.height;
+    // Growing: resize first (the window extends right/down, nothing moves), then move.
+    // Shrinking: move first, then cut the right/bottom off.
+    if (growing) await win.setSize(size);
+    const moved = win.setPosition(pos);
+    beforeMove?.();
+    await moved;
+    if (!growing) await win.setSize(size);
+  } catch (err) {
+    console.warn("SlimePulse: could not move the pet window", err);
+    beforeMove?.();
+  }
+}
+
+/** Sends an event to every SlimePulse window (the pet and Slime Lab). */
+export async function emitAppEvent(name: string, payload: unknown): Promise<void> {
+  if (!isTauriEnv()) return;
+  try {
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit(name, payload);
+  } catch (err) {
+    console.warn(`SlimePulse: could not send ${name}`, err);
+  }
+}
+
+export async function listenAppEvent<T>(name: string, handler: (payload: T) => void): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { listen } = await import("@tauri-apps/api/event");
+  await listen<T>(name, (e) => handler(e.payload));
+}
+
 export async function readClipboardText(): Promise<string> {
   if (isTauriEnv()) {
     const { readText } = await import("@tauri-apps/plugin-clipboard-manager");

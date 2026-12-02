@@ -3,136 +3,194 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SlimePulse Settings &amp; Multi-Agent Hub</title>
-    <link rel="stylesheet" href="/src/style.css" />
+    <title>Slime Lab</title>
+    <link rel="stylesheet" href="/src/lab.css" />
   </head>
-  <body class="settings-body">
-    <div class="panel">
-      <h2>2026 Multi-Agent Hub (Claude Code · Codex · OpenCode · Gemini · Cursor)</h2>
-      <div class="row">
-        <span>Local Webhook: <code>http://127.0.0.1:47890</code></span>
-        <span id="hook-status" class="badge">Checking...</span>
-      </div>
-      <div id="agent-list" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
-      <div class="row">
-        <button id="btn-install-hooks" class="btn">One-Click Setup Claude Code</button>
-        <button id="btn-install-cursor" class="btn secondary">1-Click Setup Cursor MCP</button>
-        <button id="btn-install-gemini" class="btn secondary">1-Click Setup Gemini CLI</button>
-        <button id="btn-copy-mcp" class="btn secondary">Copy MCP JSON</button>
-        <button id="btn-uninstall-hooks" class="btn secondary">Remove Hooks</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Usability, Language &amp; Comfort</h2>
-      <div class="row">
-        <label for="locale-select">Language / 语言 / 言語</label>
+  <body class="lab">
+    <header class="lab-head">
+      <h1><span aria-hidden="true">⚗️</span> <span data-t="title">Slime Lab</span></h1>
+      <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
+      <label class="lang">
+        <span class="sr-only" data-t="language">Language</span>
+        <span aria-hidden="true">🌐</span>
         <select id="locale-select">
-          <option value="auto">Auto (System)</option>
+          <option value="auto" data-t="langAuto">Auto</option>
           <option value="zh">简体中文</option>
           <option value="en">English</option>
           <option value="ja">日本語</option>
         </select>
-      </div>
-      <div class="row">
-        <label for="scale-select">Slime Size</label>
-        <select id="scale-select">
-          <option value="0.6">Tiny (60%)</option>
-          <option value="0.75">Small (75% — Default)</option>
-          <option value="0.9">Medium (90%)</option>
-          <option value="1">Large (100%)</option>
-          <option value="1.25">Extra Large (125% — 4K Monitor)</option>
-        </select>
-      </div>
-      <div class="row">
-        <label><input id="lock-position" type="checkbox" /> Lock Position (Prevent Accidental Drag)</label>
-        <label><input id="eco-mode" type="checkbox" /> Eco Battery-Saver Mode (24 FPS)</label>
-      </div>
-    </div>
+      </label>
+    </header>
 
-    <div class="panel">
-      <h2>Slime DNA (Pure-Code Customization)</h2>
-      <div class="row">
-        <label for="flavor-select">Jelly Flavor</label>
-        <select id="flavor-select">
-          <option value="classic-green">Optical Emerald Jelly (经典绿色史莱姆)</option>
-          <option value="cyber-aqua">Glacier Aqua Jelly (冰川透明果冻)</option>
-          <option value="berry-pink">Sakura Peach Jelly (草莓蜜桃果冻)</option>
-        </select>
-      </div>
-      <div class="row">
-        <label for="accessory-select">Pure-Code Accessory</label>
-        <select id="accessory-select">
-          <option value="sprout">🌱 Sprout Leaf (小草芽)</option>
-          <option value="crown">👑 Golden Crown (小皇冠)</option>
-          <option value="headphones">🎧 Headphones (耳机)</option>
-          <option value="shades">🕶️ Cool Shades (墨镜)</option>
-          <option value="wizard">🧙 Wizard Hat (巫师帽)</option>
-          <option value="none">None (纯净果冻)</option>
-        </select>
-      </div>
-      <div class="row">
-        <label for="translucency-range">Jelly Opacity</label>
-        <input id="translucency-range" type="range" min="0.45" max="0.90" step="0.02" value="0.72" />
-      </div>
-      <div class="row">
-        <label for="bubble-range">Internal Bubbles</label>
-        <input id="bubble-range" type="range" min="3" max="14" step="1" value="9" />
-      </div>
-      <textarea id="dna-json" rows="6" style="width:100%;background:#0b131e;color:#86efac;border:1px solid #253a52;border-radius:8px;padding:8px;font:12px monospace"></textarea>
-      <div class="row" style="margin-top:8px">
-        <button id="btn-copy-dna" class="btn secondary">Copy Slime DNA JSON</button>
-        <button id="btn-import-dna" class="btn secondary">Apply Pasted JSON</button>
-      </div>
-    </div>
+    <div class="lab-main">
+      <aside class="jar-col">
+        <div class="jar" id="jar">
+          <div class="jar-lid" aria-hidden="true"></div>
+          <div class="jar-glass">
+            <p id="jar-say" class="jar-say" aria-live="polite" hidden></p>
+            <canvas id="gl-canvas" width="560" height="560" aria-hidden="true"></canvas>
+            <canvas id="lab-canvas" width="280" height="280" role="img" aria-label="Your slime"></canvas>
+          </div>
+        </div>
+        <div class="demo" role="group" aria-label="Try a mood">
+          <button type="button" class="chip" data-demo="AI_THINKING">🤔 <span data-t="demoThink">Think</span></button>
+          <button type="button" class="chip" data-demo="TASK_DONE">🎉 <span data-t="demoDone">Done</span></button>
+          <button type="button" class="chip" data-demo="NEED_APPROVAL">⚠️ <span data-t="demoAlert">Alert</span></button>
+        </div>
+        <p class="hint jar-hint" data-t="jarHint">Changes show on your desktop slime right away.</p>
+      </aside>
 
-    <div class="panel">
-      <h2>Hardware, Budget, Wellness &amp; Clipboard AI</h2>
-      <div class="row">
-        <label for="load-threshold">High CPU/GPU Threshold (%)</label>
-        <input id="load-threshold" type="number" min="20" max="99" value="75" />
-      </div>
-      <div class="row">
-        <label for="budget-alert-usd">Token Burp Alert Threshold (USD)</label>
-        <input id="budget-alert-usd" type="number" min="0.1" max="100" step="0.5" value="2.0" />
-      </div>
-      <div class="row">
-        <label for="pomo-minutes">Anti-Burnout Reminder (min)</label>
-        <input id="pomo-minutes" type="number" min="5" max="180" value="45" />
-      </div>
-      <div class="row">
-        <label><input id="meeting-stealth-enabled" type="checkbox" /> Auto Meeting Stealth Melt (Zoom/OBS/Teams)</label>
-        <label><input id="night-glow-enabled" type="checkbox" /> Auto Late-Night Jellyfish Glow (23:00+)</label>
-      </div>
-      <div class="row">
-        <label><input id="sound-enabled" type="checkbox" /> Squishy "Boing!" Chime</label>
-        <label><input id="ripple-enabled" type="checkbox" /> Jelly Keystroke Droplets</label>
-      </div>
-      <div class="row">
-        <label for="ai-provider">AI Provider</label>
-        <select id="ai-provider">
-          <option value="ollama">Local Ollama (Free, Offline)</option>
-          <option value="openai">OpenAI-Compatible API</option>
-          <option value="anthropic">Anthropic Claude API</option>
-        </select>
-      </div>
-      <div class="row">
-        <label for="ai-endpoint">Endpoint URL</label>
-        <input id="ai-endpoint" type="text" />
-      </div>
-      <div class="row">
-        <label for="ai-model">Model</label>
-        <input id="ai-model" type="text" />
-      </div>
-      <div class="row">
-        <label for="ai-key">API Key (blank for Ollama)</label>
-        <input id="ai-key" type="password" placeholder="sk-..." />
-      </div>
-    </div>
+      <main class="lab-body">
+        <nav class="tabs" role="tablist" aria-label="Slime Lab">
+          <button type="button" role="tab" id="tab-look" aria-controls="panel-look" data-tab="look"><span aria-hidden="true">🎨</span> <span data-t="tabLook">Look</span></button>
+          <button type="button" role="tab" id="tab-connect" aria-controls="panel-connect" data-tab="connect"><span aria-hidden="true">🔌</span> <span data-t="tabConnect">Connect</span></button>
+          <button type="button" role="tab" id="tab-habits" aria-controls="panel-habits" data-tab="habits"><span aria-hidden="true">🫧</span> <span data-t="tabHabits">Habits</span></button>
+          <button type="button" role="tab" id="tab-ai" aria-controls="panel-ai" data-tab="ai"><span aria-hidden="true">🧪</span> <span data-t="tabAi">AI</span></button>
+        </nav>
 
-    <div class="row">
-      <button id="btn-save" class="btn">Save Settings</button>
-      <span id="save-toast" style="color: #4ade80; font-size: 13px"></span>
+        <!-- Look -->
+        <section class="panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look">
+          <fieldset class="card">
+            <legend data-t="flavour">Jelly flavour</legend>
+            <div class="drops" id="flavor-select">
+              <label class="drop" style="--a: #bbf7d0; --b: #22c55e; --c: #166534"><input type="radio" name="flavor" value="classic-green" /><span class="blob" aria-hidden="true"></span><span data-t="flavor.classic-green">Emerald</span></label>
+              <label class="drop" style="--a: #cffafe; --b: #06b6d4; --c: #155e75"><input type="radio" name="flavor" value="cyber-aqua" /><span class="blob" aria-hidden="true"></span><span data-t="flavor.cyber-aqua">Glacier</span></label>
+              <label class="drop" style="--a: #fce7f3; --b: #ec4899; --c: #9d174d"><input type="radio" name="flavor" value="berry-pink" /><span class="blob" aria-hidden="true"></span><span data-t="flavor.berry-pink">Sakura</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-t="wardrobe">Wardrobe</legend>
+            <div class="wardrobe" id="accessory-select">
+              <label class="hanger"><input type="radio" name="accessory" value="sprout" /><span class="emo" aria-hidden="true">🌱</span><span data-t="acc.sprout">Sprout</span></label>
+              <label class="hanger"><input type="radio" name="accessory" value="crown" /><span class="emo" aria-hidden="true">👑</span><span data-t="acc.crown">Crown</span></label>
+              <label class="hanger"><input type="radio" name="accessory" value="headphones" /><span class="emo" aria-hidden="true">🎧</span><span data-t="acc.headphones">Headphones</span></label>
+              <label class="hanger"><input type="radio" name="accessory" value="shades" /><span class="emo" aria-hidden="true">🕶️</span><span data-t="acc.shades">Shades</span></label>
+              <label class="hanger"><input type="radio" name="accessory" value="wizard" /><span class="emo" aria-hidden="true">🧙</span><span data-t="acc.wizard">Wizard hat</span></label>
+              <label class="hanger"><input type="radio" name="accessory" value="none" /><span class="emo" aria-hidden="true">🫧</span><span data-t="acc.none">Nothing</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-t="size">Size on the desktop</legend>
+            <div class="seg" id="scale-select">
+              <label><input type="radio" name="scale" value="0.6" /><span data-t="size.0.6">Tiny</span><small>60%</small></label>
+              <label><input type="radio" name="scale" value="0.75" /><span data-t="size.0.75">Small</span><small>75% · <span data-t="sizeDefault">default</span></small></label>
+              <label><input type="radio" name="scale" value="0.9" /><span data-t="size.0.9">Medium</span><small>90%</small></label>
+              <label><input type="radio" name="scale" value="1" /><span data-t="size.1">Large</span><small>100%</small></label>
+              <label><input type="radio" name="scale" value="1.25" /><span data-t="size.1.25">XL</span><small>125%</small></label>
+            </div>
+          </fieldset>
+
+          <div class="card sliders">
+            <label class="slider">
+              <span class="slider-name" data-t="opacity">Jelly</span>
+              <input id="translucency-range" type="range" min="0.45" max="0.90" step="0.01" />
+              <span class="ends"><span data-t="opacityLow">clear</span><span data-t="opacityHigh">solid</span></span>
+            </label>
+            <label class="slider">
+              <span class="slider-name" data-t="bubbles">Bubbles inside</span>
+              <input id="bubble-range" type="range" min="3" max="14" step="1" />
+              <span class="ends"><span data-t="bubblesLow">few</span><span data-t="bubblesHigh">many</span></span>
+            </label>
+          </div>
+
+          <div class="card">
+            <h3 data-t="share">Share your slime</h3>
+            <p class="hint" data-t="shareHint">Send this code to a friend, or paste theirs.</p>
+            <div class="share-row">
+              <input id="dna-code" type="text" spellcheck="false" autocomplete="off" aria-label="Slime code" />
+              <button type="button" id="btn-copy-dna" class="btn ghost" data-t="shareCopy">Copy</button>
+              <button type="button" id="btn-import-dna" class="btn ghost" data-t="shareApply">Apply</button>
+            </div>
+            <p id="dna-note" class="note" role="status"></p>
+          </div>
+        </section>
+
+        <!-- Connect -->
+        <section class="panel" role="tabpanel" id="panel-connect" aria-labelledby="tab-connect" hidden>
+          <p class="intro" data-t="connectIntro">Connect your coding agents.</p>
+          <div class="status-row">
+            <span id="hook-status" class="pill"><span class="dot" aria-hidden="true"></span><span class="txt"></span></span>
+            <span id="node-status" class="pill" hidden><span class="dot" aria-hidden="true"></span><span class="txt"></span><a id="node-get" href="https://nodejs.org/" target="_blank" rel="noopener" data-t="nodeGet" hidden>Get Node.js</a></span>
+          </div>
+          <p id="desktop-only" class="notice" data-t="desktopOnly" hidden>Open Slime Lab from the desktop slime to connect agents.</p>
+          <div id="agent-list" class="agents"></div>
+          <p id="opencode-note" class="hint" data-t="openCode" hidden>OpenCode is watched automatically.</p>
+          <div class="card">
+            <h3 data-t="otherMcp">Other MCP clients</h3>
+            <p class="hint" data-t="otherMcpHint">Paste this into the client's MCP config.</p>
+            <pre id="mcp-snippet" class="code" tabindex="0"></pre>
+            <button type="button" id="btn-copy-mcp" class="btn ghost" data-t="copyMcp">Copy MCP config</button>
+            <span id="mcp-note" class="note" role="status"></span>
+          </div>
+        </section>
+
+        <!-- Habits -->
+        <section class="panel" role="tabpanel" id="panel-habits" aria-labelledby="tab-habits" hidden>
+          <fieldset class="card">
+            <legend data-t="movement">Moving around</legend>
+            <label class="switch"><input id="lock-position" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="lock">Lock position</span><small data-t="lockHint"></small></span></label>
+            <label class="switch"><input id="eco-mode" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="eco">Battery saver</span><small data-t="ecoHint"></small></span></label>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-t="senses">Senses</legend>
+            <label class="switch"><input id="sound-enabled" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="sound">Boing sounds</span></span></label>
+            <label class="switch"><input id="ripple-enabled" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="ripples">Typing droplets</span></span></label>
+            <div class="field-row">
+              <span data-t="ambient">Background sound</span>
+              <div class="seg compact" id="ambient-select">
+                <label><input type="radio" name="ambient" value="off" /><span data-t="ambient.off">Off</span></label>
+                <label><input type="radio" name="ambient" value="purr" /><span data-t="ambient.purr">Purr</span></label>
+                <label><input type="radio" name="ambient" value="rain" /><span data-t="ambient.rain">Rain</span></label>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-t="moods">Automatic moods</legend>
+            <label class="switch"><input id="meeting-stealth-enabled" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="stealth">Hide during meetings</span><small data-t="stealthHint"></small></span></label>
+            <label class="switch"><input id="night-glow-enabled" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="night">Night glow after 23:00</span><small data-t="nightHint"></small></span></label>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-t="limits">Nudges</legend>
+            <div class="field-row">
+              <label for="load-threshold" data-t="load">Sweat when CPU or GPU is above</label>
+              <div class="stepper"><button type="button" data-step="-5" aria-label="−5">−</button><input id="load-threshold" type="number" min="20" max="99" step="5" /><span class="unit">%</span><button type="button" data-step="5" aria-label="+5">+</button></div>
+            </div>
+            <div class="field-row">
+              <label for="budget-alert-usd" data-t="budget">Burp when today's AI spend passes</label>
+              <div class="stepper"><button type="button" data-step="-0.5" aria-label="−0.5">−</button><span class="unit">$</span><input id="budget-alert-usd" type="number" min="0.5" max="100" step="0.5" /><button type="button" data-step="0.5" aria-label="+0.5">+</button></div>
+            </div>
+            <div class="field-row">
+              <label for="pomo-minutes" data-t="pomodoro">Stretch reminder every</label>
+              <div class="stepper"><button type="button" data-step="-5" aria-label="−5">−</button><input id="pomo-minutes" type="number" min="5" max="180" step="5" /><span class="unit" data-t="minutes">min</span><button type="button" data-step="5" aria-label="+5">+</button></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- AI -->
+        <section class="panel" role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
+          <div class="card">
+            <h3 data-t="aiTitle">Clipboard helper</h3>
+            <p class="hint" data-t="aiHint"></p>
+            <div class="seg" id="ai-provider">
+              <label><input type="radio" name="provider" value="ollama" /><span data-t="provider.ollama">Ollama</span></label>
+              <label><input type="radio" name="provider" value="openai" /><span data-t="provider.openai">OpenAI-compatible</span></label>
+              <label><input type="radio" name="provider" value="anthropic" /><span data-t="provider.anthropic">Anthropic Claude</span></label>
+            </div>
+            <label class="field"><span data-t="endpoint">Endpoint</span><input id="ai-endpoint" type="text" spellcheck="false" autocomplete="off" /></label>
+            <label class="field"><span data-t="model">Model</span><input id="ai-model" type="text" spellcheck="false" autocomplete="off" /></label>
+            <label class="field"><span data-t="apiKey">API key</span><input id="ai-key" type="password" spellcheck="false" autocomplete="off" /><small id="ai-key-hint"></small></label>
+            <div class="test-row">
+              <button type="button" id="btn-ai-test" class="btn primary" data-t="aiTest">Test</button>
+              <span id="ai-result" class="note" role="status"></span>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
 
     <script type="module" src="/src/settings.ts"></script>
