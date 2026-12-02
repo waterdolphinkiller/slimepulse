@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs",
     "sessions": "node scripts/slimepulse-sessions.mjs",
     "hooks:install": "node hooks/install.mjs",
     "test:v2": "node scripts/test-v2-functional.mjs",

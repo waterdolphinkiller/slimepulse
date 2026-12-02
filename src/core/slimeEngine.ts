@@ -145,6 +145,23 @@ interface InternalBubble {
  * - Ink-drop chromatic dye diffusion wave on color absorption (`triggerDyeWave`)
  * - Dedicated Gulp / Spit / Burp mouth & wave animations (`triggerGulp`, `triggerSpit`, `triggerBurp`)
  */
+/** Body geometry of one frame, in 2D canvas pixels (y down). */
+export interface SlimeBodyGeometry {
+  /** Body centre; the face is drawn at (cx + lag, cy + lag). */
+  cx: number;
+  cy: number;
+  /** Horizontal radius, and the radius above the centre (the crown sits at cy - ry). */
+  rx: number;
+  ry: number;
+  groundY: number;
+  /** How far a hop or jump has lifted the body off the ground. */
+  liftY: number;
+  /** -1 stuck to the left wall, 1 right wall, 0 on the desk. */
+  wallSide: -1 | 0 | 1;
+  width: number;
+  height: number;
+}
+
 export class SoftBodySlimeEngine {
   private readonly nodeCount = 32;
   private ringDisp: number[] = new Array(32).fill(0);
@@ -174,6 +191,7 @@ export class SoftBodySlimeEngine {
   // Tear-Apart Split & Re-Merge Fluid Physics
   private splitActive = false;
   private splitX = 0;
+  private lastBody: SlimeBodyGeometry | null = null;
   private splitVx = 0;
   private splitPhase: "separating" | "returning" = "separating";
 
@@ -528,6 +546,14 @@ export class SoftBodySlimeEngine {
     }
   }
 
+  /**
+   * The body the face, crown and belly items were laid out on in the last render() call.
+   * The desktop WebGL jelly is drawn from this, so the two can never drift apart.
+   */
+  public getBodyGeometry(): SlimeBodyGeometry | null {
+    return this.lastBody;
+  }
+
   public render(
     ctx: CanvasRenderingContext2D,
     snapshot: StateSnapshot,
@@ -777,6 +803,17 @@ export class SoftBodySlimeEngine {
     const N = this.nodeCount;
     const pts: Array<{ x: number; y: number }> = [];
     const bodyCy = wallMode ? this.wallSlideY : groundY - baseRy * 0.70 - liftY;
+    this.lastBody = {
+      cx,
+      cy: bodyCy,
+      rx: baseRx,
+      ry: baseRy,
+      groundY,
+      liftY,
+      wallSide: wallMode ? (this.wallSide === "left" ? -1 : 1) : 0,
+      width: W,
+      height: H,
+    };
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
       const cosA = Math.cos(a);

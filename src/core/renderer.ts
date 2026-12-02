@@ -7,6 +7,7 @@ import {
   DEFAULT_V2_OVERLAY,
   SoftBodySlimeEngine,
   type BellyCapsuleRect,
+  type SlimeBodyGeometry,
   type SlimeV2Overlay,
 } from "./slimeEngine.ts";
 
@@ -87,6 +88,11 @@ export class SlimeRenderer {
   public triggerDyeWave(rgb: [number, number, number]): void {
     this.slime.triggerDyeWave(rgb);
     this.spawnBurst("droplet", 5);
+  }
+
+  /** The body geometry of the last rendered frame (shared by the WebGL jelly and the 2D face). */
+  public getBodyGeometry(): SlimeBodyGeometry | null {
+    return this.slime.getBodyGeometry();
   }
 
   public hitTestBellyCapsule(localX: number, localY: number): BellyCapsuleRect | null {
@@ -191,6 +197,10 @@ export class SlimeRenderer {
       }
     }
 
+    // Step the 2D soft body first: it decides where the body is this frame and draws the face,
+    // crown and belly items on it. The WebGL jelly is then drawn from that same geometry.
+    this.slime.render(this.ctx, snapshot, this.dna, now, dtMs, this.lookX, this.lookY, this.v2Overlay, this.soulSnap, Boolean(this.glShader));
+
     if (this.glShader) {
       this.glShader.render({
         nowMs: now,
@@ -205,9 +215,9 @@ export class SlimeRenderer {
         wallSide: this.slime.isStuckToWall() ? 1 : 0,
         wallYNorm: 0,
         showGrid: false,
+        body: this.slime.getBodyGeometry(),
       });
     }
-    this.slime.render(this.ctx, snapshot, this.dna, now, dtMs, this.lookX, this.lookY, this.v2Overlay, this.soulSnap, Boolean(this.glShader));
 
     this.particles = this.particles.filter((p) => {
       p.life += dtMs;
