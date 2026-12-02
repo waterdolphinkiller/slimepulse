@@ -352,7 +352,8 @@ export class SoftBodySlimeEngine {
     faceX: number,
     faceY: number,
     t: number,
-    crownTilt = 0
+    crownTilt = 0,
+    state?: PetState
   ): void {
     if (accessory === "none") return;
     ctx.save();
@@ -432,24 +433,31 @@ export class SoftBodySlimeEngine {
         ctx.stroke();
       }
     } else if (accessory === "shades") {
+      // When suspicious, the shades slide down the nose, a little crooked, and the slime peers
+      // over them, so the squint and the raised brow stay visible.
+      const peer = state === "LAZY_SUSPECT";
+      const drop = peer ? 13 + Math.sin(t * 1.7) * 0.6 : 0;
+      const crooked = peer ? 1 : 0;
+      const ly = faceY + drop - crooked; // left lens
+      const ry = faceY + drop + crooked; // right lens
       ctx.fillStyle = "#0f172a";
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(faceX - 30, faceY - 8, 25, 14, 4);
-      ctx.roundRect(faceX + 5, faceY - 8, 25, 14, 4);
+      ctx.roundRect(faceX - 30, ly - 8, 25, 14, 4);
+      ctx.roundRect(faceX + 5, ry - 8, 25, 14, 4);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(faceX - 5, faceY - 3);
-      ctx.lineTo(faceX + 5, faceY - 3);
+      ctx.moveTo(faceX - 5, ly - 3);
+      ctx.lineTo(faceX + 5, ry - 3);
       ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.65)";
       ctx.beginPath();
-      ctx.moveTo(faceX - 24, faceY + 3);
-      ctx.lineTo(faceX - 16, faceY - 5);
-      ctx.moveTo(faceX + 11, faceY + 3);
-      ctx.lineTo(faceX + 19, faceY - 5);
+      ctx.moveTo(faceX - 24, ly + 3);
+      ctx.lineTo(faceX - 16, ly - 5);
+      ctx.moveTo(faceX + 11, ry + 3);
+      ctx.lineTo(faceX + 19, ry - 5);
       ctx.stroke();
     } else if (accessory === "wizard") {
       ctx.translate(topX, topY);
@@ -1225,7 +1233,7 @@ export class SoftBodySlimeEngine {
         ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, 4); ctx.lineTo(2, 4); ctx.lineTo(4, 9); ctx.lineTo(1, 10); ctx.lineTo(-1, 4); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
       if (!wallMode) {
-        this.drawAccessory(ctx, dna.accessory, cx + leanX * 0.8, bodyCy - baseRy, fx, fy, t, soul?.crownTilt ?? 0);
+        this.drawAccessory(ctx, dna.accessory, cx + leanX * 0.8, bodyCy - baseRy, fx, fy, t, soul?.crownTilt ?? 0, st);
         if (st === "LAZY_SUSPECT") {
           this.drawMagnifier(ctx, cx + leanX * 0.6 + baseRx + 8, fy - 2 + Math.sin(t * 2.2) * 2.5, t, p.eyeColor);
         }
