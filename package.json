@@ -1,6 +1,6 @@
 {
   "name": "slimepulse",
-  "version": "6.1.0",
+  "version": "6.1.1",
   "private": true,
   "description": "Pure-code 60 FPS optical translucent jelly slime AI companion (<10MB) with multi-session mitosis, click-to-focus terminal, and Slime DNA sharing.",
   "type": "module",
