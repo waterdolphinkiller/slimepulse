@@ -1,9 +1,9 @@
-# 🟢 SlimePulse
+# 🟢 SlimePulse — 3D 史莱姆桌宠，Claude Code / Codex / Cursor 的 AI 编程伙伴
 
-**一只住在你桌面上的 3D 果冻史莱姆，实时陪着你的 AI 编程助手干活**：Claude Code、OpenAI Codex CLI、OpenCode、Gemini CLI、Cursor 都支持。Agent 想执行 `rm -rf` 时它会变红报警，你共享屏幕时它会自动融化隐身，所有数据只留在你自己的电脑上。
+**一只免费开源、住在你桌面上的 3D 果冻史莱姆，实时陪着你的 AI 编程助手干活**：Claude Code、OpenAI Codex CLI、OpenCode、Gemini CLI、Cursor 都支持。史莱姆会追踪 Token 花费；Agent 想执行 `rm -rf` 时它会变红报警，Agent 没跑测试就说“做完了”时它会挑眉提醒，你共享屏幕时它会自动融化隐身。所有数据只留在你自己的电脑上。
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 浏览器在线试玩（免安装）</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 在浏览器里玩 3D 史莱姆（免安装）</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ 下载 Windows / macOS / Linux 安装包</b></a>
   &nbsp;·&nbsp;
@@ -12,21 +12,21 @@
 
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/">
-    <img width="768" height="432" alt="SlimePulse 3D 果冻桌宠把鼠标吞成粉色史莱姆光标" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
+    <img width="768" height="432" alt="SlimePulse 3D 果冻史莱姆桌宠把鼠标吞成粉色史莱姆光标" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
   </a>
 </p>
 
-## ▶ 先试玩（免安装）
+## ▶ 先在线玩 3D 史莱姆（免安装）
 
-用电脑浏览器打开 **[在线试玩页](https://waterdolphinkiller.github.io/slimepulse/)**：戳它、把它甩到墙上、喂 Token 喂到打嗝、分裂出迷你史莱姆，还能导出「本周编程战报卡」PNG。不会上传任何东西。
+用电脑浏览器打开 **[SlimePulse 官网](https://waterdolphinkiller.github.io/slimepulse/)** 就能直接玩史莱姆：戳它、拉它、把它甩到墙上、喂 Token 喂到打嗝、分裂出迷你史莱姆、让它吞掉你的鼠标，还能导出「本周编程战报卡」PNG。不会上传任何东西。
 
 想先看视频？25 秒演示：
 
 https://github.com/user-attachments/assets/79704576-b0db-4031-a5f9-a357239aef1c
 
-## ⬇ 下载安装
+## ⬇ 下载史莱姆桌宠
 
-到 **[最新版本页面](https://github.com/waterdolphinkiller/slimepulse/releases/latest)** 下载对应的文件：
+SlimePulse 免费，支持 Windows、macOS 和 Linux。到 **[最新版本页面](https://github.com/waterdolphinkiller/slimepulse/releases/latest)** 下载对应的文件：
 
 | 你的电脑 | 下载这个文件 |
 | :--- | :--- |
@@ -53,7 +53,7 @@ SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次
 
 **Linux**：AppImage 先运行 `chmod +x SlimePulse_*.AppImage` 再启动。Debian / Ubuntu 可以用 `sudo apt install ./SlimePulse_*.deb` 安装 `.deb`。纯 Wayland 会话下打字动画会关闭，其他功能正常。
 
-## 🤖 连接你的 AI Agent
+## 🤖 连接你的 AI 编程 Agent
 
 | Agent | SlimePulse 怎么感知它 | 怎么设置 |
 | :--- | :--- | :--- |
@@ -64,19 +64,22 @@ SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次
 
 「执行前拦截危险命令」、[偷懒捕手](#-偷懒捕手claude-code--codex)、多会话总览（`npm run sessions`）以及 Codex / Gemini 事件转发，是本仓库里的 Node.js 脚本。要用的话先克隆仓库（`git clone https://github.com/waterdolphinkiller/slimepulse`），再按下面的说明配置。
 
-## ✨ 为什么选择 SlimePulse？（竞品没有的独家体验）
-1. **零配置被动监听真实 Token 消耗（Rust `log_watcher`）**：后台增量扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志，自动让史莱姆随费用膨胀（`1.0x→1.38x`）并在透明肚内漂浮金色 `$` 颗粒；单次会话超 `$2.00` 自动触发搞笑“打嗝”防爆账单警报。
-2. **危险命令警报与拦截（Dangerous Command Guard）**：实时检测 Agent 工具调用中的 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm`，瞬间弹出红色 `⚠️ DANGER` 警报，点击气泡直达对应终端/IDE。警报本身不会阻止命令；如需真正拦截，可在 Claude Code、Codex CLI 或 Gemini CLI 中启用可选的执行前 hook `hooks/guard-dangerous-command.mjs`（一条命令安装：`node hooks/install.mjs --agent claude|codex|gemini --guard --write`，会先展示改动、保留已有 hook 并备份；Codex 需在 `/hooks` 中信任后生效）（它解析命令参数，能识别 `rm -fr`、`rm -r -f`、PowerShell `Remove-Item -Recurse` 等变体，配置见 [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json)；设置 `SLIMEPULSE_GUARD_MODE=ask` 可改为请你确认后再执行）。
+## ✨ 为什么是史莱姆？（像素贴图桌宠做不到的事）
+1. **零配置 Token 花费追踪（Rust `log_watcher`）**：后台增量扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志，自动让史莱姆随费用膨胀（`1.0x→1.38x`）并在透明肚内漂浮金色 `$` 颗粒；单次会话超 `$2.00` 自动触发搞笑“打嗝”防爆账单警报。
+2. **危险命令警报与拦截（Dangerous Command Guard）**：实时检测 Agent 工具调用中的 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm`，瞬间弹出红色 `⚠️ DANGER` 警报，点击气泡直达对应终端/IDE。警报本身不会阻止命令。
+   - 如需真正拦截，可在 Claude Code、Codex CLI 或 Gemini CLI 中启用可选的执行前 hook `hooks/guard-dangerous-command.mjs`。一条命令安装：`node hooks/install.mjs --agent claude|codex|gemini --guard --write`，会先展示改动、保留已有 hook 并备份；Codex 需在 `/hooks` 中信任后生效。
+   - 它解析命令参数，能识别 `rm -fr`、`rm -r -f`、PowerShell `Remove-Item -Recurse` 等变体。手动配置见 [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json)；设置 `SLIMEPULSE_GUARD_MODE=ask` 可改为请你确认后再执行。
 3. **透明果冻肚皮 3 槽位暂存胶囊**：最多吞入 3 条报错日志、代码或剪贴板片段（肚内实时可见悬浮小胶囊），随时一键“吐”回系统剪贴板。
 4. **代码语言染色吸收 + Commit 进化解锁**：编辑 `.rs` / `.py` / `.ts` / `.go` 文件时果冻实时混合语言光学色泽；完成任务与提交累计本地 XP（`Lv.1→Lv.5`），自动解锁小草芽 → 墨镜 → 耳机 → 巫师帽 → 小皇冠。
 5. **一键导出“本周史莱姆编程战报卡 PNG”**：纯代码合成 `800×420` 暗黑玻璃战报图，展示当前史莱姆造型、等级、消耗 Token、主力语言与 Slime DNA，发 X / Discord / 朋友圈自带传播力。
-6. **贴壁拍扁 & 重力滑落物理 + 多终端分裂**：甩向屏幕左右边缘会“啪叽”粘在墙上缓缓滑落；同时开多个 AI 终端时分裂出带项目标签的迷你史莱姆。
+6. **贴壁拍扁 & 重力滑落物理 + 多终端分裂**：甩向屏幕左右边缘会“啪叽”粘在墙上缓缓滑落；同时开多个 AI 终端时分裂出带项目标签的迷你史莱姆，点一下就跳到对应终端。
+7. **偷懒捕手**：Claude Code 或 Codex 说“做完了”，却没跑测试、偷偷跳过测试或留下 `TODO` 时，史莱姆会挑眉指出来，详见[下文](#-偷懒捕手claude-code--codex)。
 
-### 更多玩法
+### 更多史莱姆玩法
 - **光学取色器**：实时吸取颜色变成自身果冻光学色泽并复制 `#HEX`。
 - **物理扯断分裂再融合**：拉出液桥啪地扯成两只，松手后小果冻蹦跳回来“咕噜”融回本体。
 - **肚皮胶囊直点吐出**：直接点击透明肚子里漂浮的任意一颗胶囊，精准吐回剪贴板。
-- **会议/录屏自动融化隐身**：复用 `sysinfo` 检测 Zoom / OBS / Teams / Loom / ScreenStudio，自动融化成底边水洼防社死。
+- **会议/录屏自动融化隐身**：复用 `sysinfo` 检测 Zoom / OBS / Teams / Loom / Screen Studio，自动融化成底边水洼并静音，防社死。
 - **深夜荧光水母模式 + 连续 3 次报错创可贴共情 + 本地堆栈 3 行 Prompt 压缩器 + 声波共振水波纹**。
 
 ## 🤨 偷懒捕手（Claude Code / Codex）
@@ -121,7 +124,7 @@ npm run tauri dev       # 运行桌面端
 npm run tauri build     # 为当前电脑打包安装包
 ```
 
-在线试玩页就是单个文件 `preview.html`，不装 Rust 也能直接用浏览器打开调果冻效果。
+官网是 `site/index.html`（由 [pages.yml](.github/workflows/pages.yml) 发布到 GitHub Pages）。`preview.html` 是单文件的轻量史莱姆演示，不装 Rust 也能直接用浏览器打开调果冻效果。
 
 ## 📦 发布新版本
 
@@ -130,5 +133,19 @@ npm run tauri build     # 为当前电脑打包安装包
 ## 🔒 隐私承诺
 
 打字动画在 Rust 层收到按键后立即丢弃键码（`EventType::KeyPress(_)`）。零遥测、零账号，数据不出你的电脑：Agent 事件只发到本机 `127.0.0.1:47890`。
+
+## ❓ 常见问题
+
+### 不安装，能直接在网上玩 3D 史莱姆吗？
+可以。[SlimePulse 官网](https://waterdolphinkiller.github.io/slimepulse/)顶部就是一个可交互的 3D 史莱姆，任何现代浏览器都能玩：戳、拉、分裂果冻，喂它 Token，切换颜色，还能打开 ASMR 音效。桌面版史莱姆桌宠在上面免费下载。
+
+### 支持哪些 AI 编程工具？
+Claude Code（托盘图标一键安装 hook，并读取会话日志）、OpenAI Codex CLI 和 OpenCode（自动读取会话日志，不用设置），以及通过内置 MCP 服务连接的 Cursor 和 Gemini CLI。仓库里的可选 hook 还能为 Claude Code、Codex CLI、Gemini CLI 拦截危险命令，并为 Claude Code 和 Codex CLI 开启偷懒捕手。
+
+### 安装包多大？会占很多内存吗？
+很小。Windows 安装包约 2 MB，macOS 约 5 MB，Linux `.deb` 约 3 MB；Linux AppImage 约 78 MB，因为它自带 WebKitGTK。SlimePulse 用 Tauri 2 和 Rust 开发，直接用系统自带的 WebView，不打包浏览器；在 Windows 上运行时约占 45 MB 内存（另加系统共用的 WebView2 进程）。
+
+### 开会或共享屏幕时，史莱姆会被别人看到吗？
+不会。它检测到 Zoom、OBS、Microsoft Teams、Loom、Screen Studio 在运行时，会自动融化成屏幕底部的一滩水并静音，会议结束后再恢复。
 
 MIT License · [English README](./README.md)
