@@ -37,7 +37,7 @@ function makeLoader(globals) {
 }
 
 // --- mock contexts -----------------------------------------------------------------------------
-function mock2dCanvas(w, h) {
+function mock2dCanvas(w, h, log = null) {
   const gradient = { addColorStop() {} };
   const ctx = new Proxy(
     { canvas: null },
@@ -46,6 +46,7 @@ function mock2dCanvas(w, h) {
         if (prop in target) return target[prop];
         if (prop === "createRadialGradient" || prop === "createLinearGradient") return () => gradient;
         if (prop === "measureText") return () => ({ width: 0 });
+        if (log && (prop === "roundRect" || prop === "ellipse")) return (...args) => log.push([prop, ...args]);
         return () => {};
       },
       set(target, prop, value) {
@@ -104,20 +105,21 @@ function runTest(name, fn) {
   }
 }
 
-function makeRenderer() {
+function makeRenderer(log = null) {
   const W = 280;
   const H = 280;
   const gl = mockGlCanvas(560, 560);
   const document = { getElementById: (id) => (id === "gl-canvas" ? gl.canvas : null) };
   const load = makeLoader({ document });
   const { SlimeRenderer } = load(path.join(ROOT, "src/core/renderer.ts"));
-  const r = new SlimeRenderer(mock2dCanvas(W, H));
-  return { r, uniforms: gl.uniforms, W, H };
+  const { DEFAULT_DNA } = load(path.join(ROOT, "src/core/types.ts"));
+  const r = new SlimeRenderer(mock2dCanvas(W, H, log));
+  return { r, uniforms: gl.uniforms, W, H, DEFAULT_DNA };
 }
 
 console.log("Running SlimePulse desktop body/face sync suite...\n");
 
-for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING", "SLEEPING"]) {
+for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING", "SLEEPING", "LAZY_SUSPECT"]) {
   runTest(`${state}: WebGL body follows the 2D body every frame`, () => {
     const { r, uniforms, W, H } = makeRenderer();
     const snap = snapshot(state);
@@ -143,8 +145,50 @@ for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUG
     if (["NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING"].includes(state)) {
       assert.ok(maxLiftSeen > 10, `${state} should hop (max lift ${maxLiftSeen.toFixed(1)}px)`);
     }
+    if (state === "LAZY_SUSPECT") {
+      assert.ok(maxLiftSeen < 1, `LAZY_SUSPECT leans in to inspect, it does not hop (max lift ${maxLiftSeen.toFixed(1)}px)`);
+    }
   });
 }
+
+// The level-2 accessory is a pair of shades over the eyes. A suspicious slime must peer over them,
+// or the squint and raised brow that make LAZY_SUSPECT readable are hidden.
+runTest("Shades: a suspicious slime peers over them, other states wear them over the eyes", () => {
+  const lensTop = (state) => {
+    const log = [];
+    const { r, DEFAULT_DNA } = makeRenderer(log);
+    r.setDNA({ ...DEFAULT_DNA, accessory: "shades" });
+    const snap = snapshot(state);
+    let now = 100_000;
+    const frames = [];
+    for (let frame = 0; frame < 60; frame++) {
+      now += 16;
+      log.length = 0;
+      r.render(snap, now, 16);
+      const lenses = log.filter(([op, , , w, h]) => op === "roundRect" && w === 25 && h === 14);
+      assert.equal(lenses.length, 2, `${state} frame ${frame}: expected two lenses, got ${lenses.length}`);
+      const [left, right] = lenses.sort((a, b) => a[1] - b[1]);
+      // the open right eye of the suspicious face: ellipse(ex, fy - 1, 5.6, 8)
+      const eye = log.find(([op, , , rx, ry]) => op === "ellipse" && rx === 5.6 && ry === 8);
+      frames.push({ left: left[2], right: right[2], cy: r.getBodyGeometry().cy, fy: eye ? eye[2] + 1 : null });
+    }
+    return frames;
+  };
+
+  const idle = lensTop("IDLE");
+  const lazy = lensTop("LAZY_SUSPECT");
+  for (const f of idle) assert.equal(f.left, f.right, "idle shades sit level");
+  const avg = (fs, k) => fs.reduce((s, f) => s + (f[k] - f.cy), 0) / fs.length;
+  const drop = avg(lazy, "left") - avg(idle, "left");
+  assert.ok(drop > 9, `suspicious shades should slide down the face (moved ${drop.toFixed(1)}px)`);
+  const withEye = lazy.filter((f) => f.fy !== null);
+  assert.ok(withEye.length > 40, `the open suspicious eye should be drawn in most frames (${withEye.length}/60)`);
+  for (const f of withEye) {
+    // left squint slit is at fy + 1 (±2.4), right open eye spans fy - 9 .. fy + 7
+    assert.ok(f.left >= f.fy + 3, `left lens top ${f.left.toFixed(1)} must be below the squint at ${(f.fy + 1).toFixed(1)}`);
+    assert.ok(f.right >= f.fy + 4, `right lens top ${f.right.toFixed(1)} must leave the open eye visible`);
+  }
+});
 
 runTest("Wall-stick: WebGL body moves to the wall with the face", () => {
   const { r, uniforms, W, H } = makeRenderer();

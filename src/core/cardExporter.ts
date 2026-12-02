@@ -1,12 +1,15 @@
 import type { SlimeDNA } from "./types.ts";
 import type { EvolutionState } from "./evolution.ts";
 import type { TokenUsageState } from "./tokenTracker.ts";
+import type { LazyStatsSnapshot } from "./lazyCatcher.ts";
 
 export interface SlimeCardStats {
   dna: SlimeDNA;
   evolution: EvolutionState;
   tokens: TokenUsageState;
   bellyCount: number;
+  /** This week's lazy catches (optional: callers without it get the old four rows). */
+  lazy?: LazyStatsSnapshot;
 }
 
 /**
@@ -80,24 +83,33 @@ export function renderSlimeCardDataUrl(
     ["LANGUAGE TINT", stats.evolution.activeLanguage.toUpperCase()],
     ["BELLY & DNA", `${stats.bellyCount}/3 capsules · ${stats.dna.flavor} + ${stats.dna.accessory}`],
   ];
+  if (stats.lazy) {
+    const { caught, sentBack } = stats.lazy;
+    metrics.push(["LAZY CATCHES", caught ? `${caught} this week · ${sentBack} sent back` : "0 this week · every \"done\" checked out"]);
+  }
+  // Five rows fit above the footer when they are a little tighter.
+  const five = metrics.length > 4;
+  const top = five ? 122 : 144;
+  const gap = five ? 46 : 54;
+  const rowH = five ? 40 : 44;
 
   metrics.forEach(([label, val], idx) => {
-    const y = 144 + idx * 54;
+    const y = top + idx * gap;
     ctx.fillStyle = "rgba(11, 19, 30, 0.78)";
     ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(rx, y, 404, 44, 10);
+    ctx.roundRect(rx, y, 404, rowH, 10);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = "#64748b";
     ctx.font = "bold 10px ui-monospace, monospace";
-    ctx.fillText(label, rx + 14, y + 16);
+    ctx.fillText(label, rx + 14, y + (five ? 15 : 16));
 
     ctx.fillStyle = "#f0fdf4";
     ctx.font = "bold 14px ui-monospace, monospace";
-    ctx.fillText(val, rx + 14, y + 34);
+    ctx.fillText(val, rx + 14, y + (five ? 31 : 34));
   });
 
   // Footer badge

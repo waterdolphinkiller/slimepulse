@@ -62,7 +62,7 @@ SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次
 | OpenCode | `~/.local/share/opencode` 会话日志 | 不用设置，自动识别 |
 | Cursor、Gemini CLI | 安装包内置的 MCP 服务（需要 Node.js 18+） | 设置窗口 → **1-Click Setup Cursor MCP**（或 Gemini） |
 
-「执行前拦截危险命令」、多会话总览（`npm run sessions`）以及 Codex / Gemini 事件转发，是本仓库里的 Node.js 脚本。要用的话先克隆仓库（`git clone https://github.com/waterdolphinkiller/slimepulse`），再按下面的说明配置。
+「执行前拦截危险命令」、[偷懒捕手](#-偷懒捕手claude-code--codex)、多会话总览（`npm run sessions`）以及 Codex / Gemini 事件转发，是本仓库里的 Node.js 脚本。要用的话先克隆仓库（`git clone https://github.com/waterdolphinkiller/slimepulse`），再按下面的说明配置。
 
 ## ✨ 为什么选择 SlimePulse？（竞品没有的独家体验）
 1. **零配置被动监听真实 Token 消耗（Rust `log_watcher`）**：后台增量扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志，自动让史莱姆随费用膨胀（`1.0x→1.38x`）并在透明肚内漂浮金色 `$` 颗粒；单次会话超 `$2.00` 自动触发搞笑“打嗝”防爆账单警报。
@@ -79,6 +79,31 @@ SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次
 - **会议/录屏自动融化隐身**：复用 `sysinfo` 检测 Zoom / OBS / Teams / Loom / ScreenStudio，自动融化成底边水洼防社死。
 - **深夜荧光水母模式 + 连续 3 次报错创可贴共情 + 本地堆栈 3 行 Prompt 压缩器 + 声波共振水波纹**。
 
+## 🤨 偷懒捕手（Claude Code / Codex）
+
+Agent 说“做完了”的时候，`hooks/lazy-check.mjs`（一个 Stop hook）会从 Agent 自己的会话日志里读出这一轮，把最后的回复和它实际跑过的命令、改过的文件对一遍。它查五件事：
+
+- 说测试通过了（或说已验证），但当前代码上什么都没跑过；
+- 跑完测试又改了代码，没有再跑；
+- 动了测试：加 `it.skip` / `@pytest.mark.skip`、删断言、测试命令后加 `|| true`、`--no-verify`、删测试文件；
+- 新代码里留了 `// TODO`、`// ...existing code...` 这类占位；
+- 它自己列的待办清单还有没做完的。
+
+它尽量不冤枉老实的 Agent：回复里写清楚哪些没做完、没验证，不算偷懒；停下来等后台渲染、构建或 CI 跑完的，也不算。只有最近几轮改过代码时才判断“说测试通过”这类说法；交给子 Agent 做的也不判断。
+
+```bash
+npm run lazy-report                                     # 先看看它在你过去的会话里会标出什么
+node hooks/install.mjs --agent claude --lazy --write    # 只提示：史莱姆眯眼挑眉，说出抓到了什么
+node hooks/install.mjs --agent claude --lazy --block --write   # 同时把 Agent 打回去做完
+```
+
+Codex 用 `--agent codex`（再到 Codex 的 `/hooks` 里信任它）。带或不带 `--block` 重新运行安装器会直接切换模式，不会重复添加。
+
+- **只提示（默认）**：史莱姆挑起一边眉毛、举起放大镜，气泡里说出抓到的问题；每次都会计入“本周史莱姆战报卡”。
+- **打回（`--block`）**：Agent 还会收到这些问题作为反馈并继续干活。每轮最多打回一次（可用 `SLIMEPULSE_LAZY_MAX_BLOCKS` 调到最多 3 次），Agent 已经因为 Stop hook 在继续时不会再打回，所以不会死循环。
+
+局限：它只看测试有没有跑，不看有没有通过；你自己在另一个终端跑的测试它看不到；它按命令判断，名字特别的测试脚本可能认不出来。Codex 支持是实验性的：Codex 说明它的会话日志格式可能会变，读不懂时它会保持沉默。暂不支持 Gemini CLI。所有数据都留在本机：结果只发给 `127.0.0.1:47890` 上的桌面端，并写入 `~/.slimepulse/lazy/log.jsonl`（设置 `SLIMEPULSE_EVENT_URL=off` 可不通知桌面端）。
+
 ## 🧭 多会话总览（Claude Code / Codex / Gemini）
 
 为每个 Agent 安装事件 hook（`node hooks/install.mjs --agent <claude|codex|gemini> --events --write`），然后运行 `npm run sessions`（加 `-- --watch` 持续刷新），即可在一张表里看到所有正在运行的会话：所属项目、当前在做什么、多久前更新，等待你批准的会话排在最前。同一个 hook 也会把 Codex 和 Gemini 的事件转发给桌面端，每个会话都会分裂出自己的史莱姆。会话状态只保存在本机 `~/.slimepulse/sessions/`。
@@ -90,7 +115,8 @@ SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次
 ```bash
 npm install
 npm run doctor          # 检查环境，以及装了哪些 AI Agent
-npm test                # 危险命令拦截、多 Agent 和核心功能测试
+npm test                # 危险命令拦截、偷懒捕手、多 Agent 和核心功能测试
+npm run lazy-report     # 偷懒捕手在你过去的会话里会标出什么
 npm run tauri dev       # 运行桌面端
 npm run tauri build     # 为当前电脑打包安装包
 ```
