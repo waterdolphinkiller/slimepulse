@@ -1,25 +1,50 @@
-name: Release Desktop Installers
+name: Desktop Installers
 
+# Pull requests and manual runs build the installers and attach them to the run as
+# artifacts, so a broken Rust build shows up before a release is tagged.
+# Pushing a `v*` tag builds the same installers and uploads them to a DRAFT release;
+# check the files, then publish the draft on GitHub.
 on:
   push:
     tags:
       - "v*"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src-tauri/**"
+      - "src/**"
+      - "index.html"
+      - "settings.html"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  publish-tauri:
+  build:
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-latest
+            name: macos-universal
             args: "--target universal-apple-darwin"
+            bundle_dir: src-tauri/target/universal-apple-darwin/release/bundle
           - platform: windows-latest
+            name: windows-x64
             args: ""
+            bundle_dir: src-tauri/target/release/bundle
           - platform: ubuntu-22.04
+            name: linux-x64
             args: ""
+            bundle_dir: src-tauri/target/release/bundle
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -33,6 +58,10 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
       - name: Install Linux webkit dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -42,13 +71,37 @@ jobs:
       - run: npm install
       - run: npm run test:v3
 
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build installers (and upload to a draft release on tags)
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__
+          # Empty tagName = build only, no release.
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: "SlimePulse v__VERSION__"
-          releaseBody: "Pure-code 60 FPS Optical Translucent Jelly AI Companion for Claude Code, Codex, OpenCode, Gemini CLI & Cursor."
+          releaseBody: |
+            Desktop pet for Claude Code, Codex CLI, OpenCode, Gemini CLI and Cursor.
+
+            **Which file do I download?**
+            - Windows: `SlimePulse_*_x64-setup.exe`
+            - macOS (Apple Silicon and Intel): `SlimePulse_*_universal.dmg`
+            - Linux: `SlimePulse_*_amd64.AppImage` (or the `.deb` on Debian/Ubuntu)
+
+            These builds are not signed with a paid certificate yet, so Windows and macOS warn on first launch.
+            See [First launch](https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds) for the one-time steps.
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Upload installers to this run
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: slimepulse-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ matrix.bundle_dir }}/nsis/*.exe
+            ${{ matrix.bundle_dir }}/dmg/*.dmg
+            ${{ matrix.bundle_dir }}/appimage/*.AppImage
+            ${{ matrix.bundle_dir }}/deb/*.deb

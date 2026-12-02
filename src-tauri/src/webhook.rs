@@ -258,7 +258,7 @@ pub async fn start_webhook_server(app: AppHandle, port: u16) {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     match tokio::net::TcpListener::bind(addr).await {
         Ok(listener) => {
-            info!("SlimePulse v3.0 webhook server listening on http://{addr}");
+            info!("SlimePulse v{} webhook server listening on http://{addr}", env!("CARGO_PKG_VERSION"));
             if let Err(err) = axum::serve(listener, router).await {
                 warn!("Webhook server exited: {err}");
             }

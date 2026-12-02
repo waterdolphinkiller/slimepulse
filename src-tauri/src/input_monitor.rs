@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::panic;
+use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use tauri::{AppHandle, Emitter};
@@ -32,7 +32,7 @@ pub fn start_privacy_safe_input_monitor(app: AppHandle) {
 
     thread::spawn(move || {
         let app_clone = app.clone();
-        let result = panic::catch_unwind(move || {
+        let result = panic::catch_unwind(AssertUnwindSafe(move || {
             let callback = move |event: rdev::Event| {
                 let is_tap = matches!(
                     event.event_type,
@@ -51,7 +51,7 @@ pub fn start_privacy_safe_input_monitor(app: AppHandle) {
             if let Err(err) = rdev::listen(callback) {
                 warn!("Global input monitor unavailable (grant OS Accessibility permission for Bongo taps): {err:?}");
             }
-        });
+        }));
 
         if result.is_err() {
             warn!("Global input monitor exited safely due to OS permission restriction.");

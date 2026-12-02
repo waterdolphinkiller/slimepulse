@@ -1,11 +1,10 @@
-use crate::HardwareMetrics;
-use std::process::Command;
+use crate::{quiet_command, HardwareMetrics};
 use std::time::Duration;
 use sysinfo::{ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter};
 
 fn probe_nvidia_gpu_percent() -> Option<f32> {
-    let output = Command::new("nvidia-smi")
+    let output = quiet_command("nvidia-smi")
         .args([
             "--query-gpu=utilization.gpu",
             "--format=csv,noheader,nounits",
@@ -24,7 +23,7 @@ fn probe_nvidia_gpu_percent() -> Option<f32> {
 /// Lightweight macOS Apple Silicon / Metal GPU utilization probe via `ioreg` (no sudo required).
 #[cfg(target_os = "macos")]
 fn probe_macos_gpu_percent() -> Option<f32> {
-    let output = Command::new("ioreg")
+    let output = quiet_command("ioreg")
         .args(["-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"])
         .output()
         .ok()?;
