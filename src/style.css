@@ -13,11 +13,12 @@
   user-select: none;
 }
 
+/* The pet window is resized to the Slime Size setting (280px at 100%), so fill whatever it is. */
 body.pet-body {
   margin: 0;
   padding: 0;
-  width: 280px;
-  height: 280px;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
   background: transparent;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -25,8 +26,18 @@ body.pet-body {
 
 #pet-stage {
   position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The slime is drawn on a 280×280 stage; main.ts scales this layer to the window. */
+#pet-body-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 280px;
   height: 280px;
+  transform-origin: 0 0;
 }
 
 #pet-canvas {
@@ -58,6 +69,7 @@ body.pet-body {
   white-space: pre-wrap;
   pointer-events: auto;
   cursor: pointer;
+  z-index: 5; /* above the slime canvas, so a click on the bubble reaches it */
 }
 
 #speech-bubble.urgent {
@@ -87,11 +99,16 @@ body.pet-body {
   pointer-events: none;
 }
 
+/* Fits inside the pet window at any size and scrolls when the items don't fit. */
 #context-menu {
   position: absolute;
-  bottom: 24px;
-  left: 34px;
-  right: 34px;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4ade80 transparent;
   background: rgba(11, 19, 30, 0.96);
   border: 1.5px solid #4ade80;
   border-radius: 12px;
@@ -113,6 +130,7 @@ body.pet-body {
   font-size: 11px;
   font-family: inherit;
   cursor: pointer;
+  flex-shrink: 0; /* scroll the menu instead of squashing its items */
 }
 
 #context-menu button:hover {

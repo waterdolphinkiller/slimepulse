@@ -11,10 +11,12 @@ import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { TokenStomachTracker } from "./core/tokenTracker.ts";
 import { DEFAULT_CONFIG, type AppConfig } from "./core/types.ts";
+import { clampPetScale, migratePetScale, PET_SCALE_VERSION, petWindowSize } from "./core/petSize.ts";
 import {
   invokeSafe,
   isTauriEnv,
   readClipboardText,
+  resizePetWindow,
   startWindowDrag,
   subscribeTauriEvents,
   writeClipboardText,
@@ -55,6 +57,8 @@ function loadConfig(): AppConfig {
     ...DEFAULT_CONFIG,
     ...parsed,
     dna: { ...DEFAULT_CONFIG.dna, ...(parsed.dna || {}) },
+    petScale: migratePetScale(parsed),
+    petScaleVersion: PET_SCALE_VERSION,
   };
 }
 
@@ -77,7 +81,7 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 async function bootstrap(): Promise<void> {
-  const stageEl = document.getElementById("pet-stage") as HTMLDivElement;
+  const bodyLayerEl = document.getElementById("pet-body-layer") as HTMLDivElement;
   const canvas = document.getElementById("pet-canvas") as HTMLCanvasElement;
   const bubbleEl = document.getElementById("speech-bubble") as HTMLDivElement;
   const loadBadgeEl = document.getElementById("load-badge") as HTMLDivElement;
@@ -143,9 +147,27 @@ async function bootstrap(): Promise<void> {
       const k = b.dataset.action;
       if (k && map[k]) b.textContent = map[k];
     });
-    const sc = Math.max(0.75, Math.min(1.25, config.petScale || 1.0));
-    stageEl.style.transform = `scale(${sc})`;
-    stageEl.style.transformOrigin = "bottom center";
+    // Scale the slime and shrink the window to fit it. On a size change in Settings the window
+    // keeps the slime's feet where they were; at startup it keeps its restored position.
+    const sc = clampPetScale(config.petScale);
+    bodyLayerEl.style.transform = `scale(${sc})`;
+    if (sc !== appliedScale) {
+      const keepFeet = appliedScale !== null;
+      appliedScale = sc;
+      void resizePetWindow(petWindowSize(sc), keepFeet).then((moved) => {
+        if (moved) void invokeSafe("save_window_position");
+      });
+    }
+  };
+  let appliedScale: number | null = null;
+
+  /** A point in the window (CSS px) → the same point on the 280×280 stage the slime is drawn on. */
+  const toStage = (x: number, y: number): { x: number; y: number } => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((x - r.left) * canvas.width) / (r.width || canvas.width),
+      y: ((y - r.top) * canvas.height) / (r.height || canvas.height),
+    };
   };
 
   applyUsabilityPrefs();
@@ -255,15 +277,17 @@ async function bootstrap(): Promise<void> {
       fsm.showBubble(config.enableSoundEffects ? "Sound Effects ON" : "Sound Effects MUTED", 2400);
     },
     onCursorPos: (pos) => {
-      renderer.setCursorLook(pos.x, pos.y);
-      if (lastCursorX > -500 && renderer.isPointOnSlime(pos.x, pos.y)) {
-        const dx = pos.x - lastCursorX;
+      // pos is in window pixels; the slime is drawn on the 280×280 stage, scaled by the size setting.
+      const p = toStage(pos.x, pos.y);
+      renderer.setCursorLook(p.x, p.y);
+      if (lastCursorX > -500 && renderer.isPointOnSlime(p.x, p.y)) {
+        const dx = p.x - lastCursorX;
         soul.recordCursorSwipe(dx, Math.abs(dx));
       }
-      lastCursorX = pos.x;
+      lastCursorX = p.x;
       const overMenu = !menuEl.classList.contains("hidden");
-      const overBubble = !bubbleEl.classList.contains("hidden") && pos.y < 86;
-      const shouldIgnore = pos.insideWindow && !overMenu && !overBubble && !renderer.isPointOnSlime(pos.x, pos.y);
+      const overBubble = !bubbleEl.classList.contains("hidden") && pos.y < bubbleEl.getBoundingClientRect().bottom + 4;
+      const shouldIgnore = pos.insideWindow && !overMenu && !overBubble && !renderer.isPointOnSlime(p.x, p.y);
       if (shouldIgnore !== lastClickThrough) {
         lastClickThrough = shouldIgnore;
         void invokeSafe("set_click_through", { ignore: shouldIgnore });
@@ -281,8 +305,8 @@ async function bootstrap(): Promise<void> {
       renderer.spawnTypingRipple(paw);
     });
     window.addEventListener("mousemove", (e) => {
-      const rect = canvas.getBoundingClientRect();
-      renderer.setCursorLook(e.clientX - rect.left, e.clientY - rect.top);
+      const p = toStage(e.clientX, e.clientY);
+      renderer.setCursorLook(p.x, p.y);
     });
   }
 
@@ -301,8 +325,8 @@ async function bootstrap(): Promise<void> {
   canvas.addEventListener("mousedown", async (e) => {
     menuEl.classList.add("hidden");
     if (e.button === 0) {
-      const rect = canvas.getBoundingClientRect();
-      const hit = renderer.hitTestBellyCapsule(e.clientX - rect.left, e.clientY - rect.top);
+      const p = toStage(e.clientX, e.clientY);
+      const hit = renderer.hitTestBellyCapsule(p.x, p.y);
       if (hit) {
         const item = bellyShelf.spitOut(hit.id);
         syncV2Overlay();
