@@ -336,6 +336,15 @@ pub fn run() {
     tracing_subscriber::fmt::init();
 
     tauri::Builder::default()
+        // Must be registered first. Launching SlimePulse again (a second click on the
+        // shortcut, or the installer's "run after install") brings back the running pet
+        // instead of starting a second copy that fights over port 47890 and the tray.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.unminimize();
+                let _ = win.show();
+            }
+        }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .on_window_event(|window, event| {
