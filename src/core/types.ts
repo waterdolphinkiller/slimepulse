@@ -1,4 +1,5 @@
 import type { LocaleSetting } from "./i18n.ts";
+import { DEFAULT_PET_SCALE, PET_SCALE_VERSION } from "./petSize.ts";
 
 export type PetState =
   | "IDLE"
@@ -70,7 +71,8 @@ export interface LocalCursorPos {
 export interface AppConfig {
   dna: SlimeDNA;
   locale: LocaleSetting;
-  petScale: number; // 0.75 | 1.0 | 1.25
+  petScale: number; // one of PET_SIZES (petSize.ts)
+  petScaleVersion: number; // PET_SCALE_VERSION when petScale was saved
   lockPosition: boolean;
   ecoMode: boolean; // 24 FPS battery-saver mode
   highLoadThreshold: number;
@@ -99,7 +101,8 @@ export const DEFAULT_DNA: SlimeDNA = {
 export const DEFAULT_CONFIG: AppConfig = {
   dna: { ...DEFAULT_DNA },
   locale: "auto",
-  petScale: 1.0,
+  petScale: DEFAULT_PET_SCALE,
+  petScaleVersion: PET_SCALE_VERSION,
   lockPosition: false,
   ecoMode: false,
   highLoadThreshold: 75,

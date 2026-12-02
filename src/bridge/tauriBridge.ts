@@ -4,6 +4,7 @@ import type {
   LocalCursorPos,
   PawTapEvent,
 } from "../core/types.ts";
+import { anchoredPosition } from "../core/petSize.ts";
 
 export function isTauriEnv(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -19,6 +20,33 @@ export async function startWindowDrag(): Promise<void> {
   if (!isTauriEnv()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().startDragging();
+}
+
+/**
+ * Resize the square pet window to `logicalSize` px. With `keepFeet` the window grows or shrinks
+ * around the slime's feet (bottom centre) instead of its top-left corner. Returns true when the
+ * window moved, so the caller can save the new position.
+ */
+export async function resizePetWindow(logicalSize: number, keepFeet: boolean): Promise<boolean> {
+  if (!isTauriEnv()) return false;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const { PhysicalPosition, PhysicalSize } = await import("@tauri-apps/api/dpi");
+    const win = getCurrentWindow();
+    const factor = await win.scaleFactor();
+    const side = Math.round(logicalSize * factor);
+    const oldSize = await win.outerSize();
+    if (oldSize.width === side && oldSize.height === side) return false;
+    const pos = keepFeet ? await win.outerPosition() : null;
+    await win.setSize(new PhysicalSize(side, side));
+    if (!pos) return false;
+    const next = anchoredPosition(pos, oldSize, { width: side, height: side });
+    await win.setPosition(new PhysicalPosition(next.x, next.y));
+    return true;
+  } catch (err) {
+    console.warn("SlimePulse: could not resize the pet window", err);
+    return false;
+  }
 }
 
 export async function readClipboardText(): Promise<string> {

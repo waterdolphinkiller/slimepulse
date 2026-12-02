@@ -1,6 +1,7 @@
 import { getStrings, MCP_SNIPPET_JSON, type LocaleSetting } from "./core/i18n.ts";
 import { DEFAULT_CONFIG, type AppConfig, type SlimeAccessory, type SlimeDNA, type SlimeFlavor } from "./core/types.ts";
 import { invokeSafe, writeClipboardText } from "./bridge/tauriBridge.ts";
+import { clampPetScale, migratePetScale, PET_SCALE_VERSION } from "./core/petSize.ts";
 
 const CONFIG_KEY = "slimepulse_config_v20";
 
@@ -11,6 +12,8 @@ function loadConfig(): AppConfig {
       ...DEFAULT_CONFIG,
       ...parsed,
       dna: { ...DEFAULT_CONFIG.dna, ...(parsed.dna || {}) },
+      petScale: migratePetScale(parsed),
+      petScaleVersion: PET_SCALE_VERSION,
     };
   } catch {
     return { ...DEFAULT_CONFIG, dna: { ...DEFAULT_CONFIG.dna } };
@@ -156,7 +159,8 @@ async function initSettings(): Promise<void> {
     const next: AppConfig = {
       ...cfg,
       locale: localeSel.value as LocaleSetting,
-      petScale: Number(scaleSel.value) || 1.0,
+      petScale: clampPetScale(scaleSel.value),
+      petScaleVersion: PET_SCALE_VERSION,
       lockPosition: lockChk.checked,
       ecoMode: ecoChk.checked,
       dna: {
