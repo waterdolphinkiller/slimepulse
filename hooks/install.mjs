@@ -5,10 +5,13 @@
  *   node hooks/install.mjs --agent codex --guard            # show what would change (dry run)
  *   node hooks/install.mjs --agent codex --guard --write    # apply it (a .slimepulse.bak backup is kept)
  *   node hooks/install.mjs --agent gemini --guard --events --project --write
+ *   node hooks/install.mjs --agent claude --lazy --block --write
  *
  *   --agent     claude | codex | gemini
  *   --guard     block dangerous shell commands before they run
  *   --events    report session activity to the desktop app and to `npm run sessions`
+ *   --lazy      check each "done" against what the agent did (Claude Code and Codex)
+ *   --block     with --lazy: also send the agent back to finish, once per turn (default: only show it)
  *   --project   write the project's config (.claude/, .codex/, .gemini/) instead of the user's
  *   --write     apply the change; without it nothing is written
  *
@@ -19,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AGENTS, hookConfig } from './agents.mjs';
+import { AGENTS, LAZY_AGENTS, hookConfig } from './agents.mjs';
 
 const HOOKS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -49,7 +52,35 @@ export function mergeHooks(settings, additions) {
   return { settings: out, added };
 }
 
-export function plan(agent, { guard, events, project, cwd, env } = {}) {
+/**
+ * Drop hooks whose command mentions `script` but is not one of `keep` (switching the lazy check
+ * between show-only and --block replaces the old entry instead of running both).
+ */
+export function removeOtherHooks(settings, script, keep = []) {
+  const out = JSON.parse(JSON.stringify(settings || {}));
+  const removed = [];
+  if (!out.hooks || typeof out.hooks !== 'object') return { settings: out, removed };
+  for (const [event, groups] of Object.entries(out.hooks)) {
+    if (!Array.isArray(groups)) continue;
+    const kept = [];
+    for (const g of groups) {
+      if (!g || !Array.isArray(g.hooks)) {
+        kept.push(g);
+        continue;
+      }
+      const hooks = g.hooks.filter((h) => {
+        const stale = typeof h?.command === 'string' && h.command.includes(script) && !keep.includes(h.command);
+        if (stale) removed.push(event);
+        return !stale;
+      });
+      if (hooks.length) kept.push({ ...g, hooks });
+    }
+    out.hooks[event] = kept;
+  }
+  return { settings: out, removed };
+}
+
+export function plan(agent, { guard, events, lazy, block, project, cwd, env } = {}) {
   const file = configPath(agent, { project, cwd, env });
   let current = {};
   if (fs.existsSync(file)) {
@@ -62,8 +93,15 @@ export function plan(agent, { guard, events, project, cwd, env } = {}) {
   };
   if (guard) add(hookConfig(agent, 'guard', path.join(HOOKS_DIR, 'guard-dangerous-command.mjs')));
   if (events) add(hookConfig(agent, 'events', path.join(HOOKS_DIR, 'relay-event.mjs')));
+  let removed = [];
+  if (lazy && LAZY_AGENTS.includes(agent)) {
+    const lazyHooks = hookConfig(agent, 'lazy', path.join(HOOKS_DIR, 'lazy-check.mjs'), { block });
+    const commands = lazyHooks.Stop.flatMap((g) => g.hooks.map((h) => h.command));
+    ({ settings: current, removed } = removeOtherHooks(current, 'lazy-check.mjs', commands));
+    add(lazyHooks);
+  }
   const { settings, added } = mergeHooks(current, additions);
-  return { file, existed: fs.existsSync(file), settings, added };
+  return { file, existed: fs.existsSync(file), settings, added, removed };
 }
 
 export function apply(result) {
@@ -90,28 +128,47 @@ if (isMain) {
   const agent = i !== -1 ? args[i + 1] : '';
   const guard = args.includes('--guard');
   const events = args.includes('--events');
-  if (!AGENTS.includes(agent) || (!guard && !events)) {
-    console.error('Usage: node hooks/install.mjs --agent <claude|codex|gemini> [--guard] [--events] [--project] [--write]');
+  const lazy = args.includes('--lazy');
+  const block = args.includes('--block');
+  if (block && !lazy) {
+    console.error('--block only works together with --lazy.');
     process.exit(1);
+  }
+  if (!AGENTS.includes(agent) || (!guard && !events && !lazy)) {
+    console.error('Usage: node hooks/install.mjs --agent <claude|codex|gemini> [--guard] [--events] [--lazy [--block]] [--project] [--write]');
+    process.exit(1);
+  }
+  if (lazy && !LAZY_AGENTS.includes(agent)) {
+    console.error(`The lazy check supports ${LAZY_AGENTS.join(' and ')} only; ${agent} is not supported yet.`);
+    if (!guard && !events) process.exit(1);
   }
   let result;
   try {
-    result = plan(agent, { guard, events, project: args.includes('--project') });
+    result = plan(agent, { guard, events, lazy, block, project: args.includes('--project') });
   } catch (err) {
     console.error(`Could not read the existing config: ${err.message}. Fix the JSON first; nothing was changed.`);
     process.exit(1);
   }
-  if (result.added.length === 0) {
+  if (result.added.length === 0 && result.removed.length === 0) {
     console.log(`${result.file} already has the SlimePulse hooks. Nothing to do.`);
     process.exit(0);
   }
+  const change = [
+    result.added.length ? `add ${result.added.join(', ')}` : '',
+    result.removed.length ? `replace the earlier lazy check (${result.removed.join(', ')})` : '',
+  ].filter(Boolean).join(' and ');
   if (!args.includes('--write')) {
-    console.log(`Dry run. This would add ${result.added.join(', ')} hooks to ${result.file}:\n`);
+    console.log(`Dry run. This would ${change} in ${result.file}:\n`);
     console.log(JSON.stringify(result.settings, null, 2));
     console.log('\nRun again with --write to apply.');
     process.exit(0);
   }
   const backup = apply(result);
-  console.log(`Updated ${result.file} (${result.added.join(', ')})${backup ? `; backup at ${backup}` : ''}.`);
+  console.log(`Updated ${result.file}: ${change}${backup ? `; backup at ${backup}` : ''}.`);
+  if (lazy && LAZY_AGENTS.includes(agent)) {
+    console.log(block
+      ? 'Lazy check: the slime shows what it caught, and the agent is sent back to finish (once per turn).'
+      : 'Lazy check: the slime shows what it caught. Add --block to also send the agent back to finish.');
+  }
   console.log(NEXT_STEP[agent]);
 }

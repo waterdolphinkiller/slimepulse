@@ -117,7 +117,7 @@ function makeRenderer() {
 
 console.log("Running SlimePulse desktop body/face sync suite...\n");
 
-for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING", "SLEEPING"]) {
+for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING", "SLEEPING", "LAZY_SUSPECT"]) {
   runTest(`${state}: WebGL body follows the 2D body every frame`, () => {
     const { r, uniforms, W, H } = makeRenderer();
     const snap = snapshot(state);
@@ -142,6 +142,9 @@ for (const state of ["IDLE", "AI_WORKING", "NEED_APPROVAL", "TASK_DONE", "AI_JUG
     }
     if (["NEED_APPROVAL", "TASK_DONE", "AI_JUGGLING"].includes(state)) {
       assert.ok(maxLiftSeen > 10, `${state} should hop (max lift ${maxLiftSeen.toFixed(1)}px)`);
+    }
+    if (state === "LAZY_SUSPECT") {
+      assert.ok(maxLiftSeen < 1, `LAZY_SUSPECT leans in to inspect, it does not hop (max lift ${maxLiftSeen.toFixed(1)}px)`);
     }
   });
 }

@@ -82,9 +82,18 @@ export function normalizeEvent(agent, payload = {}) {
   };
 }
 
-/** Config snippets for each agent's settings file. */
-export function hookConfig(agent, kind, scriptPath) {
+/** Agents whose Stop hook the lazy check supports (Gemini's AfterAgent is not supported yet). */
+export const LAZY_AGENTS = ['claude', 'codex'];
+
+/** Config snippets for each agent's settings file. `block` only applies to kind 'lazy'. */
+export function hookConfig(agent, kind, scriptPath, { block = false } = {}) {
   const node = `node "${scriptPath}" --agent ${agent}`;
+  if (kind === 'lazy') {
+    if (!LAZY_AGENTS.includes(agent)) return {};
+    const hook = { type: 'command', command: block ? `${node} --block` : node, timeout: 15 };
+    if (agent === 'codex') hook.statusMessage = 'SlimePulse lazy check';
+    return { Stop: [{ hooks: [hook] }] }; // Stop hooks take no matcher
+  }
   if (kind === 'guard') {
     if (agent === 'gemini') return { BeforeTool: [{ matcher: 'run_shell_command', hooks: [{ name: 'slimepulse-guard', type: 'command', command: node, timeout: 10000 }] }] };
     if (agent === 'codex') return { PreToolUse: [{ matcher: '^Bash$', hooks: [{ type: 'command', command: node, timeout: 10, statusMessage: 'SlimePulse guard' }] }] };
