@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.1.1 Zero-Dependency Environment & Multi-Agent Doctor CLI
+ * SlimePulse v6.2.0 Zero-Dependency Environment & Multi-Agent Doctor CLI
  * Run: `npm run doctor`
  */
 import fs from "node:fs";
@@ -35,7 +35,7 @@ async function checkWebhook() {
   }
 }
 
-console.log("🟢 SlimePulse v6.1.1 Doctor — Environment & 2026 AI Agent Check\n");
+console.log("🟢 SlimePulse v6.2.0 Doctor — Environment & 2026 AI Agent Check\n");
 
 // 1. Runtime & Build Toolchain
 console.log("1. Toolchain:");

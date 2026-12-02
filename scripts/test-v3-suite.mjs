@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.1.1 Release-Readiness & Feature Audit Test Suite
+ * SlimePulse v6.2.0 Release-Readiness & Feature Audit Test Suite
  * Verifies: Passive Multi-Agent Log Watcher, Dangerous Command Guard, Weekly Card PNG Exporter,
  * SlimePulse Doctor CLI execution, GitHub Actions CI/Release/Pages workflows, and cross-file integrity.
  */
@@ -24,7 +24,7 @@ function runTest(name, fn) {
   }
 }
 
-console.log("Running SlimePulse v6.1.1 Release-Readiness Test Suite...\n");
+console.log("Running SlimePulse v6.2.0 Release-Readiness Test Suite...\n");
 
 runTest("v6.0 Passive Log Watcher (Claude Code, Codex CLI, OpenCode) & Lib Registration", () => {
   const watcher = fs.readFileSync(path.join(ROOT, "src-tauri/src/log_watcher.rs"), "utf8");
@@ -59,7 +59,7 @@ runTest("v6.0 Weekly Slime Coding Card PNG Exporter (cardExporter.ts + main.ts +
 
 runTest("v6.0 SlimePulse Doctor CLI runs cleanly with exit code 0", () => {
   const out = execSync("node scripts/slimepulse-doctor.mjs", { cwd: ROOT, encoding: "utf8" });
-  assert.ok(out.includes("SlimePulse v6.1.1 Doctor"));
+  assert.ok(out.includes("SlimePulse v6.2.0 Doctor"));
   assert.ok(out.includes("Claude Code") && out.includes("OpenAI Codex CLI") && out.includes("OpenCode"));
 });
 
@@ -90,15 +90,15 @@ runTest("Website (site/index.html): version, structured data and FAQ stay in ste
   }
 });
 
-runTest("v6.0 Unified Version 6.1.1 Across All Manifests", () => {
+runTest("v6.0 Unified Version 6.2.0 Across All Manifests", () => {
   for (const p of ["package.json", "mcp-server/package.json", "src-tauri/tauri.conf.json"]) {
     const j = JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
-    assert.equal(j.version, "6.1.1", `${p} version must be 6.1.1`);
+    assert.equal(j.version, "6.2.0", `${p} version must be 6.2.0`);
   }
   const cargo = fs.readFileSync(path.join(ROOT, "src-tauri/Cargo.toml"), "utf8");
-  assert.ok(cargo.includes('version = "6.1.1"'));
+  assert.ok(cargo.includes('version = "6.2.0"'));
 });
 
 const failed = results.filter((r) => !r.ok);
-console.log(`\nSummary: ${results.length - failed.length}/${results.length} v6.1.1 release-readiness suites passed.`);
+console.log(`\nSummary: ${results.length - failed.length}/${results.length} v6.2.0 release-readiness suites passed.`);
 if (failed.length > 0) process.exit(1);

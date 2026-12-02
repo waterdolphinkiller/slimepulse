@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.1.1 Comprehensive Verification & Regression Suite
+ * SlimePulse v6.2.0 Comprehensive Verification & Regression Suite
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -62,4 +62,4 @@ const previewSize = fs.statSync(path.resolve("preview.html")).size;
 assert.ok(previewSize < 44000, `preview.html should be ultra-light (<44KB), got ${previewSize}`);
 
 console.log(`✓ All P0/P1/P2 feature guards & privacy audit PASSED (preview.html: ${(previewSize / 1024).toFixed(1)} KB).`);
-console.log("All SlimePulse v6.1.1 automated tests PASSED!");
+console.log("All SlimePulse v6.2.0 automated tests PASSED!");
