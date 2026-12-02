@@ -9,8 +9,9 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function loadTsClass(relPath, exportNames) {
   let code = fs.readFileSync(path.join(ROOT, relPath), "utf8");
@@ -146,7 +147,7 @@ await runTest("E2E Integration: Live HTTP webhook + MCP Server (set_state, notif
 
   try {
     process.env.SLIMEPULSE_URL = `http://127.0.0.1:${port}/event`;
-    const mcp = await import(path.join(ROOT, "mcp-server/index.mjs") + `?t=${Date.now()}`);
+    const mcp = await import(pathToFileURL(path.join(ROOT, "mcp-server/index.mjs")).href + `?t=${Date.now()}`);
 
     const init = await mcp.handleJsonRpc({ jsonrpc: "2.0", id: 1, method: "initialize" });
     assert.equal(init.result.serverInfo.version, "6.1.1");

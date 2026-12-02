@@ -1,16 +1,51 @@
 export type SupportedLocale = "en" | "zh" | "ja";
 export type LocaleSetting = "auto" | SupportedLocale;
 
+/** One bubble in the right-click bubble ring: a short name plus a one-line hint shown on hover. */
+export interface BubbleText {
+  label: string;
+  hint: string;
+}
+
 export interface LocaleStrings {
-  menuSwallow: string;
-  menuEyedropper: string;
-  menuCompress: string;
-  menuSplit: string;
-  menuFling: string;
-  menuBass: string;
-  menuNight: string;
-  menuCard: string;
-  menuSettings: string;
+  bubbles: {
+    swallow: BubbleText;
+    eyedropper: BubbleText;
+    compress: BubbleText;
+    play: BubbleText;
+    split: BubbleText;
+    fling: BubbleText;
+    bass: BubbleText;
+    night: BubbleText;
+    card: BubbleText;
+    connect: BubbleText;
+    lab: BubbleText;
+    back: BubbleText;
+  };
+  menuHint: string;
+  /** "Auto" / "On" / "Off", shown after the night and beat bubble names. */
+  stateAuto: string;
+  stateOn: string;
+  stateOff: string;
+  say: {
+    swallowed: string; // {label}
+    spit: string; // {label}
+    compressed: string;
+    split: string;
+    fling: string;
+    bassOn: string;
+    bassOff: string;
+    nightAuto: string;
+    nightOn: string;
+    nightOff: string;
+    cardSaved: string;
+    cardFailed: string;
+    pickStart: string;
+    pickLive: string; // {hex}
+    pickDone: string; // {hex}
+    pickCancel: string;
+    pickUnsupported: string;
+  };
   onboard1: string;
   onboard2: string;
   onboard3: string;
@@ -21,55 +56,139 @@ export interface LocaleStrings {
 
 const DICT: Record<SupportedLocale, LocaleStrings> = {
   en: {
-    menuSwallow: "🫧 Swallow Clipboard (Click belly to spit)",
-    menuEyedropper: "🎨 Optical Color Eyedropper (#HEX)",
-    menuCompress: "🗜️ Error Log → 3-Line Prompt",
-    menuSplit: "🫧 Tear-Apart Split & Re-Merge",
-    menuFling: "🧱 Fling to Wall-Stick",
-    menuBass: "🎵 Toggle Bass Ripple",
-    menuNight: "🌙 Toggle Night Jellyfish",
-    menuCard: "📸 Export Weekly Card PNG",
-    menuSettings: "⚙️ Settings, Agents & Slime DNA...",
-    onboard1: "Hi! Sweep your cursor across me to poke the 3D jelly~",
-    onboard2: "Right-click me for Eyedropper, Belly Shelf & Card PNG!",
-    onboard3: "Open Settings to connect Claude Code, Codex or Cursor in 1 click.",
-    lockedHint: "Position locked (unlock in Settings to drag)",
-    clipboardEmpty: "Clipboard is empty!",
-    mcpCopied: "MCP JSON copied! Paste into Cursor / OpenCode / Gemini CLI.",
+    bubbles: {
+      swallow: { label: "Swallow clipboard", hint: "Click my belly later to spit it back" },
+      eyedropper: { label: "Pick a screen colour", hint: "Rest the cursor on a colour for 1 second" },
+      compress: { label: "Error → 3-line prompt", hint: "Shrinks the error you copied" },
+      play: { label: "Play", hint: "Split, fling, beat wobble" },
+      split: { label: "Split and merge", hint: "Boing" },
+      fling: { label: "Fling to the wall", hint: "Splat, then slide down" },
+      bass: { label: "Beat wobble", hint: "Wobbles to a steady beat (it doesn't listen to music)" },
+      night: { label: "Night glow", hint: "Auto glows from 23:00 to 06:00" },
+      card: { label: "Weekly card", hint: "Saves a PNG to Downloads" },
+      connect: { label: "Connect agents", hint: "Claude Code, Codex, Gemini, Cursor" },
+      lab: { label: "Slime Lab", hint: "Look, size, habits and AI" },
+      back: { label: "Back", hint: "" },
+    },
+    menuHint: "Pick a bubble · Esc closes",
+    stateAuto: "auto",
+    stateOn: "on",
+    stateOff: "off",
+    say: {
+      swallowed: "Stored \"{label}\". Click my belly to spit it out",
+      spit: "Spat \"{label}\" back to the clipboard",
+      compressed: "3-line prompt copied",
+      split: "Boing! Splitting and merging...",
+      fling: "Splat! Sliding down...",
+      bassOn: "Beat wobble on",
+      bassOff: "Beat wobble off",
+      nightAuto: "Night glow: auto (23:00 to 06:00)",
+      nightOn: "Night glow on",
+      nightOff: "Night glow off",
+      cardSaved: "Weekly card saved to Downloads",
+      cardFailed: "Couldn't save the card",
+      pickStart: "Rest the cursor on a colour for 1 second (Esc cancels)",
+      pickLive: "{hex} · hold still to pick it",
+      pickDone: "Absorbed {hex}, copied",
+      pickCancel: "Colour pick cancelled",
+      pickUnsupported: "Colour picking works on Windows for now",
+    },
+    onboard1: "Hi! Sweep your cursor across me to poke the jelly~",
+    onboard2: "Right-click me for the bubble menu",
+    onboard3: "Open Slime Lab to connect Claude Code, Codex, Gemini or Cursor in one click",
+    lockedHint: "Position locked (unlock it in Slime Lab to drag)",
+    clipboardEmpty: "The clipboard is empty",
+    mcpCopied: "MCP JSON copied. Paste it into Cursor, OpenCode or Gemini CLI",
   },
   zh: {
-    menuSwallow: "🫧 吞入剪贴板（点肚皮吐出）",
-    menuEyedropper: "🎨 光学屏幕取色（复制 #HEX）",
-    menuCompress: "🗜️ 报错日志 → 3行精简 Prompt",
-    menuSplit: "🫧 物理扯断分裂 & 融合",
-    menuFling: "🧱 甩向边缘贴墙滑落",
-    menuBass: "🎵 开启/关闭声波共振",
-    menuNight: "🌙 切换深夜荧光水母",
-    menuCard: "📸 导出本周史莱姆战报 PNG",
-    menuSettings: "⚙️ 设置、多 Agent 接入与 Slime DNA...",
-    onboard1: "嗨！把鼠标划过我，试试 3D 果冻凹陷手感~",
-    onboard2: "右键可以屏幕取色、吞入剪贴板胶囊或导出战报卡！",
-    onboard3: "打开设置可一键接入 Claude Code / Codex / Cursor。",
-    lockedHint: "已锁定桌面位置（可在设置中解锁拖动）",
-    clipboardEmpty: "剪贴板是空的，先复制一段内容吧！",
-    mcpCopied: "已复制 MCP 配置 JSON！可直接贴进 Cursor / OpenCode / Gemini CLI。",
+    bubbles: {
+      swallow: { label: "吞下剪贴板", hint: "之后点我的肚子就吐出来" },
+      eyedropper: { label: "吸屏幕颜色", hint: "鼠标在颜色上停 1 秒" },
+      compress: { label: "报错 → 3 行提示词", hint: "把复制的报错压短" },
+      play: { label: "玩耍", hint: "分裂、甩墙、节拍抖抖" },
+      split: { label: "分裂再合体", hint: "啵嘤" },
+      fling: { label: "甩到墙上", hint: "啪叽，然后滑下来" },
+      bass: { label: "节拍抖抖", hint: "跟着固定节拍抖（不会听音乐）" },
+      night: { label: "夜光", hint: "自动：23:00 到 06:00 发光" },
+      card: { label: "导出周卡", hint: "PNG 存到“下载”文件夹" },
+      connect: { label: "连接助手", hint: "Claude Code、Codex、Gemini、Cursor" },
+      lab: { label: "史莱姆实验室", hint: "外观、大小、习惯和 AI" },
+      back: { label: "返回", hint: "" },
+    },
+    menuHint: "选一个泡泡 · Esc 关闭",
+    stateAuto: "自动",
+    stateOn: "开",
+    stateOff: "关",
+    say: {
+      swallowed: "吞下了“{label}”，点肚子就吐出来",
+      spit: "把“{label}”吐回剪贴板了",
+      compressed: "3 行提示词已复制",
+      split: "啵嘤！分裂再合体…",
+      fling: "啪叽！慢慢滑下来…",
+      bassOn: "节拍抖抖：开",
+      bassOff: "节拍抖抖：关",
+      nightAuto: "夜光：自动（23:00 到 06:00）",
+      nightOn: "夜光：开",
+      nightOff: "夜光：关",
+      cardSaved: "周卡已存到“下载”文件夹",
+      cardFailed: "周卡保存失败",
+      pickStart: "把鼠标停在要吸的颜色上 1 秒（Esc 取消）",
+      pickLive: "{hex} · 停住就吸进来",
+      pickDone: "吸到了 {hex}，已复制",
+      pickCancel: "取消吸色",
+      pickUnsupported: "吸色目前只支持 Windows",
+    },
+    onboard1: "嗨！把鼠标划过我，试试果冻凹陷的手感~",
+    onboard2: "右键我会弹出泡泡菜单",
+    onboard3: "打开史莱姆实验室，一键连接 Claude Code、Codex、Gemini 或 Cursor",
+    lockedHint: "位置已锁定（在史莱姆实验室里解锁才能拖）",
+    clipboardEmpty: "剪贴板是空的，先复制点东西吧",
+    mcpCopied: "已复制 MCP 配置，可以贴进 Cursor、OpenCode 或 Gemini CLI",
   },
   ja: {
-    menuSwallow: "🫧 クリップボードを飲み込む（クリックで排出）",
-    menuEyedropper: "🎨 光学スポイト（#HEXコピー）",
-    menuCompress: "🗜️ エラーログ → 3行プロンプト圧縮",
-    menuSplit: "🫧 ぷるぷる分裂＆合体",
-    menuFling: "🧱 壁にペタッと貼り付け",
-    menuBass: "🎵 バス音波リップル切替",
-    menuNight: "🌙 深夜クラゲ発光モード",
-    menuCard: "📸 週間スライム戦績PNGを保存",
-    menuSettings: "⚙️ 設定・AI連携・Slime DNA...",
-    onboard1: "こんにちは！カーソルでなでて3Dゼリーをぷにぷにしてみて〜",
-    onboard2: "右クリックでスポイト・お腹クリップ・戦績カードが使えます！",
-    onboard3: "設定から Claude Code / Codex / Cursor をワンクリック連携できます。",
-    lockedHint: "位置ロック中（設定から解除できます）",
-    clipboardEmpty: "クリップボードが空です！",
-    mcpCopied: "MCP JSONをコピーしました！Cursor / OpenCode / Gemini CLI に貼り付けてください。",
+    bubbles: {
+      swallow: { label: "クリップボードを飲む", hint: "あとでお腹をクリックすると吐き出します" },
+      eyedropper: { label: "画面の色を吸う", hint: "色の上でカーソルを 1 秒止める" },
+      compress: { label: "エラー → 3 行プロンプト", hint: "コピーしたエラーを短くします" },
+      play: { label: "あそぶ", hint: "分裂・壁にペタッ・ビートでぷるぷる" },
+      split: { label: "分裂して合体", hint: "ぼよん" },
+      fling: { label: "壁にペタッ", hint: "ペタッとして、すべり落ちる" },
+      bass: { label: "ビートでぷるぷる", hint: "一定のビートで揺れます（音楽は聞きません）" },
+      night: { label: "夜光", hint: "自動：23:00〜06:00 に光る" },
+      card: { label: "週間カード", hint: "PNG をダウンロードに保存" },
+      connect: { label: "エージェント連携", hint: "Claude Code・Codex・Gemini・Cursor" },
+      lab: { label: "スライム研究室", hint: "見た目・サイズ・習慣・AI" },
+      back: { label: "もどる", hint: "" },
+    },
+    menuHint: "泡を選んでね · Esc で閉じる",
+    stateAuto: "自動",
+    stateOn: "オン",
+    stateOff: "オフ",
+    say: {
+      swallowed: "「{label}」を飲み込みました。お腹をクリックで吐き出します",
+      spit: "「{label}」をクリップボードに戻しました",
+      compressed: "3 行プロンプトをコピーしました",
+      split: "ぼよん！分裂して合体…",
+      fling: "ペタッ！すべり落ちる…",
+      bassOn: "ビートでぷるぷる：オン",
+      bassOff: "ビートでぷるぷる：オフ",
+      nightAuto: "夜光：自動（23:00〜06:00）",
+      nightOn: "夜光：オン",
+      nightOff: "夜光：オフ",
+      cardSaved: "週間カードをダウンロードに保存しました",
+      cardFailed: "カードを保存できませんでした",
+      pickStart: "吸いたい色の上でカーソルを 1 秒止めてね（Esc で中止）",
+      pickLive: "{hex} · 止めると吸い込みます",
+      pickDone: "{hex} を吸ってコピーしました",
+      pickCancel: "色の吸い取りを中止しました",
+      pickUnsupported: "色の吸い取りは今のところ Windows のみです",
+    },
+    onboard1: "こんにちは！カーソルでなでてゼリーをぷにぷにしてみて〜",
+    onboard2: "右クリックで泡のメニューが出ます",
+    onboard3: "スライム研究室から Claude Code・Codex・Gemini・Cursor をワンクリック連携",
+    lockedHint: "位置ロック中（スライム研究室で解除するとドラッグできます）",
+    clipboardEmpty: "クリップボードが空です",
+    mcpCopied: "MCP JSON をコピーしました。Cursor・OpenCode・Gemini CLI に貼り付けてください",
   },
 };
 
@@ -85,15 +204,14 @@ export function getStrings(setting: LocaleSetting = "auto", navLang?: string): L
   return DICT[resolveLocale(setting, navLang)];
 }
 
-export const MCP_SNIPPET_JSON = JSON.stringify(
-  {
-    mcpServers: {
-      slimepulse: {
-        command: "node",
-        args: ["/ABSOLUTE/PATH/TO/slimepulse/mcp-server/index.mjs"],
-      },
-    },
-  },
-  null,
-  2
-);
+/** Fills {name} placeholders. */
+export function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? values[k] : m));
+}
+
+/** MCP config for any client; `scriptPath` is the bundled server (the placeholder only shows when it is unknown). */
+export function mcpSnippetJson(scriptPath = "/ABSOLUTE/PATH/TO/slimepulse/mcp-server/index.mjs"): string {
+  return JSON.stringify({ mcpServers: { slimepulse: { command: "node", args: [scriptPath] } } }, null, 2);
+}
+
+export const MCP_SNIPPET_JSON = mcpSnippetJson();

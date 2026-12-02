@@ -18,9 +18,12 @@ export interface SlimeCardStats {
  * into a dark-glass shareable card ready for X / Reddit / Discord / GitHub README.
  */
 export function renderSlimeCardDataUrl(
-  petCanvas: HTMLCanvasElement,
+  petCanvas: HTMLCanvasElement | HTMLCanvasElement[],
   stats: SlimeCardStats
 ): string {
+  // The desktop pet draws the jelly body on a WebGL canvas and the face on a 2D canvas on top;
+  // pass both (body first) so the card shows the whole slime.
+  const layers = Array.isArray(petCanvas) ? petCanvas : [petCanvas];
   const W = 800;
   const H = 420;
   const out = document.createElement("canvas");
@@ -65,13 +68,19 @@ export function renderSlimeCardDataUrl(
   ctx.roundRect(38, 42, 290, 336, 18);
   ctx.fill();
   ctx.stroke();
-  ctx.drawImage(petCanvas, 43, 66, 280, 280);
+  for (const layer of layers) {
+    try {
+      ctx.drawImage(layer, 43, 66, 280, 280);
+    } catch {
+      /* a layer that cannot be read (lost WebGL context) is skipped */
+    }
+  }
 
   // 3. Right stats column
   const rx = 356;
   ctx.fillStyle = "#86efac";
   ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SlimePulse v3.0", rx, 78);
+  ctx.fillText("SlimePulse", rx, 78);
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "15px ui-monospace, monospace";
@@ -115,13 +124,13 @@ export function renderSlimeCardDataUrl(
   // Footer badge
   ctx.fillStyle = "#4ade80";
   ctx.font = "bold 12px ui-monospace, monospace";
-  ctx.fillText("100% Pure-Code 60 FPS Optical Jelly · github.com/slimepulse", rx, 376);
+  ctx.fillText("github.com/waterdolphinkiller/slimepulse", rx, 376);
 
   return out.toDataURL("image/png");
 }
 
 export function downloadSlimeCardPng(
-  petCanvas: HTMLCanvasElement,
+  petCanvas: HTMLCanvasElement | HTMLCanvasElement[],
   stats: SlimeCardStats
 ): boolean {
   const url = renderSlimeCardDataUrl(petCanvas, stats);

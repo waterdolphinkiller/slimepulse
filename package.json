@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs",
     "sessions": "node scripts/slimepulse-sessions.mjs",
     "lazy-report": "node hooks/lazy-check.mjs --report",
     "hooks:install": "node hooks/install.mjs",
@@ -20,6 +20,7 @@
     "test:v5": "node scripts/test-v5-webgl.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
     "@tauri-apps/api": "^2.2.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.2.0",
     "@tauri-apps/plugin-shell": "^2.2.0"

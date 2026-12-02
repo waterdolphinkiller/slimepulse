@@ -79,11 +79,10 @@ test("page: only the slime is scaled, the bubble and menu stay readable", () => 
   assert.ok(layer, "index.html has #pet-body-layer");
   assert.match(layer[1], /id="gl-canvas"/);
   assert.match(layer[1], /id="pet-canvas"/);
-  assert.doesNotMatch(layer[1], /speech-bubble|context-menu/);
+  assert.doesNotMatch(layer[1], /speech-bubble|bubble-menu/);
   const css = read("src/style.css");
   assert.match(css, /#pet-body-layer\s*{[^}]*transform-origin:\s*0 0/);
-  assert.match(css, /#context-menu\s*{[^}]*overflow-y:\s*auto/, "menu scrolls when the window is small");
-  assert.match(css, /#context-menu button\s*{[^}]*flex-shrink:\s*0/);
+  assert.match(css, /#bubble-menu\s*{[^}]*position:\s*absolute;[^}]*inset:\s*0/, "the bubble ring covers the whole (grown) window, unscaled");
   const main = read("src/main.ts");
   assert.match(main, /bodyLayerEl\.style\.transform = `scale\(\$\{sc\}\)`/);
   assert.match(main, /resizePetWindow\(petWindowSize\(sc\)/);
@@ -92,10 +91,13 @@ test("page: only the slime is scaled, the bubble and menu stay readable", () => 
 
 test("settings offer every size, with the default marked", () => {
   const html = read("settings.html");
-  const select = html.match(/<select id="scale-select">([\s\S]*?)<\/select>/)[1];
-  const values = [...select.matchAll(/value="([\d.]+)"/g)].map((m) => Number(m[1]));
+  const seg = html.match(/<div class="seg" id="scale-select">([\s\S]*?)<\/div>/)[1];
+  const values = [...seg.matchAll(/name="scale" value="([\d.]+)"/g)].map((m) => Number(m[1]));
   assert.deepEqual(values, [...size.PET_SIZES]);
-  assert.match(select, /value="0\.75">[^<]*Default/);
+  const labels = seg.split("</label>");
+  const def = labels.find((l) => l.includes('value="0.75"'));
+  assert.match(def, /data-t="sizeDefault"/, "75% is marked as the default");
+  assert.equal(labels.filter((l) => l.includes('data-t="sizeDefault"')).length, 1);
 });
 
 test("the window may resize and move itself", () => {
