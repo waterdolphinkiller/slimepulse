@@ -2,7 +2,7 @@ import type { AgentEventPayload, HardwareMetrics, PetState, SessionRecord } from
 
 const VALID_STATES: ReadonlySet<string> = new Set<PetState>([
   "IDLE", "TYPING", "AI_THINKING", "AI_WORKING", "AI_JUGGLING",
-  "NEED_APPROVAL", "TASK_DONE", "TASK_ERROR", "HIGH_LOAD",
+  "NEED_APPROVAL", "TASK_DONE", "TASK_ERROR", "LAZY_SUSPECT", "HIGH_LOAD",
   "PETTING", "DRAGGING", "SLEEPING",
 ]);
 
@@ -10,6 +10,7 @@ const STATE_PRIORITY: Record<PetState, number> = {
   DRAGGING: 100,
   NEED_APPROVAL: 90,
   TASK_ERROR: 85,
+  LAZY_SUSPECT: 82,
   TASK_DONE: 80,
   PETTING: 75,
   AI_JUGGLING: 70,
@@ -78,6 +79,8 @@ export class PetStateMachine {
       SUCCESS: "TASK_DONE",
       ERROR: "TASK_ERROR",
       FAIL: "TASK_ERROR",
+      LAZY: "LAZY_SUSPECT",
+      SUSPICIOUS: "LAZY_SUSPECT",
       BUSY: "HIGH_LOAD",
       PET: "PETTING",
       DRAG: "DRAGGING",
@@ -128,6 +131,21 @@ export class PetStateMachine {
         });
       }
     }
+
+    // The lazy catcher and the normal "done" hook run side by side when an agent stops, in either
+    // order. A "done" must not wipe the suspicious face, and the face never hides a pending approval.
+    const lazyShowing = this.agentState === "LAZY_SUSPECT" && now < this.agentExpiresAt;
+    if (next === "LAZY_SUSPECT") {
+      if (this.agentState === "NEED_APPROVAL") return this.tick(now).state;
+      this.agentState = "LAZY_SUSPECT";
+      this.agentExpiresAt = now + (event.durationMs ?? 9000);
+      if (event.label) {
+        this.bubbleText = event.label;
+        this.bubbleExpiresAt = now + (event.durationMs ?? 9000);
+      }
+      return this.tick(now).state;
+    }
+    if (lazyShowing && (next === "TASK_DONE" || next === "IDLE")) return this.tick(now).state;
 
     if (next === "IDLE" && this.sessions.size === 0) {
       this.agentState = null;

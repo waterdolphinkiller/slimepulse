@@ -62,7 +62,7 @@ If macOS asks for Input Monitoring or Accessibility access, that only powers the
 | OpenCode | `~/.local/share/opencode` session logs | None, it is automatic |
 | Cursor, Gemini CLI | Bundled MCP server (needs Node.js 18+) | Settings → **1-Click Setup Cursor MCP** (or Gemini) |
 
-Blocking dangerous commands before they run, the all-sessions table (`npm run sessions`) and the Codex / Gemini event relay are Node.js scripts in this repository. To use them, clone it (`git clone https://github.com/waterdolphinkiller/slimepulse`) and follow the [FAQ](#faq) below.
+Blocking dangerous commands before they run, the [lazy catcher](#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt), the all-sessions table (`npm run sessions`) and the Codex / Gemini event relay are Node.js scripts in this repository. To use them, clone it (`git clone https://github.com/waterdolphinkiller/slimepulse`) and follow the [FAQ](#faq) below.
 
 ## ✨ Why SlimePulse? (What No Sprite-Sheet Pet Has)
 
@@ -72,6 +72,7 @@ Blocking dangerous commands before they run, the all-sessions table (`npm run se
 | **Tactile Physics** | **Cursor Poke Indentation** + **Wall-Stick & Gravity Slide** | Click-only canned animations |
 | **Zero-Config Token Stomach** | **Passively watches** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs — grows plumper (`1.0x→1.38x`) with floating golden `$` orbs + humorous `$2.00` burp alert | Manual or absent |
 | **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE` and similar; with the optional hook for Claude Code, Codex CLI or Gemini CLI it also blocks them before they run | None |
+| **Lazy Catcher** | When Claude Code or Codex says "done", checks it against what the agent actually did: claimed the tests pass but ran none, changed code after the last test, skipped or weakened tests, left `TODO` placeholders, stopped with its own to-do list open. The slime raises an eyebrow 🤨 and says what it caught; opt-in `--block` sends the agent back to finish | None |
 | **Translucent Belly Shelf** | Swallow up to **3 logs/snippets** into the jelly belly (visible floating capsules) & spit back to clipboard | None |
 | **Language Tint & Evolution** | Live chromatic tint for `.rs` / `.py` / `.ts` / `.go` + local Commit XP (`Lv.1→Lv.5`) unlocking 5 pure-code accessories | Static skins |
 | **Shareable Viral Card** | One-click **Weekly Slime Coding Card PNG (`800×420`)** + 20-line JSON **Slime DNA** | None |
@@ -90,7 +91,8 @@ You need Node.js 18+ and Rust (plus the [Tauri 2 prerequisites](https://v2.tauri
 ```bash
 npm install
 npm run doctor          # checks your environment and which AI agents are installed
-npm test                # guard, multi-agent and core tests
+npm test                # guard, lazy catcher, multi-agent and core tests
+npm run lazy-report     # what the lazy catcher would have flagged in your past sessions
 npm run tauri dev       # run the desktop app
 npm run tauri build     # build an installer for this computer
 ```
@@ -142,6 +144,30 @@ To set it up by hand, add this to `~/.claude/settings.json` (or the project's `.
   }
 }
 ```
+
+### Can SlimePulse catch an agent that says "done" when it isn't?
+Yes, for Claude Code and Codex CLI. `hooks/lazy-check.mjs` is a Stop hook: when the agent finishes a turn, it reads that turn from the agent's own session log and compares the final reply with the commands it ran and the files it changed. It looks for five things:
+
+- it says the tests pass (or that it verified the fix), but nothing ran on the current code;
+- it ran the tests, then changed code again and did not rerun them;
+- it weakened the tests: added `it.skip` / `@pytest.mark.skip`, removed assertions, `|| true` after a test command, `--no-verify`, deleted test files;
+- the new code has placeholders such as `// TODO` or `// ...existing code...`;
+- its own to-do list still has open items.
+
+It tries hard not to accuse an honest agent. A reply that says plainly what is unfinished or unverified is fine, and so is a turn that stops to wait for a render, build or CI run in the background. Test claims are only judged when code changed in the last few turns, and not when a subagent did the work.
+
+```bash
+npm run lazy-report                                     # first, see what it would have flagged in your past sessions
+node hooks/install.mjs --agent claude --lazy --write    # show it: the slime squints and says what it caught
+node hooks/install.mjs --agent claude --lazy --block --write   # also send the agent back to finish
+```
+
+Use `--agent codex` for Codex CLI (approve the hook with `/hooks` in Codex). Running the installer again with or without `--block` switches modes instead of adding a second hook.
+
+- **Show (default).** The slime raises an eyebrow, holds up a magnifying glass, and the bubble says what it caught. Each catch is counted on the Weekly Slime Card.
+- **Block (`--block`).** The agent also gets the findings as feedback and keeps working, at most once per turn (set `SLIMEPULSE_LAZY_MAX_BLOCKS`, up to 3), and never while it is already continuing because of a Stop hook, so it cannot loop.
+
+Limits: it checks whether tests ran, not whether they passed, and it cannot see tests you ran yourself in another terminal. It reads commands, so a test script with an unusual name may not count as a test. Codex support is experimental: Codex says its session log format may change, and the check stays silent when it cannot read a log. Gemini CLI is not supported yet. Everything stays on your computer: findings go to the desktop app on `127.0.0.1:47890` and to `~/.slimepulse/lazy/log.jsonl` (set `SLIMEPULSE_EVENT_URL=off` to skip the app).
 
 ### Can I see all my agent sessions at once?
 Yes. Install the event hook for each agent you use:

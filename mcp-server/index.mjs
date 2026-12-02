@@ -13,7 +13,7 @@ const TOOLS = [
   {
     name: "slimepulse_set_state",
     description:
-      "Update the SlimePulse optical translucent jelly slime state (IDLE, AI_THINKING, AI_WORKING, AI_JUGGLING, NEED_APPROVAL, TASK_DONE, TASK_ERROR, SLEEPING) with optional multi-session label and active filePath for chromatic language absorption.",
+      "Update the SlimePulse optical translucent jelly slime state (IDLE, AI_THINKING, AI_WORKING, AI_JUGGLING, NEED_APPROVAL, TASK_DONE, TASK_ERROR, LAZY_SUSPECT, SLEEPING) with optional multi-session label and active filePath for chromatic language absorption.",
     inputSchema: {
       type: "object",
       properties: {
@@ -21,7 +21,7 @@ const TOOLS = [
           type: "string",
           enum: [
             "IDLE", "AI_THINKING", "AI_WORKING", "AI_JUGGLING",
-            "NEED_APPROVAL", "TASK_DONE", "TASK_ERROR", "SLEEPING",
+            "NEED_APPROVAL", "TASK_DONE", "TASK_ERROR", "LAZY_SUSPECT", "SLEEPING",
           ],
         },
         label: { type: "string", description: "Short speech bubble text (<= 80 chars)" },

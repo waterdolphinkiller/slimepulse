@@ -9,6 +9,7 @@ export type PetState =
   | "NEED_APPROVAL"
   | "TASK_DONE"
   | "TASK_ERROR"
+  | "LAZY_SUSPECT"
   | "HIGH_LOAD"
   | "PETTING"
   | "DRAGGING"

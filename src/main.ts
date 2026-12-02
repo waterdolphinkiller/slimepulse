@@ -5,7 +5,8 @@ import { downloadSlimeCardPng } from "./core/cardExporter.ts";
 import { LANGUAGE_TINTS, SlimeEvolutionEngine } from "./core/evolution.ts";
 import { buildSlimeCursorCss, SlimeLivingSoul } from "./core/livingSoul.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
-import { getStrings } from "./core/i18n.ts";
+import { getStrings, resolveLocale } from "./core/i18n.ts";
+import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
 import { PomodoroGuard } from "./core/pomodoro.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
@@ -25,6 +26,7 @@ const TOKEN_KEY = "slimepulse_tokens_v20";
 const BELLY_KEY = "slimepulse_belly_v20";
 const EVO_KEY = "slimepulse_evo_v20";
 const ONBOARD_KEY = "slimepulse_onboard_v52";
+const LAZY_KEY = "slimepulse_lazy_v62";
 
 function loadObject<T extends Record<string, unknown>>(key: string, fallback: T): T {
   try {
@@ -92,6 +94,7 @@ async function bootstrap(): Promise<void> {
   const tokenTracker = new TokenStomachTracker(config.budgetAlertUsd, loadObject(TOKEN_KEY, {}));
   const bellyShelf = new SlimeBellyShelf(loadArray<BellyItem>(BELLY_KEY));
   const evolution = new SlimeEvolutionEngine(loadObject(EVO_KEY, {}));
+  const lazyStats = new LazyStats(loadObject<Partial<LazyStatsSnapshot>>(LAZY_KEY, {}));
   const soul = new SlimeLivingSoul();
   let prevErrorsBeforeDone = 0;
 
@@ -185,7 +188,18 @@ async function bootstrap(): Promise<void> {
   });
 
   await subscribeTauriEvents({
-    onAgentEvent: (payload) => {
+    onAgentEvent: (incoming) => {
+      // Lazy catcher: "lazy:<codes>|blocked" from hooks/lazy-check.mjs → a bubble in the user's language.
+      let payload = incoming;
+      const lazy = fsm.normalizeState(String(incoming.state ?? "")) === "LAZY_SUSPECT" ? parseLazyLabel(incoming.label) : null;
+      if (lazy) {
+        payload = { ...incoming, label: lazyBubbleText(lazy, resolveLocale(config.locale)) };
+        try {
+          localStorage.setItem(LAZY_KEY, JSON.stringify(lazyStats.record(lazy)));
+        } catch {
+          /* storage full or blocked: the count is a nicety */
+        }
+      }
       let burpAlert: string | null = null;
       if ((payload.tokensUsed && payload.tokensUsed > 0) || (payload.costUsd && payload.costUsd > 0)) {
         const res = tokenTracker.recordUsage(
@@ -224,9 +238,9 @@ async function bootstrap(): Promise<void> {
         renderer.triggerBurp();
         fsm.showBubble(burpAlert, 7500);
         if (config.enableSoundEffects) audio.playBurp();
-      } else if (config.enableSoundEffects && (st === "TASK_DONE" || st === "NEED_APPROVAL")) {
+      } else if (config.enableSoundEffects && (st === "TASK_DONE" || st === "NEED_APPROVAL" || st === "LAZY_SUSPECT")) {
         if (st !== lastNotifiedState) {
-          audio.playSquish(st === "NEED_APPROVAL");
+          audio.playSquish(st !== "TASK_DONE");
         }
       }
 
@@ -416,6 +430,7 @@ async function bootstrap(): Promise<void> {
         evolution: evolution.getSnapshot(),
         tokens: tokenTracker.getSnapshot(),
         bellyCount: bellyShelf.list().length,
+        lazy: lazyStats.getSnapshot(),
       });
       fsm.showBubble(ok ? "Weekly Slime Card PNG saved!" : "Card export failed", 3200);
     } else if (action === "open-settings") {

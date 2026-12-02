@@ -352,7 +352,8 @@ export class SoftBodySlimeEngine {
     faceX: number,
     faceY: number,
     t: number,
-    crownTilt = 0
+    crownTilt = 0,
+    state?: PetState
   ): void {
     if (accessory === "none") return;
     ctx.save();
@@ -432,24 +433,31 @@ export class SoftBodySlimeEngine {
         ctx.stroke();
       }
     } else if (accessory === "shades") {
+      // When suspicious, the shades slide down the nose, a little crooked, and the slime peers
+      // over them, so the squint and the raised brow stay visible.
+      const peer = state === "LAZY_SUSPECT";
+      const drop = peer ? 13 + Math.sin(t * 1.7) * 0.6 : 0;
+      const crooked = peer ? 1 : 0;
+      const ly = faceY + drop - crooked; // left lens
+      const ry = faceY + drop + crooked; // right lens
       ctx.fillStyle = "#0f172a";
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(faceX - 30, faceY - 8, 25, 14, 4);
-      ctx.roundRect(faceX + 5, faceY - 8, 25, 14, 4);
+      ctx.roundRect(faceX - 30, ly - 8, 25, 14, 4);
+      ctx.roundRect(faceX + 5, ry - 8, 25, 14, 4);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(faceX - 5, faceY - 3);
-      ctx.lineTo(faceX + 5, faceY - 3);
+      ctx.moveTo(faceX - 5, ly - 3);
+      ctx.lineTo(faceX + 5, ry - 3);
       ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.65)";
       ctx.beginPath();
-      ctx.moveTo(faceX - 24, faceY + 3);
-      ctx.lineTo(faceX - 16, faceY - 5);
-      ctx.moveTo(faceX + 11, faceY + 3);
-      ctx.lineTo(faceX + 19, faceY - 5);
+      ctx.moveTo(faceX - 24, ly + 3);
+      ctx.lineTo(faceX - 16, ly - 5);
+      ctx.moveTo(faceX + 11, ry + 3);
+      ctx.lineTo(faceX + 19, ry - 5);
       ctx.stroke();
     } else if (accessory === "wizard") {
       ctx.translate(topX, topY);
@@ -472,6 +480,36 @@ export class SoftBodySlimeEngine {
       ctx.font = "11px sans-serif";
       ctx.fillText("★", -4, -8);
     }
+    ctx.restore();
+  }
+
+  /** The lazy catcher's magnifying glass, held up at eye level beside the body. */
+  private drawMagnifier(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, ink: string): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.35 + Math.sin(t * 1.6) * 0.08);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(7, 9);
+    ctx.lineTo(15, 19);
+    ctx.stroke();
+    const lens = ctx.createRadialGradient(-3, -3, 1, 0, 0, 11);
+    lens.addColorStop(0, "rgba(255,255,255,0.75)");
+    lens.addColorStop(1, "rgba(186,230,253,0.28)");
+    ctx.fillStyle = lens;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, Math.PI * 1.1, Math.PI * 1.45);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -730,6 +768,12 @@ export class SoftBodySlimeEngine {
         spikeAmp = 11.5;
         liftY = 8 + Math.abs(Math.sin(t * 16)) * 7;
       }
+    } else if (st === "LAZY_SUSPECT") {
+      // Leans in slowly to inspect the agent's "done": no hop, a doubtful little squash.
+      const sway = Math.sin(t * 1.7);
+      baseRx = 58 * fat + sway * 2;
+      baseRy = 49 - sway * 1.5;
+      leanX = 10 + Math.sin(t * 1.2) * 4;
     } else if (st === "HIGH_LOAD") {
       const boil = Math.sin(t * 32);
       baseRx = 62 * fat + boil * 6.5;
@@ -1058,6 +1102,38 @@ export class SoftBodySlimeEngine {
           ctx.lineTo(ex + side * 4, ey);
           ctx.lineTo(ex - side * 5, ey + 5);
           ctx.stroke();
+        } else if (st === "LAZY_SUSPECT") {
+          // 🤨 left eye narrowed under a flat brow, right eye wide open under a raised brow.
+          ctx.strokeStyle = p.eyeColor;
+          ctx.lineCap = "round";
+          if (side < 0) {
+            // squinting slit
+            ctx.fillStyle = p.eyeColor;
+            ctx.beginPath();
+            ctx.ellipse(ex, ey + 1, 6, 2.4, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+            // low brow, sloping down toward the nose
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(ex - 8, ey - 10);
+            ctx.lineTo(ex + 6, ey - 5);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = p.eyeColor;
+            ctx.beginPath();
+            ctx.ellipse(ex, ey - 1, 5.6, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.95)";
+            ctx.beginPath();
+            ctx.arc(ex - 1.7, ey - 3.5, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+            // high, arched brow that twitches up now and then
+            const raise = 3 + Math.abs(Math.sin(t * 1.8)) * 2;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(ex, ey - 8 - raise, 8, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.stroke();
+          }
         } else if (st === "TASK_DONE") {
           ctx.fillStyle = p.eyeColor;
           ctx.font = "bold 16px sans-serif";
@@ -1130,6 +1206,12 @@ export class SoftBodySlimeEngine {
         ctx.arc(fx + 10, fy + 8, br, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      } else if (st === "LAZY_SUSPECT") {
+        // Flat, slanted "hmm" mouth.
+        ctx.beginPath();
+        ctx.moveTo(fx - 7, fy + 11);
+        ctx.lineTo(fx + 7, fy + 8.5);
+        ctx.stroke();
       } else {
         ctx.beginPath();
         ctx.arc(fx - 4, fy + 7, 4, 0.15, Math.PI - 0.15);
@@ -1151,7 +1233,10 @@ export class SoftBodySlimeEngine {
         ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, 4); ctx.lineTo(2, 4); ctx.lineTo(4, 9); ctx.lineTo(1, 10); ctx.lineTo(-1, 4); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
       if (!wallMode) {
-        this.drawAccessory(ctx, dna.accessory, cx + leanX * 0.8, bodyCy - baseRy, fx, fy, t, soul?.crownTilt ?? 0);
+        this.drawAccessory(ctx, dna.accessory, cx + leanX * 0.8, bodyCy - baseRy, fx, fy, t, soul?.crownTilt ?? 0, st);
+        if (st === "LAZY_SUSPECT") {
+          this.drawMagnifier(ctx, cx + leanX * 0.6 + baseRx + 8, fy - 2 + Math.sin(t * 2.2) * 2.5, t, p.eyeColor);
+        }
       }
       ctx.restore();
     }
