@@ -1,4 +1,5 @@
 import type { LocaleSetting } from "./i18n.ts";
+import type { CareStyle } from "./careNudges.ts";
 import { DEFAULT_PET_SCALE, PET_SCALE_VERSION } from "./petSize.ts";
 
 export type PetState =
@@ -82,7 +83,12 @@ export interface AppConfig {
   enableTypingRipples: boolean;
   enableSoundEffects: boolean;
   ambientSound: "off" | "purr" | "rain";
+  /** First "you've been sitting a while" nudge after this many minutes at the desk. */
   pomodoroMinutes: number;
+  /** How the slime talks about breaks, water and late nights (careNudges.ts). */
+  careStyle: CareStyle;
+  /** A water nudge this often, in minutes. */
+  waterMinutes: number;
   aiProvider: "ollama" | "openai" | "anthropic";
   aiEndpoint: string;
   aiModel: string;
@@ -113,6 +119,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   enableSoundEffects: true,
   ambientSound: "off",
   pomodoroMinutes: 45,
+  careStyle: "sassy",
+  waterMinutes: 60,
   aiProvider: "ollama",
   aiEndpoint: "http://127.0.0.1:11434/api/chat",
   aiModel: "llama3.2",

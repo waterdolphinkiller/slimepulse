@@ -3,7 +3,8 @@
  * the shared localStorage), the jar shows a live slime, and the Connect tab wires coding agents up
  * through the bundled hook installer.
  */
-import { fill, mcpSnippetJson, MCP_SNIPPET_JSON, type LocaleSetting } from "./core/i18n.ts";
+import { fill, mcpSnippetJson, MCP_SNIPPET_JSON, resolveLocale, type LocaleSetting } from "./core/i18n.ts";
+import { CareCoach, CARE_KINDS, CARE_STORAGE_KEY, type CareKind, type CareSaved, type CareStyle } from "./core/careNudges.ts";
 import { getLabStrings, type LabKey, type LabStrings } from "./core/labStrings.ts";
 import { DEFAULT_CONFIG, type AppConfig, type PetState, type SlimeAccessory, type SlimeFlavor } from "./core/types.ts";
 import { invokeSafe, isTauriEnv, listenAppEvent, writeClipboardText } from "./bridge/tauriBridge.ts";
@@ -99,6 +100,8 @@ const nightChk = byId<HTMLInputElement>("night-glow-enabled");
 const loadInput = byId<HTMLInputElement>("load-threshold");
 const budgetInput = byId<HTMLInputElement>("budget-alert-usd");
 const pomoInput = byId<HTMLInputElement>("pomo-minutes");
+const waterInput = byId<HTMLInputElement>("water-minutes");
+const cupsEl = byId<HTMLParagraphElement>("care-cups");
 const endpointInput = byId<HTMLInputElement>("ai-endpoint");
 const modelInput = byId<HTMLInputElement>("ai-model");
 const keyInput = byId<HTMLInputElement>("ai-key");
@@ -120,6 +123,7 @@ function applyTexts(): void {
     if (key in t) el.textContent = t[key];
   }
   updateKeyHint();
+  renderCups();
   renderAllCards();
   renderMcpSnippet();
   void checkWebhook();
@@ -152,6 +156,8 @@ function fillForm(): void {
   loadInput.value = String(cfg.highLoadThreshold);
   budgetInput.value = String(cfg.budgetAlertUsd);
   pomoInput.value = String(cfg.pomodoroMinutes);
+  setRadio("care", cfg.careStyle);
+  waterInput.value = String(cfg.waterMinutes);
   setRadio("provider", cfg.aiProvider);
   endpointInput.value = cfg.aiEndpoint;
   modelInput.value = cfg.aiModel;
@@ -182,6 +188,8 @@ function readForm(): void {
     highLoadThreshold: clamp(Number(loadInput.value) || 75, 20, 99),
     budgetAlertUsd: clamp(Number(budgetInput.value) || 2, 0.5, 100),
     pomodoroMinutes: clamp(Math.round(Number(pomoInput.value) || 45), 5, 180),
+    careStyle: (radioValue("care") || cfg.careStyle) as CareStyle,
+    waterMinutes: clamp(Math.round(Number(waterInput.value) || 60), 15, 240),
     aiProvider: (radioValue("provider") || cfg.aiProvider) as AppConfig["aiProvider"],
     aiEndpoint: endpointInput.value.trim(),
     aiModel: modelInput.value.trim(),
@@ -270,6 +278,35 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-demo]")) {
   });
 }
 
+// ---------- slime care ----------
+function careSaved(): CareSaved {
+  try {
+    return JSON.parse(localStorage.getItem(CARE_STORAGE_KEY) || "{}") as CareSaved;
+  } catch {
+    return {};
+  }
+}
+
+/** "Water today: 2 cups" from the count the desktop slime keeps. */
+function renderCups(): void {
+  const coach = new CareCoach({ style: cfg.careStyle, sitMinutes: cfg.pomodoroMinutes, waterMinutes: cfg.waterMinutes }, careSaved());
+  cupsEl.textContent = fill(t.cupsToday, { n: String(coach.cupsToday(new Date())) });
+}
+
+// 💬 in the jar: a random line in the chosen style and language, so you can hear what you picked.
+const careSampler = new CareCoach({ style: cfg.careStyle, sitMinutes: cfg.pomodoroMinutes, waterMinutes: cfg.waterMinutes });
+const DEMO_VALUES: Partial<Record<CareKind, Record<string, number>>> = { sit1: { mins: 45 }, sit2: { mins: 75 }, sit3: { mins: 105 }, drank: { n: 3 } };
+let lastDemoKind: CareKind | null = null;
+byId("demo-care").addEventListener("click", () => {
+  careSampler.setOptions({ style: cfg.careStyle });
+  const kinds = CARE_KINDS.filter((k) => k !== lastDemoKind);
+  const kind = kinds[Math.floor(Math.random() * kinds.length)];
+  lastDemoKind = kind;
+  const line = careSampler.sample(kind, resolveLocale(cfg.locale), { agent: "Claude", ...(DEMO_VALUES[kind] ?? {}) });
+  fsm.dismissApproval();
+  fsm.showBubble(line, 5000);
+});
+
 // ---------- tabs ----------
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 
@@ -343,7 +380,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>(".stepper button[
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-for (const input of [loadInput, budgetInput, pomoInput]) {
+for (const input of [loadInput, budgetInput, pomoInput, waterInput]) {
   input.addEventListener("change", () => {
     input.value = String(clamp(Number(input.value) || Number(input.min), Number(input.min), Number(input.max)));
     onFormChange();
@@ -693,6 +730,10 @@ for (const panel of ["panel-look", "panel-habits", "panel-ai"]) {
 
 // The desktop slime changes the config too (night mode, absorbed colours): follow along.
 window.addEventListener("storage", (e) => {
+  if (e.key === CARE_STORAGE_KEY) {
+    renderCups(); // a cup was counted on the desktop
+    return;
+  }
   if (e.key !== CONFIG_KEY || !e.newValue || e.newValue === lastSaved) return;
   cfg = loadConfig();
   t = getLabStrings(cfg.locale);

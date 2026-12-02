@@ -10,7 +10,7 @@ import { fill, getStrings, resolveLocale } from "./core/i18n.ts";
 import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
 import { planMenu } from "./core/menuLayout.ts";
 import { nextNightMode, nightGlowOn, type NightMode } from "./core/nightMode.ts";
-import { PomodoroGuard } from "./core/pomodoro.ts";
+import { CareCoach, CARE_STORAGE_KEY, CARE_WATER_HINT, type CareSaved } from "./core/careNudges.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { TokenStomachTracker } from "./core/tokenTracker.ts";
@@ -36,6 +36,7 @@ const BELLY_KEY = "slimepulse_belly_v20";
 const EVO_KEY = "slimepulse_evo_v20";
 const ONBOARD_KEY = "slimepulse_onboard_v52";
 const LAZY_KEY = "slimepulse_lazy_v62";
+const CARE_KEY = CARE_STORAGE_KEY;
 
 function loadObject<T extends Record<string, unknown>>(key: string, fallback: T): T {
   try {
@@ -101,7 +102,16 @@ async function bootstrap(): Promise<void> {
   const fsm = new PetStateMachine(config.highLoadThreshold);
   const renderer = new SlimeRenderer(canvas);
   const audio = new SlimeAudioEngine();
-  const pomodoro = new PomodoroGuard(config.pomodoroMinutes);
+  // Slime care: sitting, water, agent breaks, late nights, meals, Fridays, fast typing.
+  const careOptions = () => ({ style: config.careStyle, sitMinutes: config.pomodoroMinutes, waterMinutes: config.waterMinutes });
+  const care = new CareCoach(careOptions(), loadObject<CareSaved>(CARE_KEY, {}));
+  const saveCare = () => {
+    try {
+      localStorage.setItem(CARE_KEY, JSON.stringify(care.saved()));
+    } catch {
+      /* the cup count is a nicety */
+    }
+  };
 
   const tokenTracker = new TokenStomachTracker(config.budgetAlertUsd, loadObject(TOKEN_KEY, {}));
   const bellyShelf = new SlimeBellyShelf(loadArray<BellyItem>(BELLY_KEY));
@@ -284,6 +294,7 @@ async function bootstrap(): Promise<void> {
 
   let lastClickThrough = false;
   let lastCursorX = -999;
+  let lastCursorPos = { x: Number.NaN, y: Number.NaN };
   let cursorCoatedActive = false;
   let lastNotifiedState = "";
 
@@ -291,6 +302,14 @@ async function bootstrap(): Promise<void> {
     const approved = fsm.dismissApproval();
     if (approved || bubbleEl.classList.contains("urgent")) {
       void invokeSafe("focus_terminal_window", { hint: approved?.projectName ?? "terminal" });
+      return;
+    }
+    // A tap on the water bubble counts a cup.
+    const now = Date.now();
+    if (care.waterTapOpen(now)) {
+      say(care.drink(now, resolveLocale(config.locale)).text, 4500);
+      saveCare();
+      if (config.enableSoundEffects) audio.playSquish(false);
     }
   });
 
@@ -335,6 +354,9 @@ async function bootstrap(): Promise<void> {
       prevErrorsBeforeDone = priorSnap.consecutiveErrors;
       const st = fsm.handleAgentEvent(payload);
       const snap = fsm.tick(Date.now());
+      // The slime sent you on a break while the agent worked: call you back when it is done.
+      const callBack = care.agentEvent(st, payload.source, { now: Date.now(), locale: resolveLocale(config.locale) });
+      if (callBack?.text) window.setTimeout(() => say(callBack.text, 6000), 2600);
 
       if (st === "TASK_DONE") {
         const memMsg = soul.reactToBuildSuccess(prevErrorsBeforeDone);
@@ -377,7 +399,7 @@ async function bootstrap(): Promise<void> {
     },
     onPawTap: (tap) => {
       fsm.handlePawTap(tap.paw);
-      pomodoro.recordActivity();
+      care.recordInput(Date.now(), true);
       renderer.spawnTypingRipple(tap.paw);
     },
     onToggleMute: () => {
@@ -386,6 +408,11 @@ async function bootstrap(): Promise<void> {
       fsm.showBubble(config.enableSoundEffects ? "Sound Effects ON" : "Sound Effects MUTED", 2400);
     },
     onCursorPos: (pos) => {
+      // A moving cursor means someone is at the desk (reading, reviewing), even without typing.
+      if (pos.x !== lastCursorPos.x || pos.y !== lastCursorPos.y) {
+        lastCursorPos = { x: pos.x, y: pos.y };
+        care.recordInput(Date.now(), false);
+      }
       // pos is in window pixels; the slime is drawn on the 280×280 stage, scaled by the size setting.
       const p = toStage(pos.x, pos.y);
       renderer.setCursorLook(p.x, p.y);
@@ -413,10 +440,11 @@ async function bootstrap(): Promise<void> {
       const paw = toggle ? "left" : "right";
       toggle = !toggle;
       fsm.handlePawTap(paw);
-      pomodoro.recordActivity();
+      care.recordInput(Date.now(), true);
       renderer.spawnTypingRipple(paw);
     });
     window.addEventListener("mousemove", (e) => {
+      care.recordInput(Date.now(), false);
       const p = toStage(e.clientX, e.clientY);
       renderer.setCursorLook(p.x, p.y);
     });
@@ -631,7 +659,7 @@ async function bootstrap(): Promise<void> {
     tokenTracker.setBudgetAlertUsd(config.budgetAlertUsd);
     renderer.setDNA(config.dna);
     renderer.enableTypingRipples = config.enableTypingRipples;
-    pomodoro.setLimitMinutes(config.pomodoroMinutes);
+    care.setOptions(careOptions());
     audio.setAmbient(config.ambientSound);
     // Resizing for a new slime size must start from the normal window, not the menu's bigger one.
     void (menu.isOpen ? closeMenu() : Promise.resolve()).then(() => {
@@ -641,6 +669,7 @@ async function bootstrap(): Promise<void> {
   });
 
   let lastRender = performance.now();
+  let lastCareTick = 0;
   const loop = (now: number) => {
     const snapshot = fsm.tick(Date.now());
     const minInterval = snapshot.state === "SLEEPING" ? 1000 / 20 : config.ecoMode ? 1000 / 24 : 1000 / 60;
@@ -668,10 +697,19 @@ async function bootstrap(): Promise<void> {
       if (soulSnap.bubbleText) fsm.showBubble(soulSnap.bubbleText, 3800);
       renderer.render(snapshot, now, dt);
 
-      const pomoMsg = pomodoro.checkReminder();
-      if (pomoMsg) {
-        fsm.showBubble(pomoMsg, 9000);
-        if (config.enableSoundEffects) audio.playSquish(false);
+      // Slime care, about once a second. It waits while a meeting, an approval, another bubble,
+      // the bubble ring or a colour pick is on screen.
+      if (now - lastCareTick >= 1000) {
+        lastCareTick = now;
+        const locale = resolveLocale(config.locale);
+        const quiet =
+          (config.autoMeetingStealth && meetingStealthActive) || snapshot.needsApproval || snapshot.bubbleText !== null || menu.isOpen || picking !== null;
+        const nudge = care.tick({ now: Date.now(), locale, quiet });
+        if (nudge?.text) {
+          const water = nudge.kind === "water";
+          fsm.showBubble(water ? `${nudge.text}\n${CARE_WATER_HINT[locale]}` : nudge.text, water ? 12_000 : 8_000);
+          if (config.enableSoundEffects) audio.playSquish(false);
+        }
       }
 
       if (snapshot.bubbleText) {

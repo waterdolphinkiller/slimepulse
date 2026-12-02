@@ -36,6 +36,7 @@
           <button type="button" class="chip" data-demo="AI_THINKING">🤔 <span data-t="demoThink">Think</span></button>
           <button type="button" class="chip" data-demo="TASK_DONE">🎉 <span data-t="demoDone">Done</span></button>
           <button type="button" class="chip" data-demo="NEED_APPROVAL">⚠️ <span data-t="demoAlert">Alert</span></button>
+          <button type="button" class="chip" id="demo-care">💬 <span data-t="demoNag">Nag</span></button>
         </div>
         <p class="hint jar-hint" data-t="jarHint">Changes show on your desktop slime right away.</p>
       </aside>
@@ -155,6 +156,25 @@
           </fieldset>
 
           <fieldset class="card">
+            <legend data-t="care">Slime care</legend>
+            <p class="hint" data-t="careHint"></p>
+            <div class="seg" id="care-select">
+              <label><input type="radio" name="care" value="off" /><span data-t="care.off">Off</span></label>
+              <label><input type="radio" name="care" value="gentle" /><span data-t="care.gentle">Gentle</span></label>
+              <label><input type="radio" name="care" value="sassy" /><span data-t="care.sassy">Sassy</span></label>
+            </div>
+            <div class="field-row">
+              <label for="pomo-minutes" data-t="pomodoro">Stand-up nudge after</label>
+              <div class="stepper"><button type="button" data-step="-5" aria-label="−5">−</button><input id="pomo-minutes" type="number" min="5" max="180" step="5" /><span class="unit" data-t="minutes">min</span><button type="button" data-step="5" aria-label="+5">+</button></div>
+            </div>
+            <div class="field-row">
+              <label for="water-minutes" data-t="water">Water reminder every</label>
+              <div class="stepper"><button type="button" data-step="-15" aria-label="−15">−</button><input id="water-minutes" type="number" min="15" max="240" step="15" /><span class="unit" data-t="minutes">min</span><button type="button" data-step="15" aria-label="+15">+</button></div>
+            </div>
+            <p class="hint" id="care-cups" role="status"></p>
+          </fieldset>
+
+          <fieldset class="card">
             <legend data-t="limits">Nudges</legend>
             <div class="field-row">
               <label for="load-threshold" data-t="load">Sweat when CPU or GPU is above</label>
@@ -163,10 +183,6 @@
             <div class="field-row">
               <label for="budget-alert-usd" data-t="budget">Burp when today's AI spend passes</label>
               <div class="stepper"><button type="button" data-step="-0.5" aria-label="−0.5">−</button><span class="unit">$</span><input id="budget-alert-usd" type="number" min="0.5" max="100" step="0.5" /><button type="button" data-step="0.5" aria-label="+0.5">+</button></div>
-            </div>
-            <div class="field-row">
-              <label for="pomo-minutes" data-t="pomodoro">Stretch reminder every</label>
-              <div class="stepper"><button type="button" data-step="-5" aria-label="−5">−</button><input id="pomo-minutes" type="number" min="5" max="180" step="5" /><span class="unit" data-t="minutes">min</span><button type="button" data-step="5" aria-label="+5">+</button></div>
             </div>
           </fieldset>
         </section>
