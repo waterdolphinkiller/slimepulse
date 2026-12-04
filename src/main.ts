@@ -2,7 +2,7 @@ import { analyzeClipboardSnippet } from "./core/aiCompanion.ts";
 import { compressErrorToPrompt } from "./core/promptCompressor.ts";
 import { SlimeAudioEngine } from "./core/audioEngine.ts";
 import { SlimeBellyShelf, type BellyItem } from "./core/bellyShelf.ts";
-import { downloadSlimeCardPng } from "./core/cardExporter.ts";
+import { copySlimeCardToClipboard, downloadSlimeCardPng, renderSlimeCardDataUrl } from "./core/cardExporter.ts";
 import { LANGUAGE_TINTS, SlimeEvolutionEngine } from "./core/evolution.ts";
 import { buildSlimeCursorCss, SlimeLivingSoul } from "./core/livingSoul.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
@@ -121,6 +121,9 @@ async function bootstrap(): Promise<void> {
   let prevErrorsBeforeDone = 0;
 
   let meetingStealthActive = false;
+  const isStealthMuted = () => config.autoMeetingStealth && meetingStealthActive;
+  const soundAllowed = () => config.enableSoundEffects && !isStealthMuted();
+  const syncAmbientAudio = () => audio.setAmbient(isStealthMuted() ? "off" : config.ambientSound);
   // Night glow from the menu cycles auto → on → off → auto; "auto" follows the Slime Lab setting.
   let nightMode: NightMode = "auto";
   let absorbedColor: [number, number, number] | null = null;
@@ -154,11 +157,11 @@ async function bootstrap(): Promise<void> {
   const say = (text: string, ms = 2800) => fsm.showBubble(text, ms);
 
   // ---- Right-click bubble ring ------------------------------------------------------------
-  // In the desktop app the colour pick reads the screen through Rust (Windows only); in a browser
+  // In the desktop app the colour pick reads the screen through Rust (Windows & macOS); in a browser
   // the EyeDropper API does it where it exists.
   type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
   const browserEyeDropper = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
-  const canPickColour = isTauriEnv() ? /Windows/i.test(navigator.userAgent) : Boolean(browserEyeDropper);
+  const canPickColour = isTauriEnv() ? /Windows|Mac/i.test(navigator.userAgent) : Boolean(browserEyeDropper);
   let picking: { timer: number; x: number; y: number; stillSince: number; startedAt: number } | null = null;
   let cursorInsidePet = false;
   const stopColourPick = (announce: boolean) => {
@@ -291,12 +294,31 @@ async function bootstrap(): Promise<void> {
 
   // Auto-refresh late-night bioluminescent mode every minute even when idle
   window.setInterval(() => syncV2Overlay(), 60_000);
+  window.setInterval(() => syncTrayTooltip(), 60_000);
 
   let lastClickThrough = false;
   let lastCursorX = -999;
   let lastCursorPos = { x: Number.NaN, y: Number.NaN };
   let cursorCoatedActive = false;
   let lastNotifiedState = "";
+  let lastTrayTooltip = "";
+  let lastActivityAt = performance.now();
+  const markActive = () => { lastActivityAt = performance.now(); };
+
+  const syncTrayTooltip = (snap = fsm.tick(Date.now())) => {
+    if (!isTauriEnv()) return;
+    const tok = tokenTracker.getSnapshot();
+    const waiting = snap.sessions.filter((s) => s.state === "NEED_APPROVAL").length + (snap.needsApproval && snap.sessions.length === 0 ? 1 : 0);
+    const parts = [`SlimePulse`, `$${tok.todayCostUsd.toFixed(2)} today`];
+    if (snap.sessions.length > 0) parts.push(`${snap.sessions.length} session${snap.sessions.length > 1 ? "s" : ""}`);
+    if (waiting > 0) parts.push(`${waiting} waiting`);
+    else if (isStealthMuted()) parts.push("stealth");
+    const text = parts.join(" · ");
+    if (text === lastTrayTooltip) return;
+    lastTrayTooltip = text;
+    void invokeSafe("update_tray_tooltip", { text });
+  };
+  syncTrayTooltip();
 
   bubbleEl.addEventListener("click", () => {
     const approved = fsm.dismissApproval();
@@ -309,7 +331,7 @@ async function bootstrap(): Promise<void> {
     if (care.waterTapOpen(now)) {
       say(care.drink(now, resolveLocale(config.locale)).text, 4500);
       saveCare();
-      if (config.enableSoundEffects) audio.playSquish(false);
+      if (soundAllowed()) audio.playSquish(false);
     }
   });
 
@@ -325,6 +347,7 @@ async function bootstrap(): Promise<void> {
 
   await subscribeTauriEvents({
     onAgentEvent: (incoming) => {
+      markActive();
       // Lazy catcher: "lazy:<codes>|blocked" from hooks/lazy-check.mjs → a bubble in the user's language.
       let payload = incoming;
       const lazy = fsm.normalizeState(String(incoming.state ?? "")) === "LAZY_SUSPECT" ? parseLazyLabel(incoming.label) : null;
@@ -376,14 +399,15 @@ async function bootstrap(): Promise<void> {
       if (burpAlert) {
         renderer.triggerBurp();
         fsm.showBubble(burpAlert, 7500);
-        if (config.enableSoundEffects) audio.playBurp();
-      } else if (config.enableSoundEffects && (st === "TASK_DONE" || st === "NEED_APPROVAL" || st === "LAZY_SUSPECT")) {
+        if (soundAllowed()) audio.playBurp();
+      } else if (soundAllowed() && (st === "TASK_DONE" || st === "NEED_APPROVAL" || st === "LAZY_SUSPECT")) {
         if (st !== lastNotifiedState) {
           audio.playSquish(st !== "TASK_DONE");
         }
       }
 
       syncV2Overlay();
+      syncTrayTooltip(snap);
       lastNotifiedState = st;
     },
     onHardware: (metrics) => {
@@ -391,13 +415,16 @@ async function bootstrap(): Promise<void> {
       const nextStealth = Boolean(metrics.meetingStealth);
       if (nextStealth !== meetingStealthActive) {
         meetingStealthActive = nextStealth;
+        syncAmbientAudio();
         syncV2Overlay();
+        syncTrayTooltip();
       }
       const gpuText = metrics.gpuPercent !== null ? ` · GPU ${Math.round(metrics.gpuPercent)}%` : "";
       const evo = evolution.getSnapshot();
       loadBadgeEl.textContent = `CPU ${Math.round(metrics.cpuPercent)}%${gpuText} · Lv.${evo.level} · ${tokenTracker.formatAgentBreakdown()}`;
     },
     onPawTap: (tap) => {
+      markActive();
       fsm.handlePawTap(tap.paw);
       care.recordInput(Date.now(), true);
       renderer.spawnTypingRipple(tap.paw);
@@ -421,6 +448,7 @@ async function bootstrap(): Promise<void> {
         soul.recordCursorSwipe(dx, Math.abs(dx));
       }
       lastCursorX = p.x;
+      if (pos.insideWindow) markActive();
       cursorInsidePet = pos.insideWindow;
       // While the bubble ring is open the whole (bigger) window takes clicks: a click on empty
       // space closes the menu instead of reaching the app underneath.
@@ -452,6 +480,7 @@ async function bootstrap(): Promise<void> {
 
   let petHoverTimer: number | null = null;
   canvas.addEventListener("mouseenter", () => {
+    markActive();
     loadBadgeEl.classList.remove("hidden");
     petHoverTimer = window.setTimeout(() => { fsm.setPetting(true); if (soul.forgivePout()) fsm.showBubble("Hmph... okay, forgiven ♥", 3200); }, 700);
   });
@@ -473,7 +502,16 @@ async function bootstrap(): Promise<void> {
       return;
     }
     if (e.button === 0) {
+      markActive();
+      syncAmbientAudio();
       const p = toStage(e.clientX, e.clientY);
+      const mini = renderer.hitTestMiniSession(p.x, p.y);
+      if (mini) {
+        void invokeSafe("focus_terminal_window", { hint: mini.projectName });
+        say(`→ ${mini.projectName}`, 2200);
+        if (soundAllowed()) audio.playSquish(false);
+        return;
+      }
       const hit = renderer.hitTestBellyCapsule(p.x, p.y);
       if (hit) {
         const item = bellyShelf.spitOut(hit.id);
@@ -482,7 +520,7 @@ async function bootstrap(): Promise<void> {
           renderer.triggerSpit();
           await writeClipboardText(item.content);
           say(fill(tr().say.spit, { label: item.label }), 3200);
-          if (config.enableSoundEffects) audio.playSpit();
+          if (soundAllowed()) audio.playSpit();
         }
         return;
       }
@@ -526,13 +564,13 @@ async function bootstrap(): Promise<void> {
     const reply = await analyzeClipboardSnippet(text, config);
     fsm.finishDigesting();
     fsm.handleAgentEvent({ state: "TASK_DONE", label: reply, durationMs: 11_000 });
-    if (config.enableSoundEffects) audio.playSquish(false);
+    if (soundAllowed()) audio.playSquish(false);
   });
 
   const absorbColour = async (hex: string) => {
     absorbedColor = hexToRgb(hex);
     renderer.triggerDyeWave(absorbedColor);
-    if (config.enableSoundEffects) audio.playSquish(false);
+    if (soundAllowed()) audio.playSquish(false);
     await writeClipboardText(hex);
     syncV2Overlay();
     say(fill(tr().say.pickDone, { hex }), 3400);
@@ -591,16 +629,37 @@ async function bootstrap(): Promise<void> {
   };
 
   /** The slime body lives on the WebGL canvas and the face on the 2D one: draw a fresh frame so both can be copied. */
-  const exportCard = () => {
+  const exportCard = async () => {
+    markActive();
     renderer.render(fsm.tick(Date.now()), performance.now(), 0);
-    const ok = downloadSlimeCardPng(glCanvas ? [glCanvas, canvas] : [canvas], {
+    const layers = glCanvas ? [glCanvas, canvas] : [canvas];
+    const stats = {
       dna: config.dna,
       evolution: evolution.getSnapshot(),
       tokens: tokenTracker.getSnapshot(),
       bellyCount: bellyShelf.list().length,
       lazy: lazyStats.getSnapshot(),
-    });
-    say(ok ? tr().say.cardSaved : tr().say.cardFailed, 3200);
+    };
+    let ok = false;
+    if (isTauriEnv()) {
+      const dataUrl = renderSlimeCardDataUrl(layers, stats);
+      if (dataUrl) {
+        try {
+          const savedPath = await invokeSafe<string>("save_card_png", {
+            filename: `slimepulse-card-${stats.tokens.dateKey}.png`,
+            base64Png: dataUrl,
+          });
+          ok = Boolean(savedPath);
+        } catch {
+          ok = false;
+        }
+      }
+    }
+    if (!ok) {
+      ok = downloadSlimeCardPng(layers, stats);
+    }
+    const copied = ok ? await copySlimeCardToClipboard(layers, stats) : false;
+    say(copied ? tr().say.cardCopied : ok ? tr().say.cardSaved : tr().say.cardFailed, 3400);
   };
 
   const openLab = async (tab: "look" | "connect") => {
@@ -609,13 +668,14 @@ async function bootstrap(): Promise<void> {
   };
 
   async function runAction(action: string): Promise<void> {
+    markActive();
     const t = tr();
     if (action === "swallow-belly") {
       const text = await readClipboardText();
       if (!text.trim()) return say(t.clipboardEmpty, 2400);
       const item = bellyShelf.swallow(text.trim().slice(0, 14), text, "text");
       renderer.triggerGulp();
-      if (config.enableSoundEffects) audio.playGulp();
+      if (soundAllowed()) audio.playGulp();
       syncV2Overlay();
       say(fill(t.say.swallowed, { label: item.label }), 3200);
     } else if (action === "eyedropper") {
@@ -630,7 +690,7 @@ async function bootstrap(): Promise<void> {
       say(t.say.split, 2600);
     } else if (action === "fling-wall") {
       renderer.flingToWall(Math.random() > 0.5 ? 240 : -240, -140);
-      if (config.enableSoundEffects) audio.playSplat();
+      if (soundAllowed()) audio.playSplat();
       say(t.say.fling, 2600);
     } else if (action === "toggle-bass") {
       bassEnabled = !bassEnabled;
@@ -641,7 +701,7 @@ async function bootstrap(): Promise<void> {
       syncV2Overlay();
       say(nightMode === "auto" ? t.say.nightAuto : nightMode === "on" ? t.say.nightOn : t.say.nightOff, 2600);
     } else if (action === "export-card") {
-      exportCard();
+      await exportCard();
     } else if (action === "open-connect") {
       await openLab("connect");
     } else if (action === "open-settings") {
@@ -660,7 +720,7 @@ async function bootstrap(): Promise<void> {
     renderer.setDNA(config.dna);
     renderer.enableTypingRipples = config.enableTypingRipples;
     care.setOptions(careOptions());
-    audio.setAmbient(config.ambientSound);
+    syncAmbientAudio();
     // Resizing for a new slime size must start from the normal window, not the menu's bigger one.
     void (menu.isOpen ? closeMenu() : Promise.resolve()).then(() => {
       applyUsabilityPrefs();
@@ -672,7 +732,24 @@ async function bootstrap(): Promise<void> {
   let lastCareTick = 0;
   const loop = (now: number) => {
     const snapshot = fsm.tick(Date.now());
-    const minInterval = snapshot.state === "SLEEPING" ? 1000 / 20 : config.ecoMode ? 1000 / 24 : 1000 / 60;
+    // Adaptive idle FPS: smoothly step WebGL2 raymarching down to 20 FPS after 5s of quiet IDLE,
+    // waking immediately to 60 FPS on cursor hover, typing, bubble animations, or agent events.
+    const isQuietIdle =
+      snapshot.state === "IDLE" &&
+      !cursorInsidePet &&
+      !menu.isOpen &&
+      !picking &&
+      !bassEnabled &&
+      !snapshot.bubbleText &&
+      now - lastActivityAt > 5000;
+    const minInterval =
+      snapshot.state === "SLEEPING"
+        ? 1000 / 15
+        : isQuietIdle
+          ? 1000 / 20
+          : config.ecoMode
+            ? 1000 / 24
+            : 1000 / 60;
     const dt = now - lastRender;
 
     if (dt >= minInterval) {
@@ -708,7 +785,7 @@ async function bootstrap(): Promise<void> {
         if (nudge?.text) {
           const water = nudge.kind === "water";
           fsm.showBubble(water ? `${nudge.text}\n${CARE_WATER_HINT[locale]}` : nudge.text, water ? 12_000 : 8_000);
-          if (config.enableSoundEffects) audio.playSquish(false);
+          if (soundAllowed()) audio.playSquish(false);
         }
       }
 

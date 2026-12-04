@@ -86,9 +86,28 @@ export function renderSlimeCardDataUrl(
   ctx.font = "15px ui-monospace, monospace";
   ctx.fillText(`WEEKLY CODING CARD · ${stats.tokens.dateKey}`, rx, 106);
 
+  // Build 7-day rolling totals & sparkline bars from dailyHistory (falls back cleanly to today).
+  const dayMs = 24 * 60 * 60 * 1000;
+  const baseDate = new Date(`${stats.tokens.dateKey}T12:00:00`);
+  const anchorMs = Number.isNaN(baseDate.getTime()) ? Date.now() : baseDate.getTime();
+  const hist = stats.tokens.dailyHistory ?? {};
+  const sparkDays: Array<{ key: string; costUsd: number; tokens: number }> = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date(anchorMs - i * dayMs);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const entry = k === stats.tokens.dateKey
+      ? { tokens: stats.tokens.todayTokens, costUsd: stats.tokens.todayCostUsd }
+      : (hist[k] ?? { tokens: 0, costUsd: 0 });
+    sparkDays.push({ key: k, costUsd: entry.costUsd, tokens: entry.tokens });
+  }
+  const weekCost = sparkDays.reduce((s, d) => s + d.costUsd, 0);
+  const weekTokens = sparkDays.reduce((s, d) => s + d.tokens, 0);
+  const fmtTok = (n: number) =>
+    n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(1)}K` : String(n);
+
   const metrics: Array<[string, string]> = [
     ["SLIME LEVEL", `Lv.${stats.evolution.level}  (${stats.evolution.xp} XP · ${stats.evolution.commits} commits)`],
-    ["TOKENS EATEN", `${stats.tokens.todayTokens.toLocaleString()} toks · $${stats.tokens.todayCostUsd.toFixed(2)}`],
+    ["7D SPEND · TODAY", `7D $${weekCost.toFixed(2)} (${fmtTok(weekTokens)}) · Today $${stats.tokens.todayCostUsd.toFixed(2)}`],
     ["LANGUAGE TINT", stats.evolution.activeLanguage.toUpperCase()],
     ["BELLY & DNA", `${stats.bellyCount}/3 capsules · ${stats.dna.flavor} + ${stats.dna.accessory}`],
   ];
@@ -117,8 +136,26 @@ export function renderSlimeCardDataUrl(
     ctx.fillText(label, rx + 14, y + (five ? 15 : 16));
 
     ctx.fillStyle = "#f0fdf4";
-    ctx.font = "bold 14px ui-monospace, monospace";
+    ctx.font = "bold 13.5px ui-monospace, monospace";
     ctx.fillText(val, rx + 14, y + (five ? 31 : 34));
+
+    // Render 7-day mini emerald sparkline bars on the right side of the 7D SPEND row.
+    if (idx === 1) {
+      const maxVal = Math.max(0.01, ...sparkDays.map((d) => d.costUsd || d.tokens * 1e-6));
+      const barW = 6;
+      const barGap = 4;
+      const maxH = rowH - 12;
+      const startX = rx + 404 - 14 - (7 * barW + 6 * barGap);
+      const baseY = y + rowH - 6;
+      sparkDays.forEach((d, bi) => {
+        const v = d.costUsd || d.tokens * 1e-6;
+        const h = v > 0 ? Math.max(4, Math.round((v / maxVal) * maxH)) : 3;
+        ctx.fillStyle = bi === 6 ? "#4ade80" : v > 0 ? "rgba(56, 189, 248, 0.72)" : "rgba(148, 163, 184, 0.22)";
+        ctx.beginPath();
+        ctx.roundRect(startX + bi * (barW + barGap), baseY - h, barW, h, 2);
+        ctx.fill();
+      });
+    }
   });
 
   // Footer badge
@@ -142,4 +179,24 @@ export function downloadSlimeCardPng(
   a.click();
   a.remove();
   return true;
+}
+
+/** Copies the rendered PNG card straight to the system clipboard for instant Ctrl+V sharing. */
+export async function copySlimeCardToClipboard(
+  petCanvas: HTMLCanvasElement | HTMLCanvasElement[],
+  stats: SlimeCardStats
+): Promise<boolean> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+    return false;
+  }
+  const url = renderSlimeCardDataUrl(petCanvas, stats);
+  if (!url) return false;
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    return true;
+  } catch {
+    return false;
+  }
 }

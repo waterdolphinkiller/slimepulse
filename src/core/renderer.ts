@@ -1,4 +1,4 @@
-import type { PetState, SlimeDNA } from "./types.ts";
+import type { PetState, SessionRecord, SlimeDNA } from "./types.ts";
 import { DEFAULT_DNA } from "./types.ts";
 import type { StateSnapshot } from "./stateMachine.ts";
 import { WebGLSlimeShader } from "./webglSlimeEngine.ts";
@@ -99,6 +99,10 @@ export class SlimeRenderer {
     return this.slime.hitTestBellyCapsule(localX, localY);
   }
 
+  public hitTestMiniSession(localX: number, localY: number): SessionRecord | null {
+    return this.slime.hitTestMiniSession(localX, localY);
+  }
+
   public setCursorLook(localX: number, localY: number): void {
     const cx = this.canvas.width / 2;
     const cy = this.canvas.height * 0.56;
@@ -117,6 +121,7 @@ export class SlimeRenderer {
 
   public isPointOnSlime(localX: number, localY: number): boolean {
     if (this.slime.isStuckToWall()) return true;
+    if (this.slime.hitTestMiniSession(localX, localY) !== null) return true;
     const cx = this.canvas.width / 2;
     const cy = this.canvas.height - 76;
     const dx = (localX - cx) / 86;
@@ -202,17 +207,18 @@ export class SlimeRenderer {
     this.slime.render(this.ctx, snapshot, this.dna, now, dtMs, this.lookX, this.lookY, this.v2Overlay, this.soulSnap, Boolean(this.glShader));
 
     if (this.glShader) {
+      const fx = this.slime.getShaderEffects();
       this.glShader.render({
         nowMs: now,
         dna: this.dna,
         overlay: this.v2Overlay,
         squash: Math.sin(now / 360) * 0.06,
-        splitXNorm: 0,
-        pokeXNorm: this.lookX,
-        pokeYNorm: -this.lookY,
-        pokeStrength: 0,
-        melt: this.v2Overlay.meetingStealth ? 1 : 0,
-        wallSide: this.slime.isStuckToWall() ? 1 : 0,
+        splitXNorm: fx.splitXNorm,
+        pokeXNorm: fx.pokeXNorm,
+        pokeYNorm: fx.pokeYNorm,
+        pokeStrength: fx.pokeStrength,
+        melt: fx.melt,
+        wallSide: fx.wallSide,
         wallYNorm: 0,
         showGrid: false,
         body: this.slime.getBodyGeometry(),

@@ -121,7 +121,7 @@ runTest("v4.0.1 Hardening Audit: UTF-8 safe log_watcher, EyeDropper/Bass in main
   const setHtml = fs.readFileSync(path.join(ROOT, "settings.html"), "utf8");
   const setTs = fs.readFileSync(path.join(ROOT, "src/settings.ts"), "utf8");
 
-  assert.ok(lw.includes("fs::read(&file)") && lw.includes("from_utf8_lossy") && !lw.includes("&raw[start..]"), "log_watcher must use byte-safe UTF-8 reading!");
+  assert.ok(lw.includes("SeekFrom::Start") && lw.includes("from_utf8_lossy") && !lw.includes("&raw[start..]"), "log_watcher must use incremental byte-safe UTF-8 reading!");
   assert.ok(mainTs.includes("EyeDropper") && mainTs.includes("toggle-bass") && mainTs.includes("setInterval(() => syncV2Overlay(), 60_000)"));
   assert.ok(setHtml.includes("budget-alert-usd") && setHtml.includes("meeting-stealth-enabled") && setHtml.includes("night-glow-enabled"));
   assert.ok(setTs.includes("budgetAlertUsd") && setTs.includes("autoMeetingStealth") && setTs.includes("autoNightGlow"));

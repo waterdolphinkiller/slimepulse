@@ -91,6 +91,7 @@ const transInput = byId<HTMLInputElement>("translucency-range");
 const bubbleInput = byId<HTMLInputElement>("bubble-range");
 const dnaInput = byId<HTMLInputElement>("dna-code");
 const dnaNote = byId<HTMLParagraphElement>("dna-note");
+const autostartChk = byId<HTMLInputElement>("autostart-enabled");
 const lockChk = byId<HTMLInputElement>("lock-position");
 const ecoChk = byId<HTMLInputElement>("eco-mode");
 const soundChk = byId<HTMLInputElement>("sound-enabled");
@@ -434,6 +435,9 @@ const AGENT_LOOK: Record<AgentId, { mono: string; color: string }> = {
   codex: { mono: "Cx", color: "#3f6fd8" },
   gemini: { mono: "G", color: "#7c4dce" },
   cursor: { mono: "Cu", color: "#3a4452" },
+  windsurf: { mono: "Ws", color: "#0f766e" },
+  antigravity: { mono: "Ag", color: "#2563eb" },
+  cline: { mono: "Cl", color: "#9333ea" },
 };
 
 let nodeVersion: string | null = null;
@@ -665,7 +669,7 @@ function renderCard(agent: AgentId): void {
     btn.addEventListener("click", () => void connectAll(agent));
     actions.append(btn);
   }
-  if (level !== "none" && agent !== "cursor") {
+  if (level !== "none" && AGENT_FEATURES[agent].includes("events")) {
     const btn = h("button", { type: "button", class: "btn ghost", disabled: isBusy }, t.test);
     btn.addEventListener("click", () => void sendTest(agent));
     actions.append(btn);
@@ -717,13 +721,39 @@ localeSel.addEventListener("change", () => {
   scheduleSave();
 });
 
+autostartChk.disabled = !tauri;
+if (tauri) {
+  void invokeSafe<boolean>("get_autostart_enabled")
+    .then((on) => {
+      if (typeof on === "boolean") autostartChk.checked = on;
+    })
+    .catch(() => {});
+}
+autostartChk.addEventListener("change", (e) => {
+  e.stopPropagation();
+  const want = autostartChk.checked;
+  autostartChk.disabled = true;
+  void invokeSafe<boolean>("set_autostart_enabled", { enabled: want })
+    .then((actual) => {
+      autostartChk.checked = typeof actual === "boolean" ? actual : want;
+      saveState.textContent = `✓ ${t.saved}`;
+      saveState.className = "save-state saved";
+    })
+    .catch(() => {
+      autostartChk.checked = !want;
+    })
+    .finally(() => {
+      autostartChk.disabled = false;
+    });
+});
+
 for (const panel of ["panel-look", "panel-habits", "panel-ai"]) {
   byId(panel).addEventListener("input", (e) => {
-    if (e.target === dnaInput) return;
+    if (e.target === dnaInput || e.target === autostartChk) return;
     onFormChange();
   });
   byId(panel).addEventListener("change", (e) => {
-    if (e.target === dnaInput) return;
+    if (e.target === dnaInput || e.target === autostartChk) return;
     onFormChange();
   });
 }

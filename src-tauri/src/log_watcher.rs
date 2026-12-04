@@ -1,7 +1,8 @@
 use crate::AgentEventPayload;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::fs;
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
@@ -9,7 +10,8 @@ use tracing::info;
 
 /// Passively scans local AI coding agent session logs (Claude Code, Codex CLI, OpenCode)
 /// without requiring API keys or manual `/usage` scripts.
-/// Uses raw byte-slice reads + `from_utf8_lossy` so multi-byte UTF-8 characters (CJK/Emoji)
+/// Uses incremental `SeekFrom::Start` byte reads + `from_utf8_lossy` so large `.jsonl`
+/// session files are never re-read from byte 0 and multi-byte UTF-8 characters (CJK/Emoji)
 /// can NEVER cause a string-slicing panic on log truncation or rotation.
 fn candidate_log_roots() -> Vec<(&'static str, PathBuf)> {
     let Some(home) = dirs::home_dir() else {
@@ -44,8 +46,28 @@ fn collect_recent_jsonl(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn estimate_cost_usd(input_tokens: u64, output_tokens: u64) -> f64 {
-    let raw = (input_tokens as f64 / 1_000_000.0) * 3.0 + (output_tokens as f64 / 1_000_000.0) * 15.0;
+/// Model- and prompt-cache-aware USD cost estimate so Token Stomach tracks real `/cost` closely.
+fn estimate_cost_usd(
+    input_tokens: u64,
+    output_tokens: u64,
+    cache_read_tokens: u64,
+    cache_creation_tokens: u64,
+    model: Option<&str>,
+) -> f64 {
+    let m = model.unwrap_or("").to_lowercase();
+    let (in_rate, out_rate, cache_read_rate, cache_write_rate) = if m.contains("opus") {
+        (15.0, 75.0, 1.5, 18.75)
+    } else if m.contains("haiku") {
+        (0.8, 4.0, 0.08, 1.0)
+    } else if m.contains("mini") || m.contains("flash") {
+        (0.15, 0.6, 0.04, 0.15)
+    } else {
+        (3.0, 15.0, 0.3, 3.75)
+    };
+    let raw = (input_tokens as f64 / 1_000_000.0) * in_rate
+        + (output_tokens as f64 / 1_000_000.0) * out_rate
+        + (cache_read_tokens as f64 / 1_000_000.0) * cache_read_rate
+        + (cache_creation_tokens as f64 / 1_000_000.0) * cache_write_rate;
     (raw * 10_000.0).round() / 10_000.0
 }
 
@@ -56,7 +78,7 @@ fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
         .or_else(|| val.get("message").and_then(|m| m.get("usage")))
         .or_else(|| val.get("payload").and_then(|p| p.get("usage")));
 
-    let input_toks = usage
+    let raw_input_toks = usage
         .and_then(|u| u.get("input_tokens").or_else(|| u.get("prompt_tokens")))
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
@@ -64,7 +86,34 @@ fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
         .and_then(|u| u.get("output_tokens").or_else(|| u.get("completion_tokens")))
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
-    let total_toks = input_toks + output_toks;
+    // Anthropic logs cache_read_input_tokens / cache_creation_input_tokens separately from input_tokens.
+    let anthropic_cache_read = usage
+        .and_then(|u| u.get("cache_read_input_tokens"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let cache_creation_toks = usage
+        .and_then(|u| u.get("cache_creation_input_tokens"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    // OpenAI / Codex nests cached_tokens as a subset of input_tokens / prompt_tokens.
+    let openai_cached = usage
+        .and_then(|u| {
+            u.get("input_tokens_details")
+                .or_else(|| u.get("prompt_tokens_details"))
+        })
+        .and_then(|d| d.get("cached_tokens"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+
+    let billable_input = raw_input_toks.saturating_sub(openai_cached);
+    let cache_read_toks = anthropic_cache_read.saturating_add(openai_cached);
+    let total_toks = billable_input + cache_read_toks + cache_creation_toks + output_toks;
+
+    let model = val
+        .get("model")
+        .or_else(|| val.get("message").and_then(|m| m.get("model")))
+        .or_else(|| val.get("payload").and_then(|p| p.get("model")))
+        .and_then(|v| v.as_str());
 
     let explicit_cost = val
         .get("costUSD")
@@ -82,8 +131,25 @@ fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
         return None;
     }
 
-    let cost = explicit_cost.unwrap_or_else(|| estimate_cost_usd(input_toks, output_toks));
+    let cost = explicit_cost.unwrap_or_else(|| {
+        estimate_cost_usd(
+            billable_input,
+            output_toks,
+            cache_read_toks,
+            cache_creation_toks,
+            model,
+        )
+    });
     Some((total_toks, cost, file_path))
+}
+
+fn read_incremental_bytes(path: &Path, start: u64, len: u64) -> std::io::Result<Vec<u8>> {
+    let mut f = File::open(path)?;
+    f.seek(SeekFrom::Start(start))?;
+    let expected = len.saturating_sub(start).min(4 * 1024 * 1024) as usize;
+    let mut buf = Vec::with_capacity(expected);
+    f.read_to_end(&mut buf)?;
+    Ok(buf)
 }
 
 pub async fn start_passive_log_watcher(app: AppHandle) {
@@ -94,7 +160,8 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
         let roots = candidate_log_roots();
         for (agent_name, root) in roots {
             let mut files = Vec::new();
-            collect_recent_jsonl(&root, 3, &mut files);
+            // Depth 5 covers nested layouts like ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl.
+            collect_recent_jsonl(&root, 5, &mut files);
 
             for file in files {
                 let Ok(meta) = fs::metadata(&file) else {
@@ -108,15 +175,15 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                 }
 
                 let prev = *offsets.get(&file).unwrap_or(&0);
-                if len <= prev {
-                    offsets.insert(file, len);
+                if len == prev {
                     continue;
                 }
+                // Handle log truncation / rotation gracefully by rewinding to byte 0.
+                let start = if len < prev { 0 } else { prev };
 
-                // UTF-8 safe byte-slice read: never panics on multi-byte character boundaries
-                if let Ok(bytes) = fs::read(&file) {
-                    let start = (prev as usize).min(bytes.len());
-                    let slice = String::from_utf8_lossy(&bytes[start..]);
+                // Incremental UTF-8 safe byte read: never reloads entire file or panics on multi-byte boundaries.
+                if let Ok(bytes) = read_incremental_bytes(&file, start, len) {
+                    let slice = String::from_utf8_lossy(&bytes);
                     let mut sum_tokens: u64 = 0;
                     let mut sum_cost: f64 = 0.0;
                     let mut latest_file: Option<String> = None;

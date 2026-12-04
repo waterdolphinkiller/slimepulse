@@ -301,7 +301,13 @@ export class WebGLSlimeShader {
   }
 
   public static create(canvas: HTMLCanvasElement): WebGLSlimeShader | null {
-    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false, antialias: true });
+    // preserveDrawingBuffer ensures Weekly Card PNG snapshots never capture a cleared WebGL backbuffer.
+    const gl = canvas.getContext("webgl2", {
+      alpha: true,
+      premultipliedAlpha: false,
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
     if (!gl) return null;
 
     const compile = (type: number, src: string) => {

@@ -36,50 +36,51 @@ SlimePulse 免费，支持 Windows、macOS 和 Linux。到 **[最新版本页面
 
 ### 第一次打开（安装包暂未签名）
 
-SlimePulse 还没有购买苹果和微软的付费签名证书，所以第一次打开时系统会弹出警告。安装包都是 GitHub Actions 直接从本仓库源码构建的（[构建记录](https://github.com/waterdolphinkiller/slimepulse/actions/workflows/release.yml)）。下面的步骤只需要做一次。
+SlimePulse 尚未购买苹果和微软的付费签名证书，首次启动系统会弹出一次提醒。安装包全部由 GitHub Actions 从本仓库源码直接构建（[构建记录](https://github.com/waterdolphinkiller/slimepulse/actions/workflows/release.yml)），并附带 `SHA256SUMS.txt` 校验文件。
 
-**Windows**：如果看到「Windows 已保护你的电脑」，点 **更多信息**，再点 **仍要运行**。
+<details>
+<summary><b>展开查看 Windows / macOS / Linux 首次启动步骤（只需做一次）</b></summary>
 
-**macOS**：把 SlimePulse 拖进「应用程序」后打开。如果提示 Apple「无法检查其是否包含恶意软件」：
+- **Windows**：如果看到「Windows 已保护你的电脑」，点 **更多信息 → 仍要运行**。
+- **macOS**：把 SlimePulse 拖进「应用程序」后打开。
+  - macOS 15 Sequoia 及以上：**系统设置 → 隐私与安全性 → 仍要打开**。
+  - macOS 14 及以下：按住 Control 点击 SlimePulse → **打开** → **打开**。
+  - 如果提示「已损坏，无法打开」，在终端运行一次：
+    ```bash
+    xattr -dr com.apple.quarantine /Applications/SlimePulse.app
+    ```
+  - 若请求「输入监控 / 辅助功能」权限，仅用于打字时播放小爪子动画；Rust 层收到按键后立刻丢弃键码，不授权也不影响其他功能。
+- **Linux**：AppImage 先执行 `chmod +x SlimePulse_*.AppImage` 再运行；Debian / Ubuntu 用 `sudo apt install ./SlimePulse_*.deb`。纯 Wayland 会话下打字动画自动关闭，其他功能正常。
 
-- macOS 15 Sequoia 及以上：打开 **系统设置 → 隐私与安全性**，往下滚，点 **仍要打开**，再确认一次。
-- macOS 14 及以下：在「应用程序」里按住 Control 点 SlimePulse，选 **打开**，再点一次 **打开**。
-- 如果提示「已损坏，无法打开」，在终端里运行一次下面这行，然后重新打开：
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/SlimePulse.app
-  ```
+</details>
 
-如果 macOS 请求「输入监控」或「辅助功能」权限，那只是用来在你打字时播放小爪子敲击动画。SlimePulse 不会读取你按了哪个键；不授权的话，其他功能照常可用。
+## 🤖 连接你的 AI 编程 Agent（史莱姆实验室一键开关）
 
-**Linux**：AppImage 先运行 `chmod +x SlimePulse_*.AppImage` 再启动。Debian / Ubuntu 可以用 `sudo apt install ./SlimePulse_*.deb` 安装 `.deb`。纯 Wayland 会话下打字动画会关闭，其他功能正常。
+点击系统托盘 **Connect Agents...**（或右键史莱姆 → `🔌 连接助手`），直接在图形界面里一键开关所有功能——**无需 `git clone` 仓库**。内置脚本会自动同步到 `~/.slimepulse/runtime/`，即使更新版本或使用 Linux AppImage 也不会路径失效。
 
-## 🤖 连接你的 AI 编程 Agent
-
-| Agent | SlimePulse 怎么感知它 | 怎么设置 |
+| Agent | 开箱即用 / 一键开关能力 | 环境要求 |
 | :--- | :--- | :--- |
-| Claude Code | Hook 事件 + `~/.claude/projects` 会话日志 | 托盘图标 → **One-Click Claude Code Hooks** |
-| OpenAI Codex CLI | `~/.codex/sessions` 会话日志 | 不用设置，自动识别 |
-| OpenCode | `~/.local/share/opencode` 会话日志 | 不用设置，自动识别 |
-| Cursor、Gemini CLI | 安装包内置的 MCP 服务（需要 Node.js 18+） | 设置窗口 → **1-Click Setup Cursor MCP**（或 Gemini） |
+| **Claude Code** | 实时反应、Token 账单（`~/.claude/projects`）、**`rm -rf` 拦截**、**偷懒捕手**（提示或打回） | 实时反应与账单：零依赖 · 拦截与偷懒捕手：Node.js 18+ |
+| **OpenAI Codex CLI** | 自动监听 `~/.codex/sessions` 日志，并支持一键开关 **拦截 / 偷懒捕手 / 多会话转发** | 日志监听：零依赖 · Hook：Node.js 18+（在 Codex 执行 `/hooks` 信任） |
+| **OpenCode** | 自动监听 `~/.local/share/opencode` 日志 | 零依赖 |
+| **Cursor、Windsurf、Antigravity、Cline、Gemini CLI** | 内置 MCP 服务（Gemini 另含 `rm -rf` 拦截与事件转发） | Node.js 18+ |
 
-「执行前拦截危险命令」、[偷懒捕手](#-偷懒捕手claude-code--codex)、多会话总览（`npm run sessions`）以及 Codex / Gemini 事件转发，是本仓库里的 Node.js 脚本。要用的话先克隆仓库（`git clone https://github.com/waterdolphinkiller/slimepulse`），再按下面的说明配置。
+> 如果想在命令行里使用多会话总览（`npm run sessions`）或历史会话偷懒体检（`npm run lazy-report`），再克隆仓库即可。
 
 ## ✨ 为什么是史莱姆？（像素贴图桌宠做不到的事）
-1. **零配置 Token 花费追踪（Rust `log_watcher`）**：后台增量扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志，自动让史莱姆随费用膨胀（`1.0x→1.38x`）并在透明肚内漂浮金色 `$` 颗粒；单次会话超 `$2.00` 自动触发搞笑“打嗝”防爆账单警报。
-2. **危险命令警报与拦截（Dangerous Command Guard）**：实时检测 Agent 工具调用中的 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm`，瞬间弹出红色 `⚠️ DANGER` 警报，点击气泡直达对应终端/IDE。警报本身不会阻止命令。
-   - 如需真正拦截，可在 Claude Code、Codex CLI 或 Gemini CLI 中启用可选的执行前 hook `hooks/guard-dangerous-command.mjs`。一条命令安装：`node hooks/install.mjs --agent claude|codex|gemini --guard --write`，会先展示改动、保留已有 hook 并备份；Codex 需在 `/hooks` 中信任后生效。
-   - 它解析命令参数，能识别 `rm -fr`、`rm -r -f`、PowerShell `Remove-Item -Recurse` 等变体。手动配置见 [`examples/claude-code-guard-hook.json`](examples/claude-code-guard-hook.json)；设置 `SLIMEPULSE_GUARD_MODE=ask` 可改为请你确认后再执行。
-3. **透明果冻肚皮 3 槽位暂存胶囊**：最多吞入 3 条报错日志、代码或剪贴板片段（肚内实时可见悬浮小胶囊），随时一键“吐”回系统剪贴板。
-4. **代码语言染色吸收 + Commit 进化解锁**：编辑 `.rs` / `.py` / `.ts` / `.go` 文件时果冻实时混合语言光学色泽；完成任务与提交累计本地 XP（`Lv.1→Lv.5`），自动解锁小草芽 → 墨镜 → 耳机 → 巫师帽 → 小皇冠。
-5. **一键导出“本周史莱姆编程战报卡 PNG”**：纯代码合成 `800×420` 暗黑玻璃战报图，展示当前史莱姆造型、等级、消耗 Token、主力语言与 Slime DNA，发 X / Discord / 朋友圈自带传播力。
-6. **贴壁拍扁 & 重力滑落物理 + 多终端分裂**：甩向屏幕左右边缘会“啪叽”粘在墙上缓缓滑落；同时开多个 AI 终端时分裂出带项目标签的迷你史莱姆，点一下就跳到对应终端。
-7. **偷懒捕手**：Claude Code 或 Codex 说“做完了”，却没跑测试、偷偷跳过测试或留下 `TODO` 时，史莱姆会挑眉指出来，详见[下文](#-偷懒捕手claude-code--codex)。
+1. **零配置 Token 花费追踪（Rust 增量 `log_watcher`）**：以 `Seek` 增量方式扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志（支持 Prompt Cache 与分模型计费），随费用膨胀（`1.0x→1.38x`）并漂浮金色 `$` 颗粒；单次会话超 `$2.00` 触发搞笑“打嗝”警报。
+2. **危险命令警报与拦截（Dangerous Command Guard）**：默认检测到 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm` 即闪红警报；在 **史莱姆实验室 → 连接助手** 里打开开关即可在 Claude Code、Codex CLI、Gemini CLI 中**真正执行前拦截**（支持 `rm -fr`、PowerShell `Remove-Item -Recurse` 等变体，无需手改 JSON）。
+3. **偷懒捕手（Lazy Catcher）**：Claude Code 或 Codex 说“做完了”但没跑测试、跑完又改代码、偷偷 `skip` 测试或留 `TODO` 时，史莱姆挑眉指出来；开启“打回模式”可自动把 Agent 退回去做完，详见[下文](#-偷懒捕手claude-code--codex)。
+4. **透明果冻肚皮 3 槽位暂存胶囊**：最多吞入 3 条报错日志、代码或剪贴板片段（肚内实时可见悬浮胶囊），点一下即可“吐”回剪贴板。
+5. **代码语言染色吸收 + Commit 进化解锁**：编辑 `.rs` / `.py` / `.ts` / `.go` 文件时果冻实时混合语言色泽；完成任务累计本地 XP（`Lv.1→Lv.5`），自动解锁小草芽 → 墨镜 → 耳机 → 巫师帽 → 小皇冠。
+6. **一键导出并复制 7 天柱状图真·周卡 PNG**：纯代码合成 `800×420` 暗黑玻璃战报图（内置最近 7 天花费迷你柱状图），三端原生稳定写入“下载”文件夹并**自动复制到系统剪贴板**，去 X / 微信 / Discord 直接 `Ctrl+V` 分享。
+7. **自适应省电帧率 + 开机自启 + 全局热键 + 多终端直达**：静置 5 秒自动降到 20 FPS 护续航；支持「开机自动启动」、任意软件内按 `Ctrl/Cmd+Shift+S` 全局显示/隐藏、托盘悬停实时查看今日花费与待审批数；点击分裂出的迷你史莱姆直达对应项目窗口。
 
 ### 更多史莱姆玩法
-- **光学取色器**：实时吸取颜色变成自身果冻光学色泽并复制 `#HEX`。
+- **光学取色器（Windows、macOS 与浏览器版）**：实时吸取颜色变成自身果冻光学色泽并复制 `#HEX`。
 - **物理扯断分裂再融合**：拉出液桥啪地扯成两只，松手后小果冻蹦跳回来“咕噜”融回本体。
 - **肚皮胶囊直点吐出**：直接点击透明肚子里漂浮的任意一颗胶囊，精准吐回剪贴板。
-- **会议/录屏自动融化隐身**：复用 `sysinfo` 检测 Zoom / OBS / Teams / Loom / Screen Studio，自动融化成底边水洼并静音，防社死。
+- **智能会议/录屏融化隐身**：仅在活跃通话、屏幕共享（`CptHost`）、OBS 或 Screen Studio 运行时融化静音，不会因为 Teams/Zoom 挂在后台托盘就一直误隐身。
 - **深夜荧光水母模式 + 连续 3 次报错创可贴共情 + 本地堆栈 3 行 Prompt 压缩器 + 声波共振水波纹**。
 
 ## 🤨 偷懒捕手（Claude Code / Codex）
@@ -132,7 +133,7 @@ npm run tauri build     # 为当前电脑打包安装包
 
 ## 🔒 隐私承诺
 
-打字动画在 Rust 层收到按键后立即丢弃键码（`EventType::KeyPress(_)`）。零遥测、零账号，数据不出你的电脑：Agent 事件只发到本机 `127.0.0.1:47890`。
+打字动画在 Rust 层收到按键后立即丢弃键码（`EventType::KeyPress(_)`）。零遥测、零账号，默认数据完全不出你的电脑：Agent 事件仅发送到本机 `127.0.0.1:47890`（且已收紧浏览器 CORS 仅允许本应用窗口访问）。史莱姆实验室里的 AI 报错诊断功能完全可选，不填写自己的 API Key（或本地 Ollama）不会发起任何外部请求。
 
 ## ❓ 常见问题
 

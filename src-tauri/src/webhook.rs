@@ -1,7 +1,7 @@
 use crate::AgentEventPayload;
 use axum::{
     extract::State,
-    http::StatusCode,
+    http::{header, HeaderValue, Method, StatusCode},
     routing::{get, post},
     Json, Router,
 };
@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use std::net::SocketAddr;
 use std::path::Path;
 use tauri::{AppHandle, Emitter};
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tracing::{info, warn};
 
 #[derive(Clone)]
@@ -247,12 +247,26 @@ async fn handle_claude_hook(
 }
 
 pub async fn start_webhook_server(app: AppHandle, port: u16) {
+    // Restrict browser CORS to the Tauri webview & local Vite dev server so arbitrary websites
+    // cannot forge desktop pet events on 127.0.0.1. Non-browser clients (curl/Node hooks) are unaffected.
+    let allowed_origins = AllowOrigin::list([
+        HeaderValue::from_static("tauri://localhost"),
+        HeaderValue::from_static("http://tauri.localhost"),
+        HeaderValue::from_static("https://tauri.localhost"),
+        HeaderValue::from_static("http://localhost:1420"),
+        HeaderValue::from_static("http://127.0.0.1:1420"),
+    ]);
+    let cors = CorsLayer::new()
+        .allow_origin(allowed_origins)
+        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_headers([header::CONTENT_TYPE]);
+
     let router = Router::new()
         .route("/health", get(health))
         .route("/event", post(handle_generic_event))
         .route("/usage", post(handle_usage))
         .route("/claude-hook", post(handle_claude_hook))
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .with_state(AppState { app });
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));

@@ -39,6 +39,7 @@ export interface LocaleStrings {
     nightOn: string;
     nightOff: string;
     cardSaved: string;
+    cardCopied: string;
     cardFailed: string;
     pickStart: string;
     pickLive: string; // {hex}
@@ -86,12 +87,13 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightOn: "Night glow on",
       nightOff: "Night glow off",
       cardSaved: "Weekly card saved to Downloads",
+      cardCopied: "Weekly card saved & copied to clipboard!",
       cardFailed: "Couldn't save the card",
       pickStart: "Rest the cursor on a colour for 1 second (Esc cancels)",
       pickLive: "{hex} · hold still to pick it",
       pickDone: "Absorbed {hex}, copied",
       pickCancel: "Colour pick cancelled",
-      pickUnsupported: "Colour picking works on Windows for now",
+      pickUnsupported: "Colour picking works on Windows & macOS (grant Screen Recording on macOS)",
     },
     onboard1: "Hi! Sweep your cursor across me to poke the jelly~",
     onboard2: "Right-click me for the bubble menu",
@@ -131,12 +133,13 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightOn: "夜光：开",
       nightOff: "夜光：关",
       cardSaved: "周卡已存到“下载”文件夹",
+      cardCopied: "周卡已保存并复制到剪贴板，可直接粘贴分享！",
       cardFailed: "周卡保存失败",
       pickStart: "把鼠标停在要吸的颜色上 1 秒（Esc 取消）",
       pickLive: "{hex} · 停住就吸进来",
       pickDone: "吸到了 {hex}，已复制",
       pickCancel: "取消吸色",
-      pickUnsupported: "吸色目前只支持 Windows",
+      pickUnsupported: "吸色支持 Windows 与 macOS（macOS 需授录屏权限）",
     },
     onboard1: "嗨！把鼠标划过我，试试果冻凹陷的手感~",
     onboard2: "右键我会弹出泡泡菜单",
@@ -176,12 +179,13 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightOn: "夜光：オン",
       nightOff: "夜光：オフ",
       cardSaved: "週間カードをダウンロードに保存しました",
+      cardCopied: "週間カードを保存＆コピーしました（そのまま貼り付けOK）",
       cardFailed: "カードを保存できませんでした",
       pickStart: "吸いたい色の上でカーソルを 1 秒止めてね（Esc で中止）",
       pickLive: "{hex} · 止めると吸い込みます",
       pickDone: "{hex} を吸ってコピーしました",
       pickCancel: "色の吸い取りを中止しました",
-      pickUnsupported: "色の吸い取りは今のところ Windows のみです",
+      pickUnsupported: "色の吸い取りは Windows と macOS に対応しています",
     },
     onboard1: "こんにちは！カーソルでなでてゼリーをぷにぷにしてみて〜",
     onboard2: "右クリックで泡のメニューが出ます",

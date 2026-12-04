@@ -206,6 +206,9 @@ export class SoftBodySlimeEngine {
   private dyeWaveColor: [number, number, number] | null = null;
 
   private lastCapsuleRects: BellyCapsuleRect[] = [];
+  private lastMiniSessions: Array<{ x: number; y: number; radius: number; session: SessionRecord }> = [];
+  private lastW = 280;
+  private lastH = 280;
 
   constructor() {
     for (let i = 0; i < 14; i++) {
@@ -330,6 +333,39 @@ export class SoftBodySlimeEngine {
       }
     }
     return null;
+  }
+
+  public hitTestMiniSession(localX: number, localY: number): SessionRecord | null {
+    for (const m of this.lastMiniSessions) {
+      if (Math.hypot(localX - m.x, localY - m.y) <= m.radius) {
+        return m.session;
+      }
+    }
+    return null;
+  }
+
+  /** Real-time split, cursor poke indentation, and smooth stealth melt parameters for the WebGL2 shader. */
+  public getShaderEffects(): {
+    splitXNorm: number;
+    pokeXNorm: number;
+    pokeYNorm: number;
+    pokeStrength: number;
+    melt: number;
+    wallSide: -1 | 0 | 1;
+  } {
+    const half = Math.min(this.lastW, this.lastH) / 2 || 140;
+    const camScale = 1.222;
+    const splitXNorm = this.splitActive ? (this.splitX / half) * camScale : 0;
+    const pokeXNorm = this.pokeStrength > 0.01 ? ((this.pokeX - this.lastW / 2) / half) * camScale : 0;
+    const pokeYNorm = this.pokeStrength > 0.01 ? ((this.lastH / 2 - this.pokeY) / half) * camScale + 0.02 : 0;
+    return {
+      splitXNorm,
+      pokeXNorm,
+      pokeYNorm,
+      pokeStrength: this.pokeStrength,
+      melt: this.stealthMelt,
+      wallSide: this.wallSide === "left" ? -1 : this.wallSide === "right" ? 1 : 0,
+    };
   }
 
   private drawSmoothClosedBlob(ctx: CanvasRenderingContext2D, pts: Array<{ x: number; y: number }>): void {
@@ -837,10 +873,17 @@ export class SoftBodySlimeEngine {
       this.drawSessionMiniJelly(ctx, sx, groundY + 2, 18, null, p, t, 1.3);
     }
 
+    this.lastW = W;
+    this.lastH = H;
+    this.lastMiniSessions = [];
     if (!wallMode && this.stealthMelt < 0.2 && snapshot.sessions.length >= 2) {
       const sideSessions = snapshot.sessions.slice(0, 2);
       this.drawSessionMiniJelly(ctx, cx - 84, groundY + 2, 20, sideSessions[0], p, t, 0.0);
       this.drawSessionMiniJelly(ctx, cx + 84, groundY + 2, 20, sideSessions[1], p, t, 2.1);
+      this.lastMiniSessions.push(
+        { x: cx - 84, y: groundY - 12, radius: 28, session: sideSessions[0] },
+        { x: cx + 84, y: groundY - 12, radius: 28, session: sideSessions[1] }
+      );
     } else if (!wallMode && this.stealthMelt < 0.2 && st === "AI_JUGGLING") {
       this.drawSessionMiniJelly(ctx, cx - 84, groundY + 2, 20, null, p, t, 0.0);
       this.drawSessionMiniJelly(ctx, cx + 84, groundY + 2, 20, null, p, t, 2.1);
