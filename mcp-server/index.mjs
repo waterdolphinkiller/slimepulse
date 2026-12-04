@@ -54,6 +54,7 @@ const TOOLS = [
       type: "object",
       properties: {
         tokensUsed: { type: "integer", description: "Number of tokens consumed in this turn" },
+        contextTokens: { type: "integer", description: "Optional current context-window token count for Context Fog turbidity" },
         costUsd: { type: "number", description: "Estimated USD cost for this turn" },
         sessionId: { type: "string" },
         projectName: { type: "string" },
@@ -126,6 +127,7 @@ export async function handleJsonRpc(msg) {
     if (toolName === "slimepulse_report_usage") {
       const outcome = await postJson(USAGE_ENDPOINT, {
         tokensUsed: Number(args.tokensUsed) || 0,
+        contextTokens: args.contextTokens ? Number(args.contextTokens) : undefined,
         costUsd: Number(args.costUsd) || 0,
         sessionId: args.sessionId,
         projectName: args.projectName,

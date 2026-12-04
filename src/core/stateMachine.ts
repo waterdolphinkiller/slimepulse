@@ -126,6 +126,7 @@ export class PetStateMachine {
           projectName: event.projectName || event.sessionId,
           state: next,
           label: event.label ?? null,
+          toolName: event.toolName ?? null,
           updatedAt: now,
           expiresAt: ttl === Number.MAX_SAFE_INTEGER ? ttl : now + ttl,
         });

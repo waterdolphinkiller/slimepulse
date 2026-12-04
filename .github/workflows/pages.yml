@@ -20,11 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Prepare the website (site/index.html), the banner and the lightweight preview.html demo
+      - name: Prepare the website (site/index.html), the banner, OG card and the lightweight preview.html demo
         run: |
           mkdir -p _site/assets
           cp site/index.html _site/index.html
           cp assets/banner.png _site/assets/banner.png
+          cp assets/og-card-1200x630.png _site/assets/og-card-1200x630.png
           cp preview.html _site/preview.html
       - uses: actions/upload-pages-artifact@v3
         with:

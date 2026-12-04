@@ -2,16 +2,19 @@
  * What Slime Lab's Connect cards can do for each coding agent, and the arguments they pass to
  * the bundled hooks/install.mjs (run by the desktop app's `run_agent_installer`).
  */
-export type AgentId = "claude" | "codex" | "gemini" | "cursor";
+export type AgentId = "claude" | "codex" | "gemini" | "cursor" | "windsurf" | "antigravity" | "cline";
 export type Feature = "events" | "guard" | "lazy" | "mcp";
 
-export const AGENT_IDS: AgentId[] = ["claude", "codex", "gemini", "cursor"];
+export const AGENT_IDS: AgentId[] = ["claude", "codex", "gemini", "cursor", "windsurf", "antigravity", "cline"];
 
 export const AGENT_NAMES: Record<AgentId, string> = {
   claude: "Claude Code",
   codex: "Codex",
   gemini: "Gemini CLI",
   cursor: "Cursor",
+  windsurf: "Windsurf",
+  antigravity: "Antigravity",
+  cline: "Cline",
 };
 
 /** The ids `detect_installed_agents` uses. */
@@ -20,6 +23,9 @@ export const DETECT_IDS: Record<AgentId, string> = {
   codex: "codex",
   gemini: "gemini-cli",
   cursor: "cursor",
+  windsurf: "windsurf",
+  antigravity: "antigravity",
+  cline: "cline",
 };
 
 /** What each agent can take, in the order the card shows it. */
@@ -28,6 +34,9 @@ export const AGENT_FEATURES: Record<AgentId, Feature[]> = {
   codex: ["events", "guard", "lazy"],
   gemini: ["events", "guard", "mcp"],
   cursor: ["mcp"],
+  windsurf: ["mcp"],
+  antigravity: ["mcp"],
+  cline: ["mcp"],
 };
 
 export interface AgentStatus {

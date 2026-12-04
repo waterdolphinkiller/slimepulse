@@ -27,6 +27,9 @@ export interface SlimeV2Overlay {
   nightGlow: boolean;
   quotaSweating: boolean;
   bassLevel: number;
+  contextTurbidity?: number;
+  doomLoopActive?: boolean;
+  prismIridescence?: boolean;
 }
 
 export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
@@ -39,6 +42,9 @@ export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
   nightGlow: false,
   quotaSweating: false,
   bassLevel: 0,
+  contextTurbidity: 0,
+  doomLoopActive: false,
+  prismIridescence: false,
 };
 
 export interface BellyCapsuleRect {
@@ -206,6 +212,9 @@ export class SoftBodySlimeEngine {
   private dyeWaveColor: [number, number, number] | null = null;
 
   private lastCapsuleRects: BellyCapsuleRect[] = [];
+  private lastMiniSessions: Array<{ x: number; y: number; radius: number; session: SessionRecord }> = [];
+  private lastW = 280;
+  private lastH = 280;
 
   constructor() {
     for (let i = 0; i < 14; i++) {
@@ -319,6 +328,13 @@ export class SoftBodySlimeEngine {
     this.impulseRing(8, 85, 5); // Bottom-up ripple
   }
 
+  /** Joyful ripple when a subagent mini-slime merges back into the mother slime. */
+  public triggerMergeGlow(): void {
+    this.squashVel += 6.2;
+    this.impulseRing(0, 72, 4);
+    this.impulseRing(16, 72, 4);
+  }
+
   public isStuckToWall(): boolean {
     return this.wallSide !== "none";
   }
@@ -330,6 +346,39 @@ export class SoftBodySlimeEngine {
       }
     }
     return null;
+  }
+
+  public hitTestMiniSession(localX: number, localY: number): SessionRecord | null {
+    for (const m of this.lastMiniSessions) {
+      if (Math.hypot(localX - m.x, localY - m.y) <= m.radius) {
+        return m.session;
+      }
+    }
+    return null;
+  }
+
+  /** Real-time split, cursor poke indentation, and smooth stealth melt parameters for the WebGL2 shader. */
+  public getShaderEffects(): {
+    splitXNorm: number;
+    pokeXNorm: number;
+    pokeYNorm: number;
+    pokeStrength: number;
+    melt: number;
+    wallSide: -1 | 0 | 1;
+  } {
+    const half = Math.min(this.lastW, this.lastH) / 2 || 140;
+    const camScale = 1.222;
+    const splitXNorm = this.splitActive ? (this.splitX / half) * camScale : 0;
+    const pokeXNorm = this.pokeStrength > 0.01 ? ((this.pokeX - this.lastW / 2) / half) * camScale : 0;
+    const pokeYNorm = this.pokeStrength > 0.01 ? ((this.lastH / 2 - this.pokeY) / half) * camScale + 0.02 : 0;
+    return {
+      splitXNorm,
+      pokeXNorm,
+      pokeYNorm,
+      pokeStrength: this.pokeStrength,
+      melt: this.stealthMelt,
+      wallSide: this.wallSide === "left" ? -1 : this.wallSide === "right" ? 1 : 0,
+    };
   }
 
   private drawSmoothClosedBlob(ctx: CanvasRenderingContext2D, pts: Array<{ x: number; y: number }>): void {
@@ -566,6 +615,30 @@ export class SoftBodySlimeEngine {
     ctx.arc(r * 0.28, -r * 0.28, 2.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // Floating role glyph for Slime Colony subagents/sessions (🔍 Read/Grep, 🔧 Edit, 🧪 Bash/Test, 🌐 MCP)
+    if (session?.toolName || isUrgent) {
+      const tn = (session?.toolName ?? "").toLowerCase();
+      const roleGlyph = isUrgent
+        ? "⚠️"
+        : /(read|grep|glob|find|search)/.test(tn)
+          ? "🔍"
+          : /(edit|write|patch|replace)/.test(tn)
+            ? "🔧"
+            : /(bash|powershell|shell|test|run)/.test(tn)
+              ? "🧪"
+              : /(mcp|web|fetch|http)/.test(tn)
+                ? "🌐"
+                : "";
+      if (roleGlyph) {
+        ctx.save();
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(roleGlyph, x, cy - r * 1.15);
+        ctx.restore();
+      }
+    }
 
     if (session?.projectName) {
       const label = session.projectName.slice(0, 10);
@@ -837,13 +910,35 @@ export class SoftBodySlimeEngine {
       this.drawSessionMiniJelly(ctx, sx, groundY + 2, 18, null, p, t, 1.3);
     }
 
+    this.lastW = W;
+    this.lastH = H;
+    this.lastMiniSessions = [];
     if (!wallMode && this.stealthMelt < 0.2 && snapshot.sessions.length >= 2) {
-      const sideSessions = snapshot.sessions.slice(0, 2);
-      this.drawSessionMiniJelly(ctx, cx - 84, groundY + 2, 20, sideSessions[0], p, t, 0.0);
-      this.drawSessionMiniJelly(ctx, cx + 84, groundY + 2, 20, sideSessions[1], p, t, 2.1);
+      // Slime Colony: up to 4 concurrent session mini-slimes, each clickable to focus its terminal.
+      const slots: Array<[number, number, number, number]> = [
+        [cx - 84, groundY + 2, 20, 0.0],
+        [cx + 84, groundY + 2, 20, 2.1],
+        [cx - 64, groundY - 58, 16, 1.0],
+        [cx + 64, groundY - 58, 16, 3.2],
+      ];
+      const active = snapshot.sessions.slice(0, 4);
+      active.forEach((sess, idx) => {
+        const [mx, my, mr, phase] = slots[idx];
+        this.drawSessionMiniJelly(ctx, mx, my, mr, sess, p, t, phase);
+        this.lastMiniSessions.push({ x: mx, y: my - mr * 0.55, radius: mr + 8, session: sess });
+      });
     } else if (!wallMode && this.stealthMelt < 0.2 && st === "AI_JUGGLING") {
-      this.drawSessionMiniJelly(ctx, cx - 84, groundY + 2, 20, null, p, t, 0.0);
-      this.drawSessionMiniJelly(ctx, cx + 84, groundY + 2, 20, null, p, t, 2.1);
+      const count = Math.min(4, Math.max(2, snapshot.subagentCount));
+      const slots: Array<[number, number, number, number]> = [
+        [cx - 84, groundY + 2, 20, 0.0],
+        [cx + 84, groundY + 2, 20, 2.1],
+        [cx - 64, groundY - 58, 16, 1.0],
+        [cx + 64, groundY - 58, 16, 3.2],
+      ];
+      for (let i = 0; i < count; i += 1) {
+        const [mx, my, mr, phase] = slots[i];
+        this.drawSessionMiniJelly(ctx, mx, my, mr, null, p, t, phase);
+      }
     }
 
     // 32-Node Coupled Spring-Mass Perimeter
@@ -1082,9 +1177,10 @@ export class SoftBodySlimeEngine {
       for (const side of [-1, 1]) {
         const ex = fx + side * eyeSpread;
         const ey = fy;
-        if (soul?.mood === "DIZZY") {
+        if (soul?.mood === "DIZZY" || v2.doomLoopActive) {
+          const spinAngle = soul?.mood === "DIZZY" ? soul.dizzyAngle : t * 7.0 * side;
           ctx.strokeStyle = p.eyeColor; ctx.lineWidth = 2.4; ctx.beginPath();
-          for (let a = 0; a < Math.PI * 4; a += 0.4) { const rr = a * 0.65; const xx = ex + Math.cos(a + soul.dizzyAngle) * rr; const yy = ey + Math.sin(a + soul.dizzyAngle) * rr; if (a === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
+          for (let a = 0; a < Math.PI * 4; a += 0.4) { const rr = a * 0.65; const xx = ex + Math.cos(a + spinAngle) * rr; const yy = ey + Math.sin(a + spinAngle) * rr; if (a === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
           ctx.stroke();
         } else if (soul?.mood === "STARTLED") {
           ctx.fillStyle = "#fff"; ctx.strokeStyle = p.eyeColor; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1161,6 +1257,20 @@ export class SoftBodySlimeEngine {
         ctx.beginPath();
         ctx.arc(fx + 28, swY, 3.6, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Context Fog cloud floating above forehead when context window is >75% full
+      if ((v2.contextTurbidity ?? 0) >= 0.72) {
+        const fogDrift = Math.sin(t * 2.1) * 4;
+        const fogY = fy - 34 + Math.cos(t * 1.7) * 2;
+        ctx.save();
+        ctx.fillStyle = "rgba(226, 232, 240, 0.78)";
+        ctx.beginPath();
+        ctx.arc(fx - 10 + fogDrift, fogY, 7, 0, Math.PI * 2);
+        ctx.arc(fx + fogDrift, fogY - 3, 9, 0, Math.PI * 2);
+        ctx.arc(fx + 10 + fogDrift, fogY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       const cheekPuff = this.spitTimer > 0 ? 1.35 : 1.0;

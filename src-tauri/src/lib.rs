@@ -1,3 +1,4 @@
+mod autostart;
 mod claude_hooks;
 mod hardware;
 mod hit_test;
@@ -34,6 +35,8 @@ pub struct AgentEventPayload {
     pub file_path: Option<String>,
     #[serde(default)]
     pub tokens_used: Option<u64>,
+    #[serde(default)]
+    pub context_tokens: Option<u64>,
     #[serde(default)]
     pub cost_usd: Option<f64>,
     #[serde(default)]
@@ -112,6 +115,26 @@ fn detect_installed_agents() -> Vec<DetectedAgent> {
             detected: check(".cursor"),
             config_hint: "~/.cursor/mcp.json (MCP)".into(),
         },
+        DetectedAgent {
+            id: "windsurf",
+            name: "Windsurf",
+            detected: check(".codeium/windsurf") || check(".codeium"),
+            config_hint: "~/.codeium/windsurf/mcp_config.json (MCP)".into(),
+        },
+        DetectedAgent {
+            id: "antigravity",
+            name: "Antigravity",
+            detected: check(".gemini/antigravity") || check(".gemini/config"),
+            config_hint: "~/.gemini/config/mcp_config.json (MCP)".into(),
+        },
+        DetectedAgent {
+            id: "cline",
+            name: "Cline",
+            detected: dirs::config_dir()
+                .map(|c| c.join("Code").join("User").join("globalStorage").join("saoudrizwan.claude-dev").exists())
+                .unwrap_or(false),
+            config_hint: "VS Code globalStorage/.../cline_mcp_settings.json (MCP)".into(),
+        },
     ]
 }
 
@@ -129,18 +152,74 @@ fn resource_path(app: &AppHandle, rel: &str) -> Option<String> {
         })
 }
 
+const BUNDLED_RUNTIME_FILES: &[&str] = &[
+    "mcp-server/index.mjs",
+    "hooks/install.mjs",
+    "hooks/agents.mjs",
+    "hooks/guard-dangerous-command.mjs",
+    "hooks/dangerous-commands.mjs",
+    "hooks/relay-event.mjs",
+    "hooks/lazy-check.mjs",
+    "hooks/lazy-rules.mjs",
+];
+
+/// Mirrors bundled Node hooks & MCP server into `~/.slimepulse/runtime/` so paths written into
+/// `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.gemini/settings.json`, and
+/// `~/.cursor/mcp.json` remain valid after Linux AppImage unmounts (`/tmp/.mount_*`) or app upgrades.
+fn ensure_stable_runtime(app: &AppHandle) -> Option<PathBuf> {
+    if resource_path(app, "hooks/install.mjs").is_none() {
+        return None;
+    }
+    let runtime_dir = dirs::home_dir()?.join(".slimepulse").join("runtime");
+    let version_file = runtime_dir.join(".version");
+    let current_ver = env!("CARGO_PKG_VERSION");
+
+    let version_matches = std::fs::read_to_string(&version_file)
+        .map(|s| s.trim() == current_ver)
+        .unwrap_or(false);
+    let all_present = BUNDLED_RUNTIME_FILES
+        .iter()
+        .all(|rel| runtime_dir.join(rel).exists());
+
+    if !version_matches || !all_present {
+        for rel in BUNDLED_RUNTIME_FILES {
+            let Some(src) = resource_path(app, rel) else {
+                continue;
+            };
+            let dst = runtime_dir.join(rel);
+            if let Some(parent) = dst.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::copy(&src, &dst);
+        }
+        let _ = std::fs::write(&version_file, format!("{current_ver}\n"));
+    }
+
+    Some(runtime_dir)
+}
+
+fn stable_resource_path(app: &AppHandle, rel: &str) -> Option<String> {
+    if let Some(dir) = ensure_stable_runtime(app) {
+        let candidate = dir.join(rel);
+        if candidate.exists() {
+            return Some(candidate.display().to_string());
+        }
+    }
+    resource_path(app, rel)
+}
+
 #[tauri::command]
 fn install_mcp_for_agent(app: AppHandle, agent: String, mcp_script_path: String) -> Result<String, String> {
-    // Installed builds ship the MCP server as a bundled resource. Write its absolute path
-    // into the agent config; the path the settings page passes only exists in a repo checkout.
-    let script = resource_path(&app, "mcp-server/index.mjs").unwrap_or(mcp_script_path);
+    // Installed builds mirror the MCP server into ~/.slimepulse/runtime/ so paths survive
+    // AppImage exits and app updates.
+    let script = stable_resource_path(&app, "mcp-server/index.mjs").unwrap_or(mcp_script_path);
     claude_hooks::install_mcp_for_agent(&agent, &script).map_err(|e| e.to_string())
 }
 
 /// Where the bundled MCP server is, so Slime Lab can show and copy a config that works as is.
 #[tauri::command]
 fn mcp_server_path(app: AppHandle) -> Option<String> {
-    resource_path(&app, "mcp-server/index.mjs")
+    stable_resource_path(&app, "mcp-server/index.mjs")
 }
 
 /// Node.js runs the agent hooks (guard, lazy check, events for Codex and Gemini) and the MCP
@@ -207,8 +286,8 @@ pub struct InstallerRun {
 
 /// The only options Slime Lab may pass to hooks/install.mjs.
 const INSTALLER_ARGS: &[&str] = &[
-    "--agent", "claude", "codex", "gemini", "cursor", "--events", "--guard", "--lazy", "--block", "--mcp",
-    "--status", "--remove", "--write", "--json",
+    "--agent", "claude", "codex", "gemini", "cursor", "windsurf", "antigravity", "cline",
+    "--events", "--guard", "--lazy", "--block", "--mcp", "--status", "--remove", "--write", "--json",
 ];
 
 /// Runs the bundled hook installer (hooks/install.mjs) with Node.js: connect, disconnect or read
@@ -218,7 +297,7 @@ async fn run_agent_installer(app: AppHandle, args: Vec<String>) -> Result<Instal
     if let Some(bad) = args.iter().find(|a| !INSTALLER_ARGS.contains(&a.as_str())) {
         return Err(format!("Unsupported installer option: {bad}"));
     }
-    let script = resource_path(&app, "hooks/install.mjs")
+    let script = stable_resource_path(&app, "hooks/install.mjs")
         .ok_or_else(|| "The bundled hook installer is missing. Reinstall SlimePulse.".to_string())?;
     let joined = tauri::async_runtime::spawn_blocking(move || -> Result<InstallerRun, String> {
         let node = find_node().ok_or_else(|| "node-missing".to_string())?;
@@ -255,6 +334,68 @@ fn save_window_position(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::with_capacity(input.len() * 3 / 4);
+    let mut buf: u32 = 0;
+    let mut bits: u32 = 0;
+    for b in input.bytes() {
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        if b == b'=' {
+            break;
+        }
+        let val = match b {
+            b'A'..=b'Z' => (b - b'A') as u32,
+            b'a'..=b'z' => (b - b'a' + 26) as u32,
+            b'0'..=b'9' => (b - b'0' + 52) as u32,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return Err("Invalid base64 image payload".into()),
+        };
+        buf = (buf << 6) | val;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((buf >> bits) & 0xFF) as u8);
+        }
+    }
+    Ok(out)
+}
+
+/// Saves a rendered PNG card directly to the user's Downloads folder on Windows, macOS, and Linux,
+/// avoiding silent `<a download>` data-URL drops in WKWebView / WebKitGTK.
+#[tauri::command]
+fn save_card_png(filename: String, base64_png: String) -> Result<String, String> {
+    let clean: String = filename
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        .take(64)
+        .collect();
+    let base = clean.trim_start_matches('.');
+    let final_name = if base.is_empty() {
+        "slimepulse-card.png".to_string()
+    } else if base.ends_with(".png") {
+        base.to_string()
+    } else {
+        format!("{base}.png")
+    };
+    let encoded = base64_png
+        .strip_prefix("data:image/png;base64,")
+        .unwrap_or(&base64_png);
+    let bytes = decode_base64(encoded)?;
+    if bytes.len() < 8 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("Payload is not a valid PNG image".into());
+    }
+    let dir = dirs::download_dir()
+        .or_else(dirs::home_dir)
+        .ok_or_else(|| "Could not locate Downloads folder".to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let target = dir.join(final_name);
+    std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+    Ok(target.display().to_string())
+}
+
 fn restore_window_position(app: &tauri::App) {
     let Some(win) = app.get_webview_window("main") else { return; };
     let Some(home) = dirs::home_dir() else { return; };
@@ -262,11 +403,29 @@ fn restore_window_position(app: &tauri::App) {
     let Ok(raw) = std::fs::read_to_string(path) else { return; };
     let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else { return; };
     let (Some(x), Some(y)) = (val.get("x").and_then(|v| v.as_i64()), val.get("y").and_then(|v| v.as_i64())) else { return; };
-    // Clamp safely within current primary monitor bounds so unplugged external displays never hide the slime!
+    let xi = x as i32;
+    let yi = y as i32;
+    // Multi-monitor safe: preserve exact position on any connected monitor (including negative
+    // coordinates on left/top displays); only clamp to the primary monitor if a display was unplugged.
+    if let Ok(monitors) = win.available_monitors() {
+        for mon in monitors {
+            let mp = mon.position();
+            let ms = mon.size();
+            let max_x = mp.x + ms.width as i32;
+            let max_y = mp.y + ms.height as i32;
+            if xi >= mp.x - 140 && xi <= max_x - 60 && yi >= mp.y - 40 && yi <= max_y - 60 {
+                let cx = xi.clamp(mp.x, (max_x - 160).max(mp.x));
+                let cy = yi.clamp(mp.y, (max_y - 160).max(mp.y));
+                let _ = win.set_position(tauri::Position::Physical(tauri::PhysicalPosition::new(cx, cy)));
+                return;
+            }
+        }
+    }
     if let Ok(Some(mon)) = win.current_monitor() {
+        let mp = mon.position();
         let sz = mon.size();
-        let clamped_x = (x as i32).clamp(0, (sz.width as i32 - 280).max(0));
-        let clamped_y = (y as i32).clamp(0, (sz.height as i32 - 280).max(0));
+        let clamped_x = xi.clamp(mp.x, (mp.x + sz.width as i32 - 280).max(mp.x));
+        let clamped_y = yi.clamp(mp.y, (mp.y + sz.height as i32 - 280).max(mp.y));
         let _ = win.set_position(tauri::Position::Physical(tauri::PhysicalPosition::new(clamped_x, clamped_y)));
     }
 }
@@ -323,6 +482,12 @@ fn toggle_zen_hide(app: AppHandle) -> Result<bool, String> {
 #[tauri::command]
 fn focus_terminal_window(hint: Option<String>) -> Result<String, String> {
     let target = hint.unwrap_or_default();
+    let clean_hint: String = target
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' '))
+        .take(64)
+        .collect();
+    let clean_hint = clean_hint.trim();
 
     #[cfg(target_os = "macos")]
     {
@@ -332,7 +497,43 @@ fn focus_terminal_window(hint: Option<String>) -> Result<String, String> {
                 return Ok("Opened codex://launch".into());
             }
         }
-        let candidates = ["Cursor", "Visual Studio Code", "Ghostty", "Warp", "iTerm2", "Terminal"];
+        let candidates = ["Cursor", "Windsurf", "Antigravity", "Visual Studio Code", "Ghostty", "Warp", "iTerm2", "Terminal"];
+        // First try to raise the specific terminal/IDE window whose title matches the project hint.
+        if !clean_hint.is_empty() {
+            let match_script = r#"
+on run argv
+  set hintText to item 1 of argv
+  set apps to {"Cursor", "Windsurf", "Antigravity", "Visual Studio Code", "Ghostty", "Warp", "iTerm2", "Terminal"}
+  tell application "System Events"
+    repeat with appName in apps
+      if exists (process appName) then
+        tell process appName
+          repeat with w in windows
+            try
+              if (name of w) contains hintText then
+                perform action "AXRaise" of w
+                set frontmost to true
+                return appName
+              end if
+            end try
+          end repeat
+        end tell
+      end if
+    end repeat
+  end tell
+  return ""
+end run
+"#;
+            if let Ok(out) = quiet_command("osascript")
+                .args(["-e", match_script, "--", clean_hint])
+                .output()
+            {
+                let matched = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if out.status.success() && !matched.is_empty() {
+                    return Ok(format!("Activated {matched} ({clean_hint})"));
+                }
+            }
+        }
         for app_name in candidates {
             let script = format!(
                 "tell application \"System Events\" to if exists (process \"{app_name}\") then tell application \"{app_name}\" to activate"
@@ -350,11 +551,23 @@ fn focus_terminal_window(hint: Option<String>) -> Result<String, String> {
     {
         let ps = r#"
 $wshell = New-Object -ComObject WScript.Shell
-foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell", "cmd")) {
+$hint = $env:SLIMEPULSE_HINT
+if ($hint) {
+  $match = Get-Process | Where-Object {
+    $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -and
+    $_.MainWindowTitle.IndexOf($hint, [System.StringComparison]::OrdinalIgnoreCase) -ge 0
+  } | Select-Object -First 1
+  if ($match -and $wshell.AppActivate($match.Id)) {
+    Write-Output $match.MainWindowTitle
+    exit 0
+  }
+}
+foreach ($t in @("Cursor", "Windsurf", "Antigravity", "Visual Studio Code", "Windows Terminal", "PowerShell", "cmd")) {
   if ($wshell.AppActivate($t)) { Write-Output $t; exit 0 }
 }
 "#;
         let _ = quiet_command("powershell")
+            .env("SLIMEPULSE_HINT", clean_hint)
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
             .output();
         return Ok(format!("Focused terminal ({target})"));
@@ -362,7 +575,16 @@ foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell
 
     #[cfg(target_os = "linux")]
     {
-        for wm_target in ["Cursor", "Visual Studio Code", "Terminal", "kitty", "Alacritty"] {
+        if !clean_hint.is_empty()
+            && quiet_command("wmctrl")
+                .args(["-a", clean_hint])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        {
+            return Ok(format!("Activated window ({clean_hint})"));
+        }
+        for wm_target in ["Cursor", "Windsurf", "Antigravity", "Visual Studio Code", "Terminal", "kitty", "Alacritty"] {
             if quiet_command("wmctrl").args(["-a", wm_target]).status().map(|s| s.success()).unwrap_or(false) {
                 return Ok(format!("Activated {wm_target} ({target})"));
             }
@@ -371,8 +593,28 @@ foreach ($t in @("Cursor", "Visual Studio Code", "Windows Terminal", "PowerShell
     }
 }
 
+#[tauri::command]
+fn get_autostart_enabled() -> bool {
+    autostart::is_enabled()
+}
+
+#[tauri::command]
+fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
+    autostart::set_enabled(enabled)?;
+    Ok(autostart::is_enabled())
+}
+
+#[tauri::command]
+fn update_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
+    if let Some(tray) = app.tray_by_id("slimepulse-tray") {
+        let trimmed: String = text.chars().take(128).collect();
+        tray.set_tooltip(Some(trimmed)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "toggle_pet", "Zen Mode: Show / Hide Slime", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "toggle_pet", "Zen Mode: Show / Hide Slime (Ctrl/Cmd+Shift+S)", true, None::<&str>)?;
     let mute_item = MenuItem::with_id(app, "toggle_mute", "Mute / Unmute Sound Effects", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Slime Lab (Settings)", true, None::<&str>)?;
     let hook_item = MenuItem::with_id(app, "install_hooks", "Connect Agents...", true, None::<&str>)?;
@@ -380,7 +622,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let menu = Menu::with_items(app, &[&show_item, &mute_item, &settings_item, &hook_item, &quit_item])?;
 
-    let mut builder = TrayIconBuilder::new()
+    let mut builder = TrayIconBuilder::with_id("slimepulse-tray")
         .menu(&menu)
         .tooltip(format!("SlimePulse v{} — AI agent desktop pet", env!("CARGO_PKG_VERSION")));
 
@@ -458,6 +700,32 @@ pub fn run() {
             setup_tray(app)?;
             restore_window_position(app);
 
+            // System-wide Zen Show/Hide shortcut (non-fatal if another app already owns it or on Wayland).
+            #[cfg(desktop)]
+            {
+                use tauri_plugin_global_shortcut::{Builder as ShortcutBuilder, ShortcutState};
+                let shortcut_plugin = ShortcutBuilder::new()
+                    .with_shortcuts(["CommandOrControl+Shift+S"])
+                    .map(|b| {
+                        b.with_handler(|app, _shortcut, event| {
+                            if event.state == ShortcutState::Pressed {
+                                let _ = toggle_zen_hide(app.clone());
+                            }
+                        })
+                        .build()
+                    });
+                match shortcut_plugin {
+                    Ok(plugin) => {
+                        if let Err(err) = app.handle().plugin(plugin) {
+                            tracing::warn!("Global shortcut unavailable (non-fatal): {err}");
+                        }
+                    }
+                    Err(err) => {
+                        tracing::warn!("Could not register global shortcut Ctrl/Cmd+Shift+S (non-fatal): {err}");
+                    }
+                }
+            }
+
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 webhook::start_webhook_server(handle, 47890).await;
@@ -490,6 +758,10 @@ pub fn run() {
             node_version,
             run_agent_installer,
             screen_color_at_cursor,
+            save_card_png,
+            get_autostart_enabled,
+            set_autostart_enabled,
+            update_tray_tooltip,
             save_window_position,
             install_claude_code_hooks,
             uninstall_claude_code_hooks,

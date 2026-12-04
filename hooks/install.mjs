@@ -35,9 +35,9 @@ import { AGENTS, LAZY_AGENTS, hookConfig } from './agents.mjs';
 
 const HOOKS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
-/** Every agent this installer can connect; Cursor only takes the MCP server. */
-export const INSTALL_AGENTS = [...AGENTS, 'cursor'];
-export const MCP_AGENTS = ['gemini', 'cursor'];
+/** Every agent this installer can connect; IDE clients take the MCP server. */
+export const INSTALL_AGENTS = [...AGENTS, 'cursor', 'windsurf', 'antigravity', 'cline'];
+export const MCP_AGENTS = ['gemini', 'cursor', 'windsurf', 'antigravity', 'cline'];
 /** The MCP server sits next to hooks/ both in the repo and in the desktop app's bundled files. */
 export const MCP_SCRIPT = path.join(HOOKS_DIR, '..', 'mcp-server', 'index.mjs');
 
@@ -48,11 +48,22 @@ const PART_MARKERS = {
   lazy: ['lazy-check.mjs'],
 };
 
+function clineConfigPath(home, env = process.env) {
+  if (env.CLINE_MCP_SETTINGS_PATH) return env.CLINE_MCP_SETTINGS_PATH;
+  const rel = path.join('Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json');
+  if (process.platform === 'win32') return path.join(env.APPDATA || path.join(home, 'AppData', 'Roaming'), rel);
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support', rel);
+  return path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), rel);
+}
+
 export function configPath(agent, { project = false, cwd = process.cwd(), env = process.env } = {}) {
   const home = env.HOME || env.USERPROFILE || os.homedir();
   if (agent === 'codex') return project ? path.join(cwd, '.codex', 'hooks.json') : path.join(env.CODEX_HOME || path.join(home, '.codex'), 'hooks.json');
   if (agent === 'gemini') return path.join(project ? cwd : home, '.gemini', 'settings.json');
   if (agent === 'cursor') return path.join(project ? cwd : home, '.cursor', 'mcp.json');
+  if (agent === 'windsurf') return path.join(project ? cwd : home, '.codeium', 'windsurf', 'mcp_config.json');
+  if (agent === 'antigravity') return project ? path.join(cwd, '.agents', 'mcp_config.json') : path.join(home, '.gemini', 'config', 'mcp_config.json');
+  if (agent === 'cline') return clineConfigPath(home, env);
   return path.join(project ? cwd : home, '.claude', 'settings.json');
 }
 
@@ -238,9 +249,12 @@ const NEXT_STEP = {
   codex: 'Codex skips new or changed hooks until you trust them: run /hooks in Codex and approve the SlimePulse entries.',
   gemini: 'Gemini CLI warns before running a new project hook the first time; check them with /hooks panel.',
   cursor: 'Restart Cursor so it loads the SlimePulse MCP server, then check it under Settings > MCP.',
+  windsurf: 'Reload Windsurf Cascade (MCP icon → Refresh) so it loads the SlimePulse MCP server.',
+  antigravity: 'Reload Antigravity (or run /mcp) so it picks up the SlimePulse MCP server.',
+  cline: 'Open Cline → MCP Servers in VS Code to verify the SlimePulse server is active.',
 };
 
-const USAGE = 'Usage: node hooks/install.mjs --agent <claude|codex|gemini|cursor> [--guard] [--events] [--lazy [--block]] [--mcp] [--remove] [--status] [--project] [--write] [--json]';
+const USAGE = 'Usage: node hooks/install.mjs --agent <claude|codex|gemini|cursor|windsurf|antigravity|cline> [--guard] [--events] [--lazy [--block]] [--mcp] [--remove] [--status] [--project] [--write] [--json]';
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {

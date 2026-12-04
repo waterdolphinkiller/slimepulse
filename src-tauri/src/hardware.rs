@@ -3,6 +3,21 @@ use std::time::Duration;
 use sysinfo::{ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter};
 
+fn has_nvidia_smi() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        false
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        quiet_command("nvidia-smi")
+            .arg("--version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+}
+
 fn probe_nvidia_gpu_percent() -> Option<f32> {
     let output = quiet_command("nvidia-smi")
         .args([
@@ -43,34 +58,60 @@ fn probe_macos_gpu_percent() -> Option<f32> {
     None
 }
 
-fn probe_gpu_percent() -> Option<f32> {
+fn probe_gpu_percent(nvidia_available: bool) -> Option<f32> {
     #[cfg(target_os = "macos")]
     {
-        if let Some(v) = probe_macos_gpu_percent() {
-            return Some(v);
-        }
+        let _ = nvidia_available;
+        return probe_macos_gpu_percent();
     }
-    probe_nvidia_gpu_percent()
+    #[cfg(not(target_os = "macos"))]
+    {
+        if !nvidia_available {
+            return None;
+        }
+        probe_nvidia_gpu_percent()
+    }
 }
 
 /// Auto-Stealth Meeting & Screen-Share Detector (zero new dependencies, reuses `sysinfo`).
-/// Detects active video call / screen-recording processes so the slime melts unobtrusively.
+/// Distinguishes dedicated recording/screen-share processes (always trigger) from tray-resident
+/// conferencing apps like Zoom / Microsoft Teams / Loom (only trigger when actively encoding
+/// media/video above an idle CPU threshold, so background tray icons never melt the slime all day).
 fn detect_meeting_or_recording(sys: &mut System) -> bool {
     sys.refresh_processes(ProcessesToUpdate::All, true);
-    const STEALTH_PROCS: &[&str] = &[
-        "zoom.us",
-        "zoom",
+    // Dedicated screen-share / recording processes: trigger immediately when running.
+    const ALWAYS_STEALTH_PROCS: &[&str] = &[
+        "cpthost",
         "obs",
         "obs64",
+        "obs32",
+        "screenstudio",
+        "screen studio",
+    ];
+    // Conferencing apps that frequently idle in the system tray all day: only trigger when active.
+    const TRAY_MEETING_PROCS: &[&str] = &[
+        "zoom.us",
+        "zoom",
         "microsoft teams",
         "ms-teams",
         "loom",
         "webex",
-        "screenstudio",
     ];
+    const ACTIVE_CALL_CPU_THRESHOLD: f32 = 6.0;
+
     for proc_info in sys.processes().values() {
         let name = proc_info.name().to_string_lossy().to_lowercase();
-        if STEALTH_PROCS.iter().any(|&p| name == p || name.starts_with(p)) {
+        if ALWAYS_STEALTH_PROCS
+            .iter()
+            .any(|&p| name == p || name.starts_with(p))
+        {
+            return true;
+        }
+        if TRAY_MEETING_PROCS
+            .iter()
+            .any(|&p| name == p || name.starts_with(p))
+            && proc_info.cpu_usage() >= ACTIVE_CALL_CPU_THRESHOLD
+        {
             return true;
         }
     }
@@ -79,10 +120,12 @@ fn detect_meeting_or_recording(sys: &mut System) -> bool {
 
 pub async fn start_hardware_monitor(app: AppHandle) {
     let mut sys = System::new_all();
+    let nvidia_available = has_nvidia_smi();
     let mut smoothed_cpu: f32 = 0.0;
     let mut tick: u32 = 0;
     let mut last_gpu: Option<f32> = None;
     let mut meeting_stealth = false;
+    let mut stealth_hold_checks: u8 = 0;
 
     loop {
         sys.refresh_cpu_usage();
@@ -99,9 +142,20 @@ pub async fn start_hardware_monitor(app: AppHandle) {
         let used_mem = sys.used_memory() as f32;
         let memory_percent = (used_mem / total_mem) * 100.0;
 
+        // Throttle GPU subprocess probing (~25s) so hybrid laptops do not constantly wake discrete GPUs.
+        if tick % 14 == 0 {
+            last_gpu = probe_gpu_percent(nvidia_available);
+        }
+
         if tick % 3 == 0 {
-            last_gpu = probe_gpu_percent();
-            meeting_stealth = detect_meeting_or_recording(&mut sys);
+            if detect_meeting_or_recording(&mut sys) {
+                meeting_stealth = true;
+                stealth_hold_checks = 2;
+            } else if stealth_hold_checks > 0 {
+                stealth_hold_checks -= 1;
+            } else {
+                meeting_stealth = false;
+            }
         }
         tick = tick.wrapping_add(1);
 

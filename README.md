@@ -36,53 +36,60 @@ Get the installer for your computer from **[the latest release](https://github.c
 
 ### First launch (unsigned builds)
 
-SlimePulse is not signed with a paid Apple or Microsoft certificate yet, so your computer warns you the first time you open it. The installers are built by GitHub Actions straight from this repository ([build logs](https://github.com/waterdolphinkiller/slimepulse/actions/workflows/release.yml)). You only need to do this once.
+SlimePulse is not signed with a paid Apple or Microsoft certificate yet, so your OS shows a one-time warning. Installers are built straight from this repo by GitHub Actions ([build logs](https://github.com/waterdolphinkiller/slimepulse/actions/workflows/release.yml)) and verified with `SHA256SUMS.txt`.
 
-**Windows.** If you see *"Windows protected your PC"*, click **More info**, then **Run anyway**.
+<details>
+<summary><b>One-time first-launch steps for Windows, macOS &amp; Linux</b></summary>
 
-**macOS.** Drag SlimePulse into Applications and open it. If macOS says Apple *"cannot check it for malicious software"*:
+- **Windows:** If you see *"Windows protected your PC"*, click **More info → Run anyway**.
+- **macOS:** Drag SlimePulse into Applications and open it.
+  - macOS 15 Sequoia+: **System Settings → Privacy & Security → Open Anyway**.
+  - macOS 14 or earlier: Control-click SlimePulse → **Open** → **Open**.
+  - If macOS says *"is damaged and can't be opened"*, run once in Terminal:
+    ```bash
+    xattr -dr com.apple.quarantine /Applications/SlimePulse.app
+    ```
+  - If macOS asks for Input Monitoring / Accessibility, that only powers the paw-tap animation while typing. SlimePulse discards key codes immediately, and everything else works if you say no.
+- **Linux:** For AppImage run `chmod +x SlimePulse_*.AppImage` then launch; on Debian/Ubuntu run `sudo apt install ./SlimePulse_*.deb`. On Wayland-only sessions the typing animation is off; everything else works.
 
-- macOS 15 Sequoia or later: open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** and confirm.
-- macOS 14 or earlier: Control-click SlimePulse in Applications, choose **Open**, then click **Open** again.
-- If macOS says the app *"is damaged and can't be opened"*, run this once in Terminal, then open it again:
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/SlimePulse.app
-  ```
+</details>
 
-If macOS asks for Input Monitoring or Accessibility access, that only powers the little paw-tap animation while you type. SlimePulse never reads which keys you press, and everything else works if you say no.
+## 🤖 Connect your AI coding agents (1-Click in Slime Lab)
 
-**Linux.** For the AppImage, run `chmod +x SlimePulse_*.AppImage` and then start it. On Debian or Ubuntu you can install the `.deb` with `sudo apt install ./SlimePulse_*.deb`. On Wayland-only sessions the typing animation is off; everything else works.
+Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Connect agents`). All hooks and the MCP server are bundled with the desktop app (mirrored to `~/.slimepulse/runtime/` so they keep working across updates and Linux AppImage exits) — **no `git clone` required**.
 
-## 🤖 Connect your AI coding agents
-
-| Agent | How SlimePulse follows it | Setup |
+| Agent | What works out of the box / 1-click toggle | Requirements |
 | :--- | :--- | :--- |
-| Claude Code | Hook events plus the `~/.claude/projects` session logs | Tray icon → **One-Click Claude Code Hooks** |
-| OpenAI Codex CLI | `~/.codex/sessions` session logs | None, it is automatic |
-| OpenCode | `~/.local/share/opencode` session logs | None, it is automatic |
-| Cursor, Gemini CLI | Bundled MCP server (needs Node.js 18+) | Settings → **1-Click Setup Cursor MCP** (or Gemini) |
+| **Claude Code** | Live reactions, token spend (`~/.claude/projects`), **`rm -rf` Guard**, **Lazy Catcher** (Show or Block) | Reactions & tokens: zero deps · Guard & Lazy Catcher: Node.js 18+ |
+| **OpenAI Codex CLI** | Auto-watched token logs (`~/.codex/sessions`), plus 1-click **Guard**, **Lazy Catcher**, and multi-session events | Logs: zero deps · Hooks: Node.js 18+ (approve with `/hooks`) |
+| **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) | Zero deps |
+| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled stdio MCP server (+ Gemini `rm -rf` Guard & events) | Node.js 18+ |
 
-Blocking dangerous commands before they run, the [lazy catcher](#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt), the all-sessions table (`npm run sessions`) and the Codex / Gemini event relay are Node.js scripts in this repository. To use them, clone it (`git clone https://github.com/waterdolphinkiller/slimepulse`) and follow the [FAQ](#faq) below.
+> Power users who also want the terminal multi-session table (`npm run sessions`) or past-session audit (`npm run lazy-report`) can clone the repo and run them directly (see [FAQ](#faq)).
 
 ## ✨ Why a slime? (What no sprite-sheet desktop pet has)
 
 | Feature | SlimePulse | Typical Pixel-Sprite Pets |
 | :--- | :--- | :--- |
-| **Rendering Engine** | **100% Pure-Code 60 FPS Optical Jelly** (SSS + floor caustics + Fresnel rim + 3D bubbles) | Fixed low-FPS PNG sprite sheets |
+| **Rendering Engine** | **100% Pure-Code Optical Jelly** (SSS + floor caustics + Fresnel rim + 3D bubbles), adaptive **60 FPS active → 20 FPS quiet idle** | Fixed low-FPS PNG sprite sheets |
 | **Tactile Physics** | **Cursor Poke Indentation** + **Wall-Stick & Gravity Slide** | Click-only canned animations |
-| **Zero-Config Token Tracker ("Token Stomach")** | **Passively watches** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs — grows plumper (`1.0x→1.38x`) with floating golden `$` orbs + humorous `$2.00` burp alert | Manual or absent |
-| **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE` and similar; with the optional hook for Claude Code, Codex CLI or Gemini CLI it also blocks them before they run | None |
-| **Lazy Catcher** | When Claude Code or Codex says "done", checks it against what the agent actually did: claimed the tests pass but ran none, changed code after the last test, skipped or weakened tests, left `TODO` placeholders, stopped with its own to-do list open. The slime raises an eyebrow 🤨 and says what it caught; opt-in `--block` sends the agent back to finish | None |
+| **Zero-Config Token Tracker ("Token Stomach")** | **Incrementally tails** `~/.claude`, `~/.codex`, `~/.local/share/opencode` logs with prompt-cache-aware pricing — grows plumper (`1.0x→1.38x`) with golden `$` orbs + `$2.00` burp alert | Manual or absent |
+| **Dangerous Command Guard** | Flashes a red `NEED_APPROVAL` alert for `rm -rf`, `git push --force`, `DROP TABLE`; toggle **Guard** in Slime Lab to **block** them before execution in Claude Code, Codex & Gemini CLI | None |
+| **Lazy Catcher** | When Claude Code or Codex says "done", audits the turn against real commands & edits (untested claims, edits after tests, skipped tests, `TODO` stubs, open to-dos). Raises an eyebrow 🤨; toggle **Send Back (`--block`)** to make the agent finish | None |
 | **Translucent Belly Shelf** | Swallow up to **3 logs/snippets** into the jelly belly (visible floating capsules) & spit back to clipboard | None |
 | **Language Tint & Evolution** | Live chromatic tint for `.rs` / `.py` / `.ts` / `.go` + local Commit XP (`Lv.1→Lv.5`) unlocking 5 pure-code accessories | Static skins |
-| **Shareable Viral Card** | One-click **Weekly Slime Coding Card PNG (`800×420`)** + 20-line JSON **Slime DNA** | None |
+| **Context Fog & Doom-Loop Guard** | Live context fill turns the 3D jelly subtly cloudy (**Context Fog**) with a one-click `/compact` nudge (and crystal-clear recovery burst); spinning on the same file/error triggers dizzy spiral eyes + a ready-to-paste break-out prompt | None |
+| **Belly Secret Scrubber** | Swallowing, dropping a log, or compressing an error automatically redacts **12 secret classes** (API keys, JWTs, DB URLs, private keys) locally with a purple detox glow before you paste to AI | None |
+| **Shareable Viral Card** | One-click **7-Day Sparkline Coding Card PNG (`800×420`)** with weekly rare **Mutation Badges** (`Blast-Shield`, `BS Detector`, `Loop Breaker`, `Detox Jelly`, `Polyglot Prism`, `Midnight Shipper`) — saved straight to Downloads **and auto-copied to clipboard** | None |
 
 ### More slime tricks
-- **One slime per agent session**: run several agents at once and each session gets its own mini slime; click one to jump to its terminal.
-- **Optical Color Eyedropper**: Absorb any color into the translucent jelly & copy `#HEX`.
+- **4-Slime Colony + Role Glyphs + Project-Aware Jump**: concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP); click one to focus that project's terminal/IDE window.
+- **Poppable Tool Bubbles + Foley Sound Radar**: each agent tool call floats a translucent bubble you can pop while waiting (`45s micro-fidget`), paired with distinct synthesized water/jelly audio cues for done, lazy-catch, doom-loop, and detox.
+- **Launch at Login + System-Wide Zen Hotkey (`Ctrl/Cmd+Shift+S`)**: toggle auto-start in Slime Lab → Habits, and press `Ctrl/Cmd+Shift+S` from any app to show/hide the slime instantly; hover the tray icon for live daily spend & waiting session count.
+- **Optical Color Eyedropper (Windows, macOS & Browser)**: Absorb any screen color into the translucent jelly & copy `#HEX`.
 - **Tear-Apart Split & Re-Merge**: Snap off a liquid mini-slime that hops back and merges smoothly.
 - **Direct Clickable Belly Capsules**: Click any floating capsule inside the belly to spit that exact snippet to clipboard.
-- **Auto-Stealth Meeting Melt**: Detects Zoom / OBS / Teams / Loom / ScreenStudio and melts smoothly into a flat bottom puddle.
+- **Smart Auto-Stealth Meeting Melt**: Melts flat & mutes during active Zoom/Teams/Loom/Webex calls, screen sharing (`CptHost`), OBS, or Screen Studio — without false-triggering when Teams/Zoom sits idle in your system tray.
 - **Late-Night Bioluminescent Jellyfish + Empathy Band-Aid Mode + 3-Line Error Prompt Compressor + Bass Ripple Resonance**.
 
 ## 🛠 Build from source
@@ -106,7 +113,7 @@ Every pull request that touches the app builds the macOS, Windows and Linux inst
 
 ## 🔒 Privacy
 
-The typing animation discards key codes in Rust the moment they arrive (`EventType::KeyPress(_)`). No telemetry, no accounts, nothing leaves your computer: agent events go to a local server on `127.0.0.1:47890` only.
+The typing animation discards key codes in Rust the moment they arrive (`EventType::KeyPress(_)`). No telemetry, no accounts, nothing leaves your computer by default: agent events go only to `127.0.0.1:47890` (with browser CORS restricted to the app window). The optional BYOK error-log AI summary in Slime Lab makes zero outbound requests unless you configure your own provider/API key (or local Ollama).
 
 MIT License · [中文文档 (README_ZH.md)](./README_ZH.md)
 

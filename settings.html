@@ -131,8 +131,10 @@
         <section class="panel" role="tabpanel" id="panel-habits" aria-labelledby="tab-habits" hidden>
           <fieldset class="card">
             <legend data-t="movement">Moving around</legend>
+            <label class="switch"><input id="autostart-enabled" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="autostart">Launch at login</span><small data-t="autostartHint"></small></span></label>
             <label class="switch"><input id="lock-position" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="lock">Lock position</span><small data-t="lockHint"></small></span></label>
             <label class="switch"><input id="eco-mode" type="checkbox" role="switch" /><span class="track" aria-hidden="true"></span><span class="lbl"><span data-t="eco">Battery saver</span><small data-t="ecoHint"></small></span></label>
+            <p class="hint" data-t="shortcutHint"></p>
           </fieldset>
 
           <fieldset class="card">

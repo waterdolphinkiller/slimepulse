@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs && node scripts/test-v6-features.mjs",
     "sessions": "node scripts/slimepulse-sessions.mjs",
     "lazy-report": "node hooks/lazy-check.mjs --report",
     "hooks:install": "node hooks/install.mjs",

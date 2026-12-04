@@ -24,9 +24,9 @@
   <meta property="og:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
   <meta property="og:description" content="Poke and stretch a 60 FPS translucent jelly slime in your browser, or install the free desktop slime pet that watches Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
   <meta property="og:url" content="https://waterdolphinkiller.github.io/slimepulse/" />
-  <meta property="og:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/banner.png" />
-  <meta property="og:image:width" content="1280" />
-  <meta property="og:image:height" content="400" />
+  <meta property="og:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="SlimePulse: a translucent 3D jelly slime desktop pet for AI coding agents" />
   <meta property="og:locale" content="en_US" />
 
@@ -35,7 +35,7 @@
   <meta name="twitter:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
   <meta name="twitter:description" content="A squishy 3D jelly slime in your browser, and a free desktop slime pet for Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
   <meta name="twitter:image:alt" content="SlimePulse: a translucent 3D jelly slime desktop pet for AI coding agents" />
-  <meta name="twitter:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/banner.png" />
+  <meta name="twitter:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png" />
 
   <!-- Inline Optical Jade Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='36%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23A7F3D0'/%3E%3Cstop offset='55%25' stop-color='%2316A373'/%3E%3Cstop offset='100%25' stop-color='%23064E3B'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M32 10C18 10 10 22 10 38c0 11 9 16 22 16s22-5 22-16C54 22 46 10 32 10z' fill='url(%23g)'/%3E%3Cellipse cx='24' cy='24' rx='6' ry='3' transform='rotate(-25 24 24)' fill='rgba(255,255,255,0.72)'/%3E%3C/svg%3E" />
@@ -75,7 +75,7 @@
         "url": "https://waterdolphinkiller.github.io/slimepulse/",
         "downloadUrl": "https://github.com/waterdolphinkiller/slimepulse/releases/latest",
         "codeRepository": "https://github.com/waterdolphinkiller/slimepulse",
-        "screenshot": "https://waterdolphinkiller.github.io/slimepulse/assets/banner.png",
+        "screenshot": "https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png",
         "programmingLanguage": ["Rust", "TypeScript", "GLSL"],
         "keywords": "slime desktop pet, 3D jelly slime, AI coding companion, Claude Code desktop pet, Codex CLI token tracker, dangerous command guard, lazy agent catcher, MCP server",
         "audience": {
@@ -138,7 +138,7 @@
             "@type": "HowToStep",
             "position": 3,
             "name": "Connect your AI coding agents",
-            "text": "Claude Code: tray icon, One-Click Claude Code Hooks. Codex CLI and OpenCode are followed automatically through their session logs. Cursor and Gemini CLI connect through the bundled MCP server."
+            "text": "Open Tray icon → Connect Agents... (Slime Lab) to toggle Claude Code, Codex CLI, Gemini CLI, and Cursor — including the rm -rf command guard, lazy catcher, and bundled MCP server, with no git clone required. Codex CLI and OpenCode logs are also watched automatically."
           }
         ]
       },
@@ -1161,7 +1161,7 @@
           <div class="install-card">
             <span class="cap-num">STEP 02 · CONNECT</span>
             <h3>Connect Your AI Agents</h3>
-            <p>Claude Code: tray icon → One-Click Claude Code Hooks. Codex CLI and OpenCode are followed automatically. Cursor and Gemini CLI connect through the bundled MCP server.</p>
+            <p>Tray icon → <strong>Connect Agents...</strong> (Slime Lab) toggles live reactions, the <code>rm -rf</code> guard, lazy catcher, and Cursor/Gemini MCP in one click — no <code>git clone</code> required. Codex &amp; OpenCode logs are also auto-watched.</p>
           </div>
           <div class="install-card">
             <span class="cap-num">STEP 03 · FROM SOURCE</span>
@@ -3051,22 +3051,12 @@
       const AGENT_SNIPPETS = {
         claude: {
           title: "~/.claude/settings.json",
-          code: `# Easiest: SlimePulse tray icon -> One-Click Claude Code Hooks
+          code: `# Easiest: Tray icon -> Connect Agents... (Slime Lab)
+# One-click toggles for live reactions, rm -rf guard, and lazy catcher (no git clone needed).
 # Token spend is read automatically from ~/.claude/projects
 
-# Optional: block dangerous commands before they run
-# (use the path to your SlimePulse clone)
-{
-  "hooks": {
-    "PreToolUse": [{
-      "matcher": "Bash|PowerShell",
-      "hooks": [{ "type": "command", "command": "node /path/to/slimepulse/hooks/guard-dangerous-command.mjs" }]
-    }]
-  }
-}
-
-# Or let the installer write it, with the lazy catcher too:
-node hooks/install.mjs --agent claude --guard --lazy --write`
+# Or install from a source checkout via CLI:
+node hooks/install.mjs --agent claude --events --guard --lazy --write`
         },
         codex: {
           title: "OpenAI Codex CLI — Zero-Config + Hooks",
@@ -3093,7 +3083,7 @@ args = ["/path/to/slimepulse/mcp-server/index.mjs"]`
         },
         mcp: {
           title: "Gemini CLI & Cursor — Stdio MCP Server",
-          code: `// Easiest: SlimePulse Settings -> 1-Click Setup Cursor MCP (or Gemini)
+          code: `// Easiest: Tray icon -> Connect Agents... (Slime Lab) -> toggle Cursor / Gemini MCP
 {
   "mcpServers": {
     "slimepulse": {

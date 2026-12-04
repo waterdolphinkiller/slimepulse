@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +89,7 @@ jobs:
             - Linux: `SlimePulse_*_amd64.AppImage` (or the `.deb` on Debian/Ubuntu)
 
             These builds are not signed with a paid certificate yet, so Windows and macOS warn on first launch.
-            See [First launch](https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds) for the one-time steps.
+            Verify downloads against `SHA256SUMS.txt` and see [First launch](https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds) for the one-time steps.
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
@@ -105,3 +106,20 @@ jobs:
             ${{ matrix.bundle_dir }}/dmg/*.dmg
             ${{ matrix.bundle_dir }}/appimage/*.AppImage
             ${{ matrix.bundle_dir }}/deb/*.deb
+
+  checksums:
+    needs: build
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate and attach SHA256SUMS.txt to draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release-files
+          gh release download "$TAG" --repo "${{ github.repository }}" --dir release-files --skip-existing
+          cd release-files
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
