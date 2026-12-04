@@ -81,7 +81,7 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: "SlimePulse v__VERSION__"
           releaseBody: |
-            Desktop pet for Claude Code, Codex CLI, OpenCode, Gemini CLI and Cursor.
+            Desktop pet for Claude Code, Codex CLI, OpenCode, Gemini CLI, Cursor, Windsurf, Google Antigravity and Cline.
 
             **Which file do I download?**
             - Windows: `SlimePulse_*_x64-setup.exe`
