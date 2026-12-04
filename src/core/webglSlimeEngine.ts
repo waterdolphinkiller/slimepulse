@@ -45,6 +45,8 @@ uniform float uWallY;       // vertical wall slide offset
 uniform float uUseBody;     // 1.0 on the desktop: the body comes from the 2D soft-body engine (uBody)
 uniform vec4  uBody;        // world-space body centre.xy, radius x, radius y (above the centre)
 uniform vec3  uFloor;       // uv-space floor shadow centre.xy, shadow scale (shrinks while hopping)
+uniform float uTurbidity;   // 0..1 Context Fog cloudiness when context window nears full
+uniform float uPrism;       // 0..1 Polyglot Prism iridescent Fresnel rim
 
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -229,10 +231,19 @@ void main() {
   // 3D Internal Champagne Micro-Bubbles
   jellyCol = renderInternalBubbles(pos.xy, jellyCol, uTime);
 
-  // Cinema-grade Fresnel rim glow (replaces artificial cartoon white outlines!)
+  // Context Fog turbidity: as context window fills, soft milky mist swirls inside the jelly.
+  if (uTurbidity > 0.01) {
+    float fogSwirl = 0.5 + 0.5 * sin(pos.x * 6.5 + uTime * 1.3) * cos(pos.y * 5.8 - uTime * 1.1);
+    vec3 fogTone = mix(vec3(0.68, 0.76, 0.74), vec3(0.84, 0.89, 0.88), fogSwirl);
+    jellyCol = mix(jellyCol, fogTone, clamp(uTurbidity * 0.44, 0.0, 0.48));
+  }
+
+  // Cinema-grade Fresnel rim glow (with optional Polyglot Prism iridescence!)
   float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.1);
-  vec3 rimCol = mix(uColorSss, vec3(0.92, 1.0, 0.96), 0.55);
-  jellyCol += rimCol * fresnel * (0.68 + uNightGlow * 0.35);
+  vec3 prismCol = 0.55 + 0.45 * cos(uTime * 1.6 + pos.xyx * 3.2 + vec3(0.0, 2.09, 4.18));
+  vec3 baseRim = mix(uColorSss, vec3(0.92, 1.0, 0.96), 0.55);
+  vec3 rimCol = mix(baseRim, prismCol, clamp(uPrism * 0.75, 0.0, 0.75));
+  jellyCol += rimCol * fresnel * (0.68 + uNightGlow * 0.35 + uPrism * 0.18);
 
   // Curved dual glass specular highlights (GGX-like sharp wet sheen, zero flat sticker oval!)
   vec3 H1 = normalize(L1 + V);
@@ -294,6 +305,7 @@ export class WebGLSlimeShader {
       "uTime", "uRes", "uColorMid", "uColorSss", "uAlpha", "uFatness",
       "uSquash", "uSplitX", "uPoke", "uMelt", "uBass", "uNightGlow",
       "uShowGrid", "uWallSide", "uWallY", "uUseBody", "uBody", "uFloor",
+      "uTurbidity", "uPrism",
     ];
     for (const n of names) {
       this.uniforms[n] = gl.getUniformLocation(prog, n);
@@ -385,6 +397,8 @@ export class WebGLSlimeShader {
     gl.uniform1f(this.uniforms.uShowGrid, params.showGrid ? 1.0 : 0.0);
     gl.uniform1f(this.uniforms.uWallSide, params.wallSide);
     gl.uniform1f(this.uniforms.uWallY, params.wallYNorm);
+    gl.uniform1f(this.uniforms.uTurbidity, params.overlay.contextTurbidity ?? 0.0);
+    gl.uniform1f(this.uniforms.uPrism, params.overlay.prismIridescence ? 1.0 : 0.0);
 
     if (params.body) {
       const s = bodyToShaderSpace(params.body);

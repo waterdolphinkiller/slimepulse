@@ -2,6 +2,7 @@ import type { SlimeDNA } from "./types.ts";
 import type { EvolutionState } from "./evolution.ts";
 import type { TokenUsageState } from "./tokenTracker.ts";
 import type { LazyStatsSnapshot } from "./lazyCatcher.ts";
+import type { MutationBadge } from "./slimeIntelligence.ts";
 
 export interface SlimeCardStats {
   dna: SlimeDNA;
@@ -10,6 +11,8 @@ export interface SlimeCardStats {
   bellyCount: number;
   /** This week's lazy catches (optional: callers without it get the old four rows). */
   lazy?: LazyStatsSnapshot;
+  /** Optional weekly behavioral mutation badge (Blast-Shield, BS Detector, Polyglot Prism, etc.). */
+  mutation?: MutationBadge;
 }
 
 /**
@@ -85,6 +88,28 @@ export function renderSlimeCardDataUrl(
   ctx.fillStyle = "#94a3b8";
   ctx.font = "15px ui-monospace, monospace";
   ctx.fillText(`WEEKLY CODING CARD · ${stats.tokens.dateKey}`, rx, 106);
+
+  // Weekly rare behavioral mutation badge pill (top-right)
+  if (stats.mutation && stats.mutation.id !== "none") {
+    const m = stats.mutation;
+    const pillText = `${m.icon} ${m.title}`;
+    ctx.save();
+    ctx.font = "bold 12px ui-monospace, monospace";
+    const pw = Math.min(220, ctx.measureText(pillText).width + 24);
+    const px = rx + 404 - pw;
+    const py = 54;
+    ctx.fillStyle = "rgba(15, 29, 46, 0.92)";
+    ctx.strokeStyle = m.accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, 28, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = m.accent;
+    ctx.textBaseline = "middle";
+    ctx.fillText(pillText, px + 12, py + 14.5);
+    ctx.restore();
+  }
 
   // Build 7-day rolling totals & sparkline bars from dailyHistory (falls back cleanly to today).
   const dayMs = 24 * 60 * 60 * 1000;

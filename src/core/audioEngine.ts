@@ -75,6 +75,31 @@ export class SlimeAudioEngine {
     this.playTone(220, 82, 0.16, 0.18, "triangle", 0);
   }
 
+  /** Crisp high-Q water-droplet "pop!" when popping a floating tool bubble. */
+  public playBubblePop(): void {
+    this.playTone(520, 1280, 0.085, 0.14, "sine", 0);
+  }
+
+  /** Comical skeptical descending-rising "hmm?" wobble for Lazy Catcher alerts. */
+  public playLazyHmm(): void {
+    this.playTone(340, 230, 0.14, 0.15, "triangle", 0);
+    this.playTone(250, 390, 0.16, 0.13, "sine", 0.13);
+  }
+
+  /** Urgent dizzy warble + kettle steam chirp for Agent Doom-Loop warnings. */
+  public playDoomSteam(): void {
+    this.playTone(480, 300, 0.11, 0.15, "sawtooth", 0);
+    this.playTone(440, 270, 0.11, 0.15, "sawtooth", 0.12);
+    this.playTone(520, 240, 0.14, 0.14, "triangle", 0.24);
+  }
+
+  /** Sparkling ascending purifying chime for Secret Scrubber & `/compact` crystal-clear relief. */
+  public playDetoxShimmer(): void {
+    this.playTone(523, 659, 0.12, 0.13, "sine", 0);
+    this.playTone(659, 784, 0.12, 0.13, "sine", 0.09);
+    this.playTone(784, 1046, 0.16, 0.14, "sine", 0.18);
+  }
+
   public setAmbient(mode: "off" | "purr" | "rain"): void {
     if (this.ambientMode === mode) return;
     this.stopAmbient();

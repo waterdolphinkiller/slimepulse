@@ -36,6 +36,8 @@ struct ClaudeHookPayload {
     tool_input: Option<Value>,
     #[serde(default, alias = "tokensUsed")]
     tokens_used: Option<u64>,
+    #[serde(default, alias = "contextTokens")]
+    context_tokens: Option<u64>,
     #[serde(default, alias = "costUsd")]
     cost_usd: Option<f64>,
     #[serde(default)]
@@ -48,6 +50,8 @@ struct ClaudeHookPayload {
 struct UsagePayload {
     #[serde(default, alias = "tokensUsed")]
     tokens_used: u64,
+    #[serde(default, alias = "contextTokens")]
+    context_tokens: Option<u64>,
     #[serde(default, alias = "costUsd")]
     cost_usd: f64,
     #[serde(default, alias = "sessionId")]
@@ -131,6 +135,7 @@ async fn handle_usage(
         tool_name: None,
         file_path: None,
         tokens_used: Some(payload.tokens_used),
+        context_tokens: payload.context_tokens,
         cost_usd: Some(payload.cost_usd),
         subagent_delta: None,
         duration_ms: Some(3_000),
@@ -234,6 +239,7 @@ async fn handle_claude_hook(
         tool_name,
         file_path: payload.file_path.or(nested_file_path),
         tokens_used: payload.tokens_used,
+        context_tokens: payload.context_tokens,
         cost_usd: payload.cost_usd,
         subagent_delta: delta,
         duration_ms: dur,

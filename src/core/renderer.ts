@@ -23,6 +23,19 @@ interface Particle {
   color: string;
 }
 
+interface ToolBubble {
+  id: number;
+  label: string;
+  glyph: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  life: number;
+  maxLife: number;
+}
+
 export class SlimeRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -32,6 +45,8 @@ export class SlimeRenderer {
   private dna: SlimeDNA = { ...DEFAULT_DNA };
   private v2Overlay: SlimeV2Overlay = { ...DEFAULT_V2_OVERLAY };
   private particles: Particle[] = [];
+  private toolBubbles: ToolBubble[] = [];
+  private nextBubbleId = 1;
   private lastState: PetState = "IDLE";
   private particleCooldown = 0;
   private lookX = 0;
@@ -61,8 +76,70 @@ export class SlimeRenderer {
   }
 
   public flingToWall(vx: number, vy = -120): void {
-    this.slime.fling(vx, vy);
-    this.spawnBurst("droplet", 5);
+    // Weight-scaled throw feel: heavier Token Stomach adds tactile mass & splash!
+    const weight = Math.max(1.0, this.v2Overlay.fatnessScale || 1.0);
+    this.slime.fling(vx * (1 + (weight - 1) * 0.45), vy * (1 + (weight - 1) * 0.25));
+    this.spawnBurst("droplet", Math.round(5 * weight));
+  }
+
+  public triggerMergeGlow(): void {
+    this.slime.triggerMergeGlow();
+    this.spawnBurst("star", 6);
+  }
+
+  /** Spawns a clickable translucent tool bubble floating above the slime for zero-distraction wait fidgeting. */
+  public spawnToolBubble(toolName: string): void {
+    const clean = toolName.trim();
+    if (!clean) return;
+    const lower = clean.toLowerCase();
+    const glyph = /(read|grep|glob|find|search)/.test(lower)
+      ? "🔍"
+      : /(edit|write|patch|replace)/.test(lower)
+        ? "🔧"
+        : /(bash|powershell|shell|test|run)/.test(lower)
+          ? "🧪"
+          : /(mcp|web|fetch|http)/.test(lower)
+            ? "🌐"
+            : "⚡";
+    if (this.toolBubbles.length >= 5) this.toolBubbles.shift();
+    this.toolBubbles.push({
+      id: this.nextBubbleId++,
+      label: clean.slice(0, 10),
+      glyph,
+      x: this.canvas.width / 2 + (Math.random() - 0.5) * 96,
+      y: this.canvas.height * 0.42 + (Math.random() - 0.5) * 26,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.22 - Math.random() * 0.16,
+      r: 15,
+      life: 0,
+      maxLife: 14_000,
+    });
+  }
+
+  /** Pops a floating tool bubble if clicked, returning its tool name and spawning a splash burst. */
+  public hitTestToolBubble(localX: number, localY: number): string | null {
+    for (let i = this.toolBubbles.length - 1; i >= 0; i -= 1) {
+      const b = this.toolBubbles[i];
+      if (Math.hypot(localX - b.x, localY - b.y) <= b.r + 5) {
+        this.toolBubbles.splice(i, 1);
+        for (let k = 0; k < 6; k += 1) {
+          const ang = (k / 6) * Math.PI * 2;
+          this.particles.push({
+            x: b.x,
+            y: b.y,
+            vx: Math.cos(ang) * 2.1,
+            vy: Math.sin(ang) * 2.1 - 0.6,
+            life: 0,
+            maxLife: 420,
+            kind: "droplet",
+            color: "#a7f3d0",
+          });
+        }
+        this.slime.pokeAt(b.x, b.y, 18);
+        return b.label;
+      }
+    }
+    return null;
   }
 
   public triggerSplit(dir: -1 | 1 = 1): void {
@@ -122,6 +199,7 @@ export class SlimeRenderer {
   public isPointOnSlime(localX: number, localY: number): boolean {
     if (this.slime.isStuckToWall()) return true;
     if (this.slime.hitTestMiniSession(localX, localY) !== null) return true;
+    if (this.toolBubbles.some((b) => Math.hypot(localX - b.x, localY - b.y) <= b.r + 5)) return true;
     const cx = this.canvas.width / 2;
     const cy = this.canvas.height - 76;
     const dx = (localX - cx) / 86;
@@ -259,6 +337,42 @@ export class SlimeRenderer {
         this.ctx.arc(p.x, p.y, 5 + (p.life / p.maxLife) * 5, 0, Math.PI * 2);
         this.ctx.fill();
       }
+      this.ctx.restore();
+      return true;
+    });
+
+    // Render interactive poppable tool bubbles (45s wait micro-fidgets)
+    this.toolBubbles = this.toolBubbles.filter((b) => {
+      b.life += dtMs;
+      if (b.life >= b.maxLife) return false;
+      const step = Math.min(2, dtMs / 16.67);
+      b.x += (b.vx + Math.sin(now / 650 + b.id) * 0.25) * step;
+      b.y += b.vy * step;
+      b.x = Math.max(24, Math.min(this.canvas.width - 24, b.x));
+      if (b.y < 38) {
+        b.y = 38;
+        b.vy = Math.abs(b.vy) * 0.4;
+      }
+      const fadeIn = Math.min(1, b.life / 260);
+      const fadeOut = Math.min(1, (b.maxLife - b.life) / 900);
+      const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+      this.ctx.save();
+      this.ctx.globalAlpha = alpha * 0.92;
+      const grad = this.ctx.createRadialGradient(b.x - 4, b.y - 4, 2, b.x, b.y, b.r);
+      grad.addColorStop(0, "rgba(236, 253, 245, 0.72)");
+      grad.addColorStop(0.65, "rgba(52, 211, 153, 0.28)");
+      grad.addColorStop(1, "rgba(16, 185, 129, 0.55)");
+      this.ctx.fillStyle = grad;
+      this.ctx.strokeStyle = "rgba(167, 243, 208, 0.85)";
+      this.ctx.lineWidth = 1.4;
+      this.ctx.beginPath();
+      this.ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.stroke();
+      this.ctx.font = "12px sans-serif";
+      this.ctx.textAlign = "center";
+      this.ctx.textBaseline = "middle";
+      this.ctx.fillText(b.glyph, b.x, b.y + 0.5);
       this.ctx.restore();
       return true;
     });

@@ -36,6 +36,8 @@ pub struct AgentEventPayload {
     #[serde(default)]
     pub tokens_used: Option<u64>,
     #[serde(default)]
+    pub context_tokens: Option<u64>,
+    #[serde(default)]
     pub cost_usd: Option<f64>,
     #[serde(default)]
     pub subagent_delta: Option<i32>,

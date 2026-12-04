@@ -78,10 +78,13 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 | **Lazy Catcher** | When Claude Code or Codex says "done", audits the turn against real commands & edits (untested claims, edits after tests, skipped tests, `TODO` stubs, open to-dos). Raises an eyebrow 🤨; toggle **Send Back (`--block`)** to make the agent finish | None |
 | **Translucent Belly Shelf** | Swallow up to **3 logs/snippets** into the jelly belly (visible floating capsules) & spit back to clipboard | None |
 | **Language Tint & Evolution** | Live chromatic tint for `.rs` / `.py` / `.ts` / `.go` + local Commit XP (`Lv.1→Lv.5`) unlocking 5 pure-code accessories | Static skins |
-| **Shareable Viral Card** | One-click **7-Day Sparkline Coding Card PNG (`800×420`)** — saved straight to Downloads **and auto-copied to clipboard** for instant `Ctrl+V` sharing + Slime DNA code | None |
+| **Context Fog & Doom-Loop Guard** | Live context fill turns the 3D jelly subtly cloudy (**Context Fog**) with a one-click `/compact` nudge (and crystal-clear recovery burst); spinning on the same file/error triggers dizzy spiral eyes + a ready-to-paste break-out prompt | None |
+| **Belly Secret Scrubber** | Swallowing, dropping a log, or compressing an error automatically redacts **12 secret classes** (API keys, JWTs, DB URLs, private keys) locally with a purple detox glow before you paste to AI | None |
+| **Shareable Viral Card** | One-click **7-Day Sparkline Coding Card PNG (`800×420`)** with weekly rare **Mutation Badges** (`Blast-Shield`, `BS Detector`, `Loop Breaker`, `Detox Jelly`, `Polyglot Prism`, `Midnight Shipper`) — saved straight to Downloads **and auto-copied to clipboard** | None |
 
 ### More slime tricks
-- **One slime per agent session + Project-Aware Jump**: run several agents at once and each session gets its own clickable mini slime; click one to focus that project's terminal/IDE window.
+- **4-Slime Colony + Role Glyphs + Project-Aware Jump**: concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP); click one to focus that project's terminal/IDE window.
+- **Poppable Tool Bubbles + Foley Sound Radar**: each agent tool call floats a translucent bubble you can pop while waiting (`45s micro-fidget`), paired with distinct synthesized water/jelly audio cues for done, lazy-catch, doom-loop, and detox.
 - **Launch at Login + System-Wide Zen Hotkey (`Ctrl/Cmd+Shift+S`)**: toggle auto-start in Slime Lab → Habits, and press `Ctrl/Cmd+Shift+S` from any app to show/hide the slime instantly; hover the tray icon for live daily spend & waiting session count.
 - **Optical Color Eyedropper (Windows, macOS & Browser)**: Absorb any screen color into the translucent jelly & copy `#HEX`.
 - **Tear-Apart Split & Re-Merge**: Snap off a liquid mini-slime that hops back and merges smoothly.

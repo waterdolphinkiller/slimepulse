@@ -71,7 +71,7 @@ fn estimate_cost_usd(
     (raw * 10_000.0).round() / 10_000.0
 }
 
-fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
+fn parse_usage_line(line: &str) -> Option<(u64, u64, f64, Option<String>)> {
     let val: Value = serde_json::from_str(line).ok()?;
     let usage = val
         .get("usage")
@@ -107,7 +107,8 @@ fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
 
     let billable_input = raw_input_toks.saturating_sub(openai_cached);
     let cache_read_toks = anthropic_cache_read.saturating_add(openai_cached);
-    let total_toks = billable_input + cache_read_toks + cache_creation_toks + output_toks;
+    let context_toks = billable_input + cache_read_toks + cache_creation_toks;
+    let total_toks = context_toks + output_toks;
 
     let model = val
         .get("model")
@@ -140,7 +141,7 @@ fn parse_usage_line(line: &str) -> Option<(u64, f64, Option<String>)> {
             model,
         )
     });
-    Some((total_toks, cost, file_path))
+    Some((total_toks, context_toks, cost, file_path))
 }
 
 fn read_incremental_bytes(path: &Path, start: u64, len: u64) -> std::io::Result<Vec<u8>> {
@@ -185,12 +186,16 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                 if let Ok(bytes) = read_incremental_bytes(&file, start, len) {
                     let slice = String::from_utf8_lossy(&bytes);
                     let mut sum_tokens: u64 = 0;
+                    let mut latest_context: u64 = 0;
                     let mut sum_cost: f64 = 0.0;
                     let mut latest_file: Option<String> = None;
 
                     for line in slice.lines() {
-                        if let Some((toks, cost, fp)) = parse_usage_line(line) {
+                        if let Some((toks, ctx_toks, cost, fp)) = parse_usage_line(line) {
                             sum_tokens += toks;
+                            if ctx_toks > 0 {
+                                latest_context = ctx_toks;
+                            }
                             sum_cost += cost;
                             if fp.is_some() {
                                 latest_file = fp;
@@ -212,6 +217,7 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                                 tool_name: None,
                                 file_path: latest_file,
                                 tokens_used: if sum_tokens > 0 { Some(sum_tokens) } else { None },
+                                context_tokens: if latest_context > 0 { Some(latest_context) } else { None },
                                 cost_usd: if sum_cost > 0.0 {
                                     Some((sum_cost * 10_000.0).round() / 10_000.0)
                                 } else {

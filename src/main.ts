@@ -8,6 +8,14 @@ import { buildSlimeCursorCss, SlimeLivingSoul } from "./core/livingSoul.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
 import { fill, getStrings, resolveLocale } from "./core/i18n.ts";
 import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
+import {
+  ContextFogTracker,
+  DoomLoopDetector,
+  MutationTracker,
+  computeSlimeMutation,
+  scrubSecrets,
+  type WeeklyHabitSnapshot,
+} from "./core/slimeIntelligence.ts";
 import { planMenu } from "./core/menuLayout.ts";
 import { nextNightMode, nightGlowOn, type NightMode } from "./core/nightMode.ts";
 import { CareCoach, CARE_STORAGE_KEY, CARE_WATER_HINT, type CareSaved } from "./core/careNudges.ts";
@@ -36,6 +44,7 @@ const BELLY_KEY = "slimepulse_belly_v20";
 const EVO_KEY = "slimepulse_evo_v20";
 const ONBOARD_KEY = "slimepulse_onboard_v52";
 const LAZY_KEY = "slimepulse_lazy_v62";
+const MUTATION_KEY = "slimepulse_mutations_v63";
 const CARE_KEY = CARE_STORAGE_KEY;
 
 function loadObject<T extends Record<string, unknown>>(key: string, fallback: T): T {
@@ -117,8 +126,13 @@ async function bootstrap(): Promise<void> {
   const bellyShelf = new SlimeBellyShelf(loadArray<BellyItem>(BELLY_KEY));
   const evolution = new SlimeEvolutionEngine(loadObject(EVO_KEY, {}));
   const lazyStats = new LazyStats(loadObject<Partial<LazyStatsSnapshot>>(LAZY_KEY, {}));
+  const contextFog = new ContextFogTracker();
+  const doomLoop = new DoomLoopDetector();
+  const mutations = new MutationTracker(loadObject<Partial<WeeklyHabitSnapshot>>(MUTATION_KEY, {}));
   const soul = new SlimeLivingSoul();
   let prevErrorsBeforeDone = 0;
+  let doomLoopUntil = 0;
+  let pendingActionBubble: { kind: "compact" | "doom"; copyText: string; hint?: string; expiresAt: number } | null = null;
 
   let meetingStealthActive = false;
   const isStealthMuted = () => config.autoMeetingStealth && meetingStealthActive;
@@ -132,6 +146,8 @@ async function bootstrap(): Promise<void> {
   const syncV2Overlay = (bassLevel = 0) => {
     const evoSnap = evolution.getSnapshot();
     const tokSnap = tokenTracker.getSnapshot();
+    const mutSnap = mutations.getSnapshot();
+    const badge = computeSlimeMutation(mutSnap, lazyStats.getSnapshot());
     const nightGlow = nightGlowOn(nightMode, config.autoNightGlow, isLateNightNow());
     renderer.setV2Overlay({
       fatnessScale: tokenTracker.getFatnessScale(),
@@ -143,10 +159,18 @@ async function bootstrap(): Promise<void> {
       nightGlow,
       quotaSweating: tokSnap.quotaPercent >= 85,
       bassLevel,
+      contextTurbidity: contextFog.getState().turbidity,
+      doomLoopActive: Date.now() < doomLoopUntil,
+      prismIridescence: badge.prism,
     });
     localStorage.setItem(TOKEN_KEY, JSON.stringify(tokSnap));
     localStorage.setItem(BELLY_KEY, JSON.stringify(bellyShelf.list()));
     localStorage.setItem(EVO_KEY, JSON.stringify(evoSnap));
+    try {
+      localStorage.setItem(MUTATION_KEY, JSON.stringify(mutSnap));
+    } catch {
+      /* optional badge history */
+    }
   };
 
   renderer.setDNA(config.dna);
@@ -320,14 +344,33 @@ async function bootstrap(): Promise<void> {
   };
   syncTrayTooltip();
 
-  bubbleEl.addEventListener("click", () => {
+  bubbleEl.addEventListener("click", async () => {
+    const now = Date.now();
+    if (pendingActionBubble && now < pendingActionBubble.expiresAt) {
+      const act = pendingActionBubble;
+      pendingActionBubble = null;
+      await writeClipboardText(act.copyText);
+      if (act.kind === "doom") {
+        doomLoopUntil = 0;
+        syncV2Overlay();
+      }
+      if (act.hint) void invokeSafe("focus_terminal_window", { hint: act.hint });
+      const loc = resolveLocale(config.locale);
+      say(
+        act.kind === "compact"
+          ? (loc === "zh" ? "已复制 /compact，切回终端贴上即可！" : loc === "ja" ? "/compact をコピーしました！" : "Copied /compact — paste it in your terminal!")
+          : (loc === "zh" ? "已复制破局提示词，快去叫停死循环！" : loc === "ja" ? "打開プロンプトをコピーしました！" : "Break-out prompt copied!"),
+        3200
+      );
+      if (soundAllowed()) audio.playDetoxShimmer();
+      return;
+    }
     const approved = fsm.dismissApproval();
     if (approved || bubbleEl.classList.contains("urgent")) {
       void invokeSafe("focus_terminal_window", { hint: approved?.projectName ?? "terminal" });
       return;
     }
     // A tap on the water bubble counts a cup.
-    const now = Date.now();
     if (care.waterTapOpen(now)) {
       say(care.drink(now, resolveLocale(config.locale)).text, 4500);
       saveCare();
@@ -369,19 +412,62 @@ async function bootstrap(): Promise<void> {
         burpAlert = res.burpAlert;
       }
 
+      const loc = resolveLocale(config.locale);
+      if (payload.contextTokens && payload.contextTokens > 0) {
+        const fog = contextFog.recordContext(payload.contextTokens, payload.sessionId ?? payload.projectName ?? "default", loc);
+        if (fog.clearedNotice) {
+          fsm.showBubble(fog.clearedNotice, 5200);
+          renderer.triggerMergeGlow();
+          if (soundAllowed()) audio.playDetoxShimmer();
+        } else if (fog.fogNudge) {
+          pendingActionBubble = { kind: "compact", copyText: "/compact", hint: payload.projectName, expiresAt: Date.now() + 14_000 };
+          fsm.showBubble(fog.fogNudge, 14_000);
+        }
+      }
+
       if (payload.filePath) {
         evolution.detectLanguageFromPath(payload.filePath);
+      }
+      if (payload.toolName) {
+        renderer.spawnToolBubble(payload.toolName);
+      }
+      if (typeof payload.subagentDelta === "number" && payload.subagentDelta < 0 && payload.subagentDelta > -90) {
+        renderer.triggerMergeGlow();
       }
 
       const priorSnap = fsm.tick(Date.now());
       prevErrorsBeforeDone = priorSnap.consecutiveErrors;
       const st = fsm.handleAgentEvent(payload);
       const snap = fsm.tick(Date.now());
+
+      const doom = doomLoop.recordStep({
+        sessionId: payload.sessionId,
+        projectName: payload.projectName,
+        state: st,
+        toolName: payload.toolName,
+        filePath: payload.filePath,
+        costUsd: payload.costUsd,
+        locale: loc,
+      });
+      if (doom) {
+        doomLoopUntil = Date.now() + 14_000;
+        pendingActionBubble = { kind: "doom", copyText: doom.breakPrompt, hint: doom.projectName, expiresAt: doomLoopUntil };
+        fsm.showBubble(doom.bubbleText, 14_000);
+        if (soundAllowed()) audio.playDoomSteam();
+      }
+      mutations.recordActivity({
+        language: evolution.getSnapshot().activeLanguage,
+        dayCostUsd: tokenTracker.getSnapshot().todayCostUsd,
+        guardAlert: Boolean(payload.label?.includes("⚠️ DANGER")),
+        doomLoop: Boolean(doom),
+      });
+
       // The slime sent you on a break while the agent worked: call you back when it is done.
-      const callBack = care.agentEvent(st, payload.source, { now: Date.now(), locale: resolveLocale(config.locale) });
+      const callBack = care.agentEvent(st, payload.source, { now: Date.now(), locale: loc });
       if (callBack?.text) window.setTimeout(() => say(callBack.text, 6000), 2600);
 
       if (st === "TASK_DONE") {
+        doomLoopUntil = 0;
         const memMsg = soul.reactToBuildSuccess(prevErrorsBeforeDone);
         if (memMsg) fsm.showBubble(memMsg, 6000);
         const isCommit = /commit|push|pr/i.test(payload.label ?? "");
@@ -402,7 +488,8 @@ async function bootstrap(): Promise<void> {
         if (soundAllowed()) audio.playBurp();
       } else if (soundAllowed() && (st === "TASK_DONE" || st === "NEED_APPROVAL" || st === "LAZY_SUSPECT")) {
         if (st !== lastNotifiedState) {
-          audio.playSquish(st !== "TASK_DONE");
+          if (st === "LAZY_SUSPECT") audio.playLazyHmm();
+          else audio.playSquish(st !== "TASK_DONE");
         }
       }
 
@@ -505,6 +592,13 @@ async function bootstrap(): Promise<void> {
       markActive();
       syncAmbientAudio();
       const p = toStage(e.clientX, e.clientY);
+      const poppedTool = renderer.hitTestToolBubble(p.x, p.y);
+      if (poppedTool) {
+        mutations.recordActivity({ bubblePopped: true });
+        if (soundAllowed()) audio.playBubblePop();
+        say(`🫧 Pop! (${poppedTool})`, 1400);
+        return;
+      }
       const mini = renderer.hitTestMiniSession(p.x, p.y);
       if (mini) {
         void invokeSafe("focus_terminal_window", { hint: mini.projectName });
@@ -556,11 +650,22 @@ async function bootstrap(): Promise<void> {
     evolution.detectLanguageFromPath(file.name);
     const tasteMsg = soul.reactToFile(file.name);
     if (tasteMsg) fsm.showBubble(tasteMsg, 4000);
-    const text = await file.text();
+    const rawText = await file.text();
+    const scrubbed = scrubSecrets(rawText);
+    const text = scrubbed.cleaned;
+    if (scrubbed.count > 0) {
+      mutations.recordActivity({ secretsScrubbed: scrubbed.count });
+      renderer.triggerDyeWave([168, 85, 247]);
+      if (soundAllowed()) audio.playDetoxShimmer();
+    }
     bellyShelf.swallow(file.name, text, file.name.endsWith(".log") ? "log" : "code");
     syncV2Overlay();
     fsm.startDigesting(file.name, 12_000);
-    fsm.handleAgentEvent({ state: "AI_THINKING", label: `Swallowed ${file.name} (${bellyShelf.list().length}/3)`, durationMs: 12_000 });
+    fsm.handleAgentEvent({
+      state: "AI_THINKING",
+      label: scrubbed.count > 0 ? `🧽 Scrubbed ${scrubbed.count} secret(s) in ${file.name}` : `Swallowed ${file.name} (${bellyShelf.list().length}/3)`,
+      durationMs: 12_000,
+    });
     const reply = await analyzeClipboardSnippet(text, config);
     fsm.finishDigesting();
     fsm.handleAgentEvent({ state: "TASK_DONE", label: reply, durationMs: 11_000 });
@@ -639,6 +744,7 @@ async function bootstrap(): Promise<void> {
       tokens: tokenTracker.getSnapshot(),
       bellyCount: bellyShelf.list().length,
       lazy: lazyStats.getSnapshot(),
+      mutation: computeSlimeMutation(mutations.getSnapshot(), lazyStats.getSnapshot()),
     };
     let ok = false;
     if (isTauriEnv()) {
@@ -671,19 +777,52 @@ async function bootstrap(): Promise<void> {
     markActive();
     const t = tr();
     if (action === "swallow-belly") {
-      const text = await readClipboardText();
-      if (!text.trim()) return say(t.clipboardEmpty, 2400);
-      const item = bellyShelf.swallow(text.trim().slice(0, 14), text, "text");
+      const rawText = await readClipboardText();
+      if (!rawText.trim()) return say(t.clipboardEmpty, 2400);
+      const scrubbed = scrubSecrets(rawText);
+      const item = bellyShelf.swallow(scrubbed.cleaned.trim().slice(0, 14), scrubbed.cleaned, "text");
       renderer.triggerGulp();
+      if (scrubbed.count > 0) {
+        mutations.recordActivity({ secretsScrubbed: scrubbed.count });
+        renderer.triggerDyeWave([168, 85, 247]);
+        await writeClipboardText(scrubbed.cleaned);
+        if (soundAllowed()) audio.playDetoxShimmer();
+        syncV2Overlay();
+        const loc = resolveLocale(config.locale);
+        return say(
+          loc === "zh"
+            ? `🧽 吞下并洗掉了 ${scrubbed.count} 个密钥，干净文本已回写剪贴板！`
+            : loc === "ja"
+              ? `🧽 ${scrubbed.count} 件の秘密情報を浄化してクリップボードに戻したよ！`
+              : `🧽 Ate ${scrubbed.count} secret(s) & copied clean text back!`,
+          3800
+        );
+      }
       if (soundAllowed()) audio.playGulp();
       syncV2Overlay();
       say(fill(t.say.swallowed, { label: item.label }), 3200);
     } else if (action === "eyedropper") {
       await startColourPick();
     } else if (action === "compress-prompt") {
-      const text = await readClipboardText();
-      if (!text.trim()) return say(t.clipboardEmpty, 2400);
-      await writeClipboardText(compressErrorToPrompt(text));
+      const rawText = await readClipboardText();
+      if (!rawText.trim()) return say(t.clipboardEmpty, 2400);
+      const scrubbed = scrubSecrets(rawText);
+      await writeClipboardText(compressErrorToPrompt(scrubbed.cleaned));
+      if (scrubbed.count > 0) {
+        mutations.recordActivity({ secretsScrubbed: scrubbed.count });
+        renderer.triggerDyeWave([168, 85, 247]);
+        if (soundAllowed()) audio.playDetoxShimmer();
+        syncV2Overlay();
+        const loc = resolveLocale(config.locale);
+        return say(
+          loc === "zh"
+            ? `🧽 3 行提示词已复制（顺手洗掉 ${scrubbed.count} 个密钥）`
+            : loc === "ja"
+              ? `🧽 3 行プロンプトをコピー（秘密情報 ${scrubbed.count} 件を除去）`
+              : `🧽 3-line prompt copied (${scrubbed.count} secret(s) scrubbed)`,
+          3600
+        );
+      }
       say(t.say.compressed, 3200);
     } else if (action === "split-merge") {
       renderer.triggerSplit(Math.random() > 0.5 ? 1 : -1);

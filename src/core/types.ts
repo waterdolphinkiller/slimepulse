@@ -34,6 +34,7 @@ export interface SessionRecord {
   projectName: string;
   state: PetState;
   label: string | null;
+  toolName?: string | null;
   updatedAt: number;
   expiresAt: number;
 }
@@ -47,6 +48,7 @@ export interface AgentEventPayload {
   toolName?: string;
   filePath?: string;
   tokensUsed?: number;
+  contextTokens?: number;
   costUsd?: number;
   subagentDelta?: number;
   durationMs?: number;
