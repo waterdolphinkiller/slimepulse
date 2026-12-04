@@ -3,26 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion</title>
-  <meta name="description" content="Free open-source 3D slime desktop pet for Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor. Tracks token spend, flags rm -rf, catches lazy “done” claims." />
-  <meta name="keywords" content="slime desktop pet, 3D slime, interactive slime online, translucent jelly slime, AI coding companion, Claude Code desktop pet, Codex CLI token tracker, dangerous command guard, lazy agent catcher, MCP server, Tauri desktop pet, 史莱姆桌宠, AI 编程桌宠" />
+  <title>SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor &amp; AI Agents</title>
+  <meta name="description" content="Free ~2 MB open-source 3D jelly slime desktop pet for Claude Code, Codex, Cursor, Windsurf, Antigravity &amp; Cline. Context Fog /compact alerts, doom-loop rescue, 12-class secret scrubber, rm -rf guard &amp; zero telemetry." />
+  <meta name="keywords" content="slime desktop pet, 3D slime online, interactive jelly slime, AI coding companion, Claude Code desktop pet, Claude Code context monitor, Codex CLI token tracker, Cursor Windsurf Antigravity Cline MCP, doom loop detector, secret scrubber for AI, dangerous command guard, lazy agent catcher, Tauri Rust desktop pet" />
   <meta name="author" content="waterdolphinkiller" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#060908" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#F5F2EB" media="(prefers-color-scheme: light)" />
 
-  <!-- Canonical & Internationalization -->
+  <!-- Canonical, Internationalization & LLM Discovery (2026 GEO) -->
   <link rel="canonical" href="https://waterdolphinkiller.github.io/slimepulse/" />
   <link rel="alternate" hreflang="en" href="https://waterdolphinkiller.github.io/slimepulse/" />
   <link rel="alternate" hreflang="x-default" href="https://waterdolphinkiller.github.io/slimepulse/" />
+  <link rel="alternate" type="text/plain" title="LLM Context Summary (llms.txt)" href="https://waterdolphinkiller.github.io/slimepulse/llms.txt" />
   <!-- Google Search Console: keep your <meta name="google-site-verification" content="..." /> tag here when deploying -->
 
   <!-- Open Graph (2026 Rich Preview) -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SlimePulse" />
-  <meta property="og:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
-  <meta property="og:description" content="Poke and stretch a 60 FPS translucent jelly slime in your browser, or install the free desktop slime pet that watches Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
+  <meta property="og:title" content="SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor &amp; AI Agents" />
+  <meta property="og:description" content="Poke a 60 FPS translucent 3D jelly slime in your browser, or install the free ~2 MB desktop companion for Claude Code, Codex, Cursor, Windsurf, Antigravity &amp; Cline — with Context Fog /compact alerts, doom-loop rescue, and local secret scrubbing." />
   <meta property="og:url" content="https://waterdolphinkiller.github.io/slimepulse/" />
   <meta property="og:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -32,8 +33,8 @@
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SlimePulse — 3D Slime Desktop Pet &amp; AI Coding Companion" />
-  <meta name="twitter:description" content="A squishy 3D jelly slime in your browser, and a free desktop slime pet for Claude Code, Codex, OpenCode, Gemini CLI &amp; Cursor." />
+  <meta name="twitter:title" content="SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor &amp; AI Agents" />
+  <meta name="twitter:description" content="Free ~2 MB 3D jelly slime desktop companion for Claude Code, Codex, Cursor, Windsurf, Antigravity &amp; Cline. Turns foggy before context limits, breaks doom loops, scrubs 12 secret types, and blocks rm -rf." />
   <meta name="twitter:image:alt" content="SlimePulse: a translucent 3D jelly slime desktop pet for AI coding agents" />
   <meta name="twitter:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png" />
 
@@ -48,7 +49,7 @@
   <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <!-- 2026 GEO/AEO Structured Data Graph (WebSite + SoftwareApplication + WebApplication + HowTo + FAQPage) -->
+  <!-- 2026 GEO/AEO Structured Data Graph (WebSite + WebPage + SoftwareApplication + WebApplication + HowTo + FAQPage) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -58,29 +59,56 @@
         "@id": "https://waterdolphinkiller.github.io/slimepulse/#website",
         "url": "https://waterdolphinkiller.github.io/slimepulse/",
         "name": "SlimePulse",
-        "alternateName": ["SlimePulse 3D Slime", "SlimePulse 史莱姆桌宠"],
-        "description": "Interactive 3D translucent jelly slime you can play with in the browser, and a free open-source slime desktop pet for Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor.",
+        "alternateName": ["SlimePulse 3D Slime", "SlimePulse Desktop Pet"],
+        "description": "Play with a 60 FPS 3D translucent jelly slime in your browser, or install the free open-source desktop companion for Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI.",
         "inLanguage": "en-US"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://waterdolphinkiller.github.io/slimepulse/#webpage",
+        "url": "https://waterdolphinkiller.github.io/slimepulse/",
+        "name": "SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor & AI Agents",
+        "isPartOf": { "@id": "https://waterdolphinkiller.github.io/slimepulse/#website" },
+        "about": { "@id": "https://waterdolphinkiller.github.io/slimepulse/#software" },
+        "dateModified": "2026-12-04",
+        "inLanguage": "en-US",
+        "speakable": {
+          "@type": "SpeakableSpecification",
+          "cssSelector": ["#hero-heading", "#story-heading", ".story-prose", ".story-fact-card", "#faq"]
+        }
       },
       {
         "@type": "SoftwareApplication",
         "@id": "https://waterdolphinkiller.github.io/slimepulse/#software",
         "name": "SlimePulse",
-        "alternateName": ["SlimePulse 3D Slime Desktop Pet", "SlimePulse 史莱姆 AI 桌宠"],
+        "alternateName": ["SlimePulse 3D Slime Desktop Pet", "SlimePulse AI Coding Companion"],
         "applicationCategory": "DeveloperApplication",
-        "applicationSubCategory": "Slime desktop pet and AI coding companion",
+        "applicationSubCategory": "AI coding companion and 3D desktop pet",
         "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
         "softwareVersion": "6.3.0",
+        "dateModified": "2026-12-04",
+        "fileSize": "2.1 MB",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://waterdolphinkiller.github.io/slimepulse/",
         "downloadUrl": "https://github.com/waterdolphinkiller/slimepulse/releases/latest",
+        "releaseNotes": "https://github.com/waterdolphinkiller/slimepulse/releases/tag/v6.3.0",
+        "softwareHelp": "https://waterdolphinkiller.github.io/slimepulse/llms.txt",
         "codeRepository": "https://github.com/waterdolphinkiller/slimepulse",
+        "sameAs": [
+          "https://github.com/waterdolphinkiller/slimepulse",
+          "https://github.com/waterdolphinkiller/slimepulse/releases/latest"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "waterdolphinkiller",
+          "url": "https://github.com/waterdolphinkiller"
+        },
         "screenshot": "https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png",
         "programmingLanguage": ["Rust", "TypeScript", "GLSL"],
-        "keywords": "slime desktop pet, 3D jelly slime, AI coding companion, Claude Code desktop pet, Codex CLI token tracker, dangerous command guard, lazy agent catcher, MCP server",
+        "keywords": "slime desktop pet, 3D jelly slime, AI coding companion, Claude Code context monitor, Codex CLI token tracker, Windsurf Cursor Antigravity Cline MCP, doom loop detector, local secret scrubber, dangerous command guard, lazy agent catcher",
         "audience": {
           "@type": "Audience",
-          "audienceType": "Developers who use AI coding agents, and anyone who likes a squishy desktop slime"
+          "audienceType": "Software engineers and vibe coders using AI coding agents, and anyone who enjoys a tactile 3D desktop slime"
         },
         "offers": {
           "@type": "Offer",
@@ -88,16 +116,18 @@
           "priceCurrency": "USD"
         },
         "featureList": [
-          "60 FPS translucent 3D jelly slime that lives on your desktop and reacts to AI coding agents in real time",
-          "Token spend tracker that reads the local session logs of Claude Code, OpenAI Codex CLI and OpenCode, with a burp alert at $2.00",
-          "Dangerous command guard for rm -rf, git push --force and DROP TABLE, with an optional hook that blocks them before they run",
-          "Lazy agent catcher that checks an agent's \"done\" against the tests it ran and the code it changed",
-          "One slime per agent session, with click-to-focus terminal",
-          "Belly clipboard shelf that holds up to 3 snippets",
-          "Bundled stdio MCP server for Cursor, Gemini CLI and custom agents",
-          "Meeting stealth melt for Zoom, OBS, Microsoft Teams, Loom and Screen Studio",
-          "Weekly Slime Coding Card PNG and shareable Slime DNA",
-          "Local-first privacy: key codes are discarded, no accounts, no telemetry"
+          "60 FPS pure-code WebGL2 raymarched 3D jelly slime (~2.1 MB Windows installer, ~45 MB RAM, zero sprite sheets)",
+          "Context Fog warning: turns visibly cloudy as live context tokens approach the limit, with one-click /compact copy and focus",
+          "Doom-Loop Detector: catches agents spinning on repeated file edits or 4+ errors and copies a structured break-out prompt",
+          "Secret-Scrubbing Belly: locally redacts 12 secret classes (API keys, JWTs, DB URLs, private keys) before pasting logs to AI",
+          "Zero-config prompt-cache-aware Token Stomach tailing ~/.claude/projects, ~/.codex/sessions, and ~/.local/share/opencode with a $2.00 burp alert and live tray spend tooltip",
+          "Dangerous command guard for rm -rf, git push --force and DROP TABLE, with optional pre-tool blocking in Claude Code, Codex CLI and Gemini CLI",
+          "Lazy agent catcher that audits an agent's \"done\" against actual tests run and files edited, with optional send-back block mode",
+          "4-Slime Colony: up to 4 clickable mini-slimes with live tool role glyphs (read, edit, run, web, approval) and project-aware terminal focus",
+          "One-click bundled stdio MCP setup in Slime Lab for Cursor, Windsurf, Google Antigravity, Cline, and Gemini CLI",
+          "Poppable tool bubbles, Foley Sound Radar cues, Launch at Login, global Ctrl/Cmd+Shift+S hotkey, and active-call meeting stealth melt",
+          "7-day sparkline Weekly Slime Coding Card PNG (800x420) with rare behavioral Mutation Badges and Polyglot Prism rim glow",
+          "100% local-first privacy: key codes discarded immediately in Rust, strict localhost CORS, no accounts, no telemetry, MIT license"
         ]
       },
       {
@@ -118,27 +148,27 @@
       {
         "@type": "HowTo",
         "@id": "https://waterdolphinkiller.github.io/slimepulse/#howto",
-        "name": "How to install the SlimePulse slime desktop pet for Claude Code, Codex and Cursor",
-        "description": "Download the free installer for Windows, macOS or Linux, open it once, and connect your AI coding agents.",
+        "name": "How to install SlimePulse for Claude Code, Codex, Cursor, Windsurf, Antigravity and Cline",
+        "description": "Download the free ~2 MB installer for Windows, macOS or Linux, approve it once, and connect all your AI coding agents in one click.",
         "totalTime": "PT2M",
         "step": [
           {
             "@type": "HowToStep",
             "position": 1,
-            "name": "Download the installer",
-            "text": "Get the Windows .exe, the macOS universal .dmg, or the Linux .AppImage or .deb from the latest GitHub release."
+            "name": "Download the native installer",
+            "text": "Download the ~2.1 MB Windows .exe, ~5.4 MB macOS universal .dmg, or Linux .deb / .AppImage from the latest GitHub release and optionally verify it against SHA256SUMS.txt."
           },
           {
             "@type": "HowToStep",
             "position": 2,
             "name": "Open it the first time",
-            "text": "The builds are not signed with a paid certificate yet, so Windows and macOS show a one-time warning. On Windows click More info, then Run anyway; on macOS use Open Anyway in Privacy & Security."
+            "text": "The installers are built directly from this open-source repo via GitHub Actions and are not code-signed yet. On Windows click More info then Run anyway; on macOS click Open Anyway in Privacy & Security."
           },
           {
             "@type": "HowToStep",
             "position": 3,
-            "name": "Connect your AI coding agents",
-            "text": "Open Tray icon → Connect Agents... (Slime Lab) to toggle Claude Code, Codex CLI, Gemini CLI, and Cursor — including the rm -rf command guard, lazy catcher, and bundled MCP server, with no git clone required. Codex CLI and OpenCode logs are also watched automatically."
+            "name": "Connect your AI coding agents in Slime Lab",
+            "text": "Open Tray icon -> Connect Agents... (Slime Lab) to toggle Claude Code, Codex CLI, Gemini CLI, Cursor, Windsurf, Google Antigravity, and Cline — including the rm -rf guard, lazy catcher, and bundled MCP server, with no git clone required. Claude Code, Codex CLI, and OpenCode logs are also watched automatically."
           }
         ]
       },
@@ -159,15 +189,31 @@
             "name": "What makes this jelly slime different from pixel desktop pets?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every mood is a change in that shader, not a new animation."
+              "text": "Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every agent mood, context fog cloud, and prism glow is live math in that shader."
             }
           },
           {
             "@type": "Question",
-            "name": "Does SlimePulse include ASMR slime physics and sound?",
+            "name": "How do Context Fog and the Doom-Loop Detector help with Claude Code and Codex?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, bubble pops, muted typing ripples, and coin clinks when tokens drop into the slime's belly."
+              "text": "SlimePulse reads live context token usage from your local agent logs and webhooks. As the context window fills, the clear jelly turns visibly foggy; at 78% fill, clicking the bubble copies /compact and jumps straight to your terminal. If an agent edits the same file three or more times while hitting errors or fails four tool calls in a row, the slime switches to dizzy spiral eyes and lets you copy a structured break-out prompt in one click."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does SlimePulse scrub API keys and secrets before I paste error logs to AI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Whenever you swallow a clipboard snippet into the slime belly, drop a log file onto the slime, or compress a stack trace into a 3-line repro prompt, a deterministic local scrubber redacts 12 secret classes (Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe, JWTs, database URLs with credentials, Bearer headers, PEM private keys, and .env secrets) on your machine before anything reaches an AI prompt."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which AI coding agents does SlimePulse work with?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "SlimePulse supports 8 AI coding tools out of the box: Claude Code, OpenAI Codex CLI, and OpenCode (zero-config local session log tailing), plus one-click Slime Lab setup for Cursor, Windsurf, Google Antigravity, Cline, and Gemini CLI via the bundled stdio MCP server. Pre-tool rm -rf blocking works in Claude Code, Codex CLI, and Gemini CLI, and the lazy catcher works in Claude Code and Codex CLI."
             }
           },
           {
@@ -175,15 +221,7 @@
             "name": "How does SlimePulse track AI token spend without API keys?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It reads the session logs that Claude Code (~/.claude/projects), OpenAI Codex CLI (~/.codex/sessions) and OpenCode (~/.local/share/opencode) already write on your computer. The slime grows plumper as the session costs more and burps at $2.00 (you can change the budget). No API keys, accounts or telemetry."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Which AI coding agents does the slime work with?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Claude Code (one-click hooks from the tray icon, plus its session logs), OpenAI Codex CLI and OpenCode (followed automatically through their session logs), and Cursor and Gemini CLI through the bundled stdio MCP server (node mcp-server/index.mjs). Optional hooks in the repository add command blocking for Claude Code, Codex CLI and Gemini CLI, and the lazy catcher for Claude Code and Codex CLI."
+              "text": "It incrementally tails the local session logs that Claude Code (~/.claude/projects), OpenAI Codex CLI (~/.codex/sessions) and OpenCode (~/.local/share/opencode) already write on your computer, with prompt-cache-aware pricing. The slime grows plumper as your session spends more, shows today's spend in the tray tooltip, burps at $2.00 (configurable), and plots a 7-day sparkline on your Weekly Coding Card."
             }
           },
           {
@@ -196,10 +234,18 @@
           },
           {
             "@type": "Question",
+            "name": "Does SlimePulse include ASMR slime physics and sound?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, poppable tool bubbles, muted typing ripples, and subtle audio cues for done, lazy catches, doom loops, and secret detox."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "How big is the SlimePulse download?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "About 2 MB for the Windows installer, 5 MB for macOS and 3 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser."
+              "text": "About 2.1 MB for the Windows installer, 5.4 MB for macOS universal (Apple Silicon and Intel) and 3.5 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser."
             }
           },
           {
@@ -207,7 +253,7 @@
             "name": "Why does Windows or macOS warn me the first time I open it?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy & Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once."
+              "text": "The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository with SHA256SUMS.txt checksums. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy & Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once."
             }
           },
           {
@@ -215,7 +261,7 @@
             "name": "Does SlimePulse record my keystrokes or send data to the cloud?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. The typing animation discards key codes in Rust the moment they arrive (EventType::KeyPress(_)), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 only. SlimePulse is MIT-licensed, with no accounts and no telemetry."
+              "text": "No. The typing animation discards key codes in Rust the moment they arrive (EventType::KeyPress(_)), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 with strict CORS only. SlimePulse is MIT-licensed, with no accounts and no telemetry."
             }
           },
           {
@@ -223,7 +269,7 @@
             "name": "What happens when I share my screen in Zoom, Teams, OBS or Loom?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The meeting stealth melt notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, melts the slime into a flat puddle at the bottom of the screen and mutes its sounds until the call ends."
+              "text": "Smart meeting stealth watches for active Zoom, Microsoft Teams, Loom, Webex, OBS and Screen Studio sessions (ignoring idle tray apps), melts the slime into a flat puddle at the bottom of the screen, and mutes its sounds until the call ends. You can also toggle visibility anytime with Ctrl/Cmd+Shift+S."
             }
           }
         ]
@@ -772,7 +818,7 @@
               A living 3D <em>slime</em><br />companion for<br />your AI agents.
             </h1>
             <p class="hero-desc">
-              Poke, stretch and play with a 60 FPS translucent jelly slime right here, or install the free desktop slime pet that watches Claude Code, Codex CLI, OpenCode, Gemini CLI &amp; Cursor. It tracks token spend, flags dangerous commands and catches lazy “done” claims, with zero telemetry.
+              Poke and stretch a 60 FPS translucent jelly slime right here, or install the free ~2 MB desktop companion for Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode &amp; Gemini CLI. It fogs up when you need <code>/compact</code>, breaks doom loops, scrubs 12 secret types, guards <code>rm -rf</code>, and catches lazy “done” claims — 100% locally.
             </p>
             <div class="hero-cta-row">
               <a class="btn-primary" href="#install">
@@ -921,26 +967,26 @@
         <div class="section-head reveal">
           <div>
             <div class="section-kicker">The Story · Why a Living Slime?</div>
-            <h2 class="section-title" id="story-heading">Born from 2 a.m. terminal waits<br />and the joy of a squishy slime.</h2>
+            <h2 class="section-title" id="story-heading">2:14 a.m. in four terminals.<br />One calm jelly on your desk.</h2>
           </div>
           <p class="section-lead">
-            Why an interactive translucent jelly slime, instead of another noisy dashboard, makes a calmer desktop companion for people who build with AI agents.
+            Why a tactile 3D slime—not another loud Electron dashboard—is the sanest way to keep an eye on autonomous AI coding agents.
           </p>
         </div>
 
         <div class="story-grid reveal">
           <div class="story-prose">
             <p>
-              <strong>SlimePulse</strong> is a free, open-source <strong>3D translucent slime desktop pet</strong> and <strong>AI coding companion</strong> built to sit quietly on your screen (the Windows installer is about 2 MB). Whether you arrive looking for a soothing <strong>interactive 3D squishy slime</strong> to stretch between meetings or a sharp peripheral monitor for autonomous coding agents, the idea is the same: software should feel alive, tactile, and calm.
+              <strong>SlimePulse</strong> started on a Tuesday at 2 a.m. with three terminals running refactors, a context window quietly turning to mush, and an agent that announced “All tests pass!” without ever running the test suite. Monitoring dashboards only added another browser tab to babysit. We wanted peripheral intuition instead—something tiny (~2.1 MB on Windows), native, and genuinely fun to keep in the corner of your screen.
             </p>
             <p>
-              Modern coding looks different in 2026. Instead of staring at a blinking cursor, developers orchestrate multiple terminals running <strong>Claude Code</strong>, <strong>OpenAI Codex CLI</strong>, <strong>OpenCode</strong>, <strong>Gemini CLI</strong>, and <strong>Cursor</strong>. Waiting on a 45-second refactor or an invisible token loop creates quiet friction—and dashboards only add more visual clutter.
+              Coding in late 2026 feels less like typing every line and more like air-traffic control across <strong>Claude Code</strong>, <strong>OpenAI Codex CLI</strong>, <strong>Cursor</strong>, <strong>Windsurf</strong>, <strong>Google Antigravity</strong>, <strong>Cline</strong>, <strong>OpenCode</strong>, and <strong>Gemini CLI</strong>. Most of the expensive failures happen silently: context bloats past 80%, an agent spins in a five-minute edit-error doom loop, or you paste a raw stack trace with an API key buried on line 14.
             </p>
             <p>
-              A living <strong>optical jelly slime</strong> solves that through pure physical intuition. When your agent starts reasoning, the obsidian plinth shifts to warm gold. As tokens burn, gleaming 24k gold pearls materialize inside the translucent slime belly and it plumps gently from <code>1.00×</code> to <code>1.38×</code>. If a shell command attempts <code>rm -rf</code> or <code>git push --force</code>, the slime escalates immediately so you catch it before damage happens—and when you just need a five-second mental reset, you can grab, stretch, bounce, or tease it into eating your mouse cursor.
+              A living <strong>optical jelly slime</strong> makes every one of those states obvious in a half-second glance. When context gets crowded, the crystal-clear jelly visibly clouds over with <strong>Context Fog</strong>—tap the bubble and <code>/compact</code> is copied straight to your active terminal. If an agent loops on the same broken file, spiral eyes spin up with a ready-to-paste break-out prompt. Drop a log onto the slime and its <strong>Secret-Scrubbing Belly</strong> flashes purple while stripping 12 secret classes locally. Reach for <code>rm -rf</code> and it turns crimson; claim “done” without running tests and it raises a skeptical eyebrow.
             </p>
             <p>
-              And when an agent announces it is “done” but never ran the tests, the slime raises an eyebrow and tells you what it caught.
+              And when everything is running fine and you just need five seconds to breathe while a build finishes, you can pop the floating tool bubbles drifting off its back, stretch it across your monitor, or tease it into chomping your cursor. Hit <code>Ctrl/Cmd+Shift+S</code>—or join a Zoom call—and it melts quietly out of sight.
             </p>
           </div>
 
@@ -948,12 +994,12 @@
             <div class="story-fact-title">At a Glance · SlimePulse v6.3.0</div>
             <ul class="story-fact-list">
               <li><span>Category</span><strong>3D Slime Desktop Pet &amp; AI Coding Companion</strong></li>
-              <li><span>Browser Sandbox</span><strong>Instant 60 FPS WebGL (No Install)</strong></li>
-              <li><span>Download Size</span><strong>~2 MB Windows · 5 MB macOS · 3 MB .deb</strong></li>
-              <li><span>Slime Rendering</span><strong>Raymarched SDF Jelly, Refraction &amp; Caustics</strong></li>
-              <li><span>Tactile Interactions</span><strong>Poke, Stretch, Split, Chomp Cursor, ASMR</strong></li>
-              <li><span>Supported Agents</span><strong>Claude Code, Codex, OpenCode, Gemini CLI, Cursor</strong></li>
-              <li><span>Privacy Model</span><strong>100% Local · Zero Keylogging · MIT</strong></li>
+              <li><span>Browser Sandbox</span><strong>Instant 60 FPS WebGL (Zero Install)</strong></li>
+              <li><span>Download Size</span><strong>2.1 MB Win · 5.4 MB macOS · 3.5 MB .deb</strong></li>
+              <li><span>Slime Rendering</span><strong>WebGL2 SDF Jelly, Fog, Prism &amp; Caustics</strong></li>
+              <li><span>AI Guardrails</span><strong>Context Fog, Doom-Loop, Secret Scrub, rm -rf, Lazy Check</strong></li>
+              <li><span>Supported Stack</span><strong>Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode, Gemini</strong></li>
+              <li><span>Privacy &amp; Trust</span><strong>100% Local · Zero Keylogging · SHA256SUMS · MIT</strong></li>
             </ul>
           </aside>
         </div>
@@ -968,7 +1014,7 @@
             <div class="section-kicker">01 · Architecture</div>
             <h2 class="section-title" id="cap-heading">A slime crafted in pure math.<br />Built for real AI workflows.</h2>
           </div>
-          <p class="section-lead">No sprite sheets, no Electron memory tax, and nothing leaves your machine. Every change in the slime maps to what your AI coding agents are doing right now.</p>
+          <p class="section-lead">No sprite sheets, no Electron memory tax, and nothing leaves your machine. Every shift in light, fog, or physics maps directly to what your AI agents are doing right now.</p>
         </div>
 
         <div class="cap-grid">
@@ -976,34 +1022,34 @@
             <div>
               <div class="cap-top"><span class="cap-num">01</span><span class="cap-badge">WebGL2 GLSL SDF</span></div>
               <h3>Optical Translucent Jelly</h3>
-              <p>A raymarched 3D jelly in one WebGL2 shader: Snell’s law refraction with RGB chromatic dispersion, Beer-Lambert depth absorption, floor caustics, Fresnel rim light and rising micro-bubbles at 60 FPS.</p>
+              <p>A raymarched 3D jelly in one WebGL2 shader: Snell’s law refraction with RGB chromatic dispersion, Beer-Lambert absorption, floor caustics, Context Fog turbidity, Polyglot Prism rim glow, and adaptive 60→20 FPS idle power saving.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="split">Try 3D Metaball Split →</button>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">02</span><span class="cap-badge">Zero-Config Watcher</span></div>
-              <h3>Passive Token Stomach</h3>
-              <p>A token spend tracker that reads the local session logs of Claude Code, Codex CLI and OpenCode. The slime plumps from 1.00× to 1.38× with golden orbs inside, and burps at $2.00.</p>
+              <div class="cap-top"><span class="cap-num">02</span><span class="cap-badge">Context + Spend</span></div>
+              <h3>Context Fog &amp; Token Stomach</h3>
+              <p>Incrementally tails Claude Code, Codex CLI, and OpenCode logs with prompt-cache-aware pricing. The jelly plumps from 1.00× to 1.38×, burps at your daily budget, and visibly fogs up near context limits with a one-click <code>/compact</code> nudge.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="burn">Simulate Token Burn →</button>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">03</span><span class="cap-badge">Safety Escalation</span></div>
-              <h3>Dangerous Command Guard</h3>
-              <p>Turns <code>rm -rf</code> (even behind <code>sudo</code> or <code>bash -c</code>), <code>git push --force</code> and <code>DROP TABLE</code> into an urgent alert with click-to-focus terminal. The optional hook blocks them before they run in Claude Code, Codex CLI and Gemini CLI.</p>
+              <div class="cap-top"><span class="cap-num">03</span><span class="cap-badge">Safety + Rescue</span></div>
+              <h3>Dangerous Guard &amp; Doom-Loop Rescue</h3>
+              <p>Blocks destructive commands (<code>rm -rf</code>, <code>git push --force</code>, <code>DROP TABLE</code>) before they run, and catches spinning edit-error doom loops with spiral eyes and a one-click break-out prompt.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="alert">Preview Guard Alert →</button>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">04</span><span class="cap-badge">3-Slot Clipboard</span></div>
-              <h3>Translucent Belly Shelf</h3>
-              <p>Swallow up to three error logs, snippets, or commands as luminous capsules suspended inside the jelly. Click any capsule pill to spit it straight back to your clipboard.</p>
+              <div class="cap-top"><span class="cap-num">04</span><span class="cap-badge">12-Class Detox</span></div>
+              <h3>Secret-Scrubbing Belly Shelf</h3>
+              <p>Swallow up to three error logs or snippets into the translucent jelly. Before storing or compressing a stack trace, a local zero-LLM scrubber redacts 12 secret classes (API keys, JWTs, DB URLs, private keys) with a purple detox wave.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="belly">Swallow Sample Snippet →</button>
           </article>
@@ -1011,17 +1057,17 @@
           <article class="cap-card reveal">
             <div>
               <div class="cap-top"><span class="cap-num">05</span><span class="cap-badge">Screen-Share Aware</span></div>
-              <h3>Auto-Stealth Meeting Melt</h3>
-              <p>Notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, then melts the slime into a quiet puddle at the bottom of the screen and mutes it, so your demos stay distraction-free.</p>
+              <h3>Smart Meeting Stealth &amp; Zen Hotkey</h3>
+              <p>Detects active Zoom, Teams, Loom, Webex, OBS, and Screen Studio sessions (without false-triggering on idle tray icons), melting flat and muting audio. Toggle visibility from any app with <code>Ctrl/Cmd+Shift+S</code>.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="stealth">Toggle Stealth Melt →</button>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">06</span><span class="cap-badge">MIT · Local-First</span></div>
-              <h3>Zero Keylogging, Zero Cloud</h3>
-              <p>Global typing ripples strictly ignore keycodes (<code>EventType::KeyPress(_)</code>). No accounts, no telemetry, and a shareable 800×420 Weekly Coding Card rendered offline.</p>
+              <div class="cap-top"><span class="cap-num">06</span><span class="cap-badge">7-Day Card + Badges</span></div>
+              <h3>Weekly Coding Card &amp; Mutations</h3>
+              <p>Export a shareable 800×420 PNG (saved to Downloads and copied to clipboard) with a 7-day emerald spend sparkline and rare weekly Mutation Badges like <em>Blast-Shield</em>, <em>BS Detector</em>, <em>Detox Jelly</em>, and <em>Polyglot Prism</em>.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="card">Export Card PNG →</button>
           </article>
@@ -1030,25 +1076,25 @@
             <div>
               <div class="cap-top"><span class="cap-num">07</span><span class="cap-badge">Honesty Check</span></div>
               <h3>Lazy Agent Catcher</h3>
-              <p>When Claude Code or Codex CLI says “done”, it checks the claim against what the agent ran and changed: tests claimed but never run, skipped or weakened tests, <code>TODO</code> placeholders. The slime raises an eyebrow; block mode sends the agent back.</p>
+              <p>When Claude Code or Codex CLI says “done”, it audits the turn against real commands and diffs: tests claimed but never run, skipped or weakened assertions, <code>TODO</code> stubs, or open to-dos. Block mode sends the agent back to finish.</p>
             </div>
             <a class="cap-action" style="text-decoration:none" href="https://github.com/waterdolphinkiller/slimepulse#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt" target="_blank" rel="noopener noreferrer">How the lazy catcher works →</a>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">08</span><span class="cap-badge">Multi-Session</span></div>
-              <h3>One Slime per Agent Session</h3>
-              <p>Run several agents at once and each session gets its own mini slime. Click one to jump to its terminal, or run <code>npm run sessions</code> for one table of every live Claude Code, Codex and Gemini session.</p>
+              <div class="cap-top"><span class="cap-num">08</span><span class="cap-badge">4-Slime Colony</span></div>
+              <h3>Multi-Agent Colony &amp; Jump</h3>
+              <p>Parallel sessions and subagents split into up to 4 clickable mini-slimes wearing live role glyphs (<code>🔍</code> read, <code>🔧</code> edit, <code>🧪</code> run, <code>🌐</code> web, <code>⚠️</code> approval). Click any slime to focus that project’s terminal or IDE window.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="multi">Spawn Session Slimes →</button>
           </article>
 
           <article class="cap-card reveal">
             <div>
-              <div class="cap-top"><span class="cap-num">09</span><span class="cap-badge">Living Soul</span></div>
-              <h3>A Slime with Moods</h3>
-              <p>It sneezes, blows bubbles, gets dizzy when shaken, nods off late at night, puts on a band-aid after repeated errors and, if you tease it, chomps your mouse cursor.</p>
+              <div class="cap-top"><span class="cap-num">09</span><span class="cap-badge">Fidgets + Foley</span></div>
+              <h3>Poppable Bubbles &amp; Living Soul</h3>
+              <p>Pop floating tool bubbles while waiting on builds, hear subtle Web Audio foley radar cues without tab-switching, pick any screen color on Windows or macOS, and watch it sneeze, pout, or chomp your cursor.</p>
             </div>
             <button class="cap-action" type="button" data-jump-demo="soul">Feed It the Cursor →</button>
           </article>
@@ -1064,7 +1110,7 @@
             <div class="section-kicker">02 · Ecosystem</div>
             <h2 class="section-title" id="agents-heading">One slime for your whole<br />AI coding stack.</h2>
           </div>
-          <p class="section-lead">Select an agent below to inspect its zero-friction integration—whether via passive local JSONL watching, hooks, or the included stdio MCP server.</p>
+          <p class="section-lead">Connect 8 AI coding tools in one click from Slime Lab (no <code>git clone</code> required), or inspect the passive JSONL watchers, hooks, and bundled stdio MCP server below.</p>
         </div>
 
         <div class="agents-layout reveal">
@@ -1072,30 +1118,30 @@
             <button class="agent-row active" type="button" data-agent="claude">
               <div>
                 <h3>Claude Code</h3>
-                <p>One-click hooks from the tray icon, token tracking from <code>~/.claude/projects</code>, plus optional command blocking and the lazy catcher.</p>
+                <p>One-click Slime Lab hooks, zero-config token &amp; context tailing from <code>~/.claude/projects</code>, <code>rm -rf</code> Guard, Doom-Loop alerts, and Lazy Catcher.</p>
               </div>
               <span class="agent-tag">Hooks + JSONL</span>
             </button>
             <button class="agent-row" type="button" data-agent="codex">
               <div>
                 <h3>OpenAI Codex CLI</h3>
-                <p>Zero-config watcher on <code>~/.codex/sessions</code>, plus optional hooks for the command guard, the lazy catcher and one slime per session.</p>
+                <p>Zero-config recursive watcher on <code>~/.codex/sessions</code>, plus one-click Guard, Lazy Catcher, and multi-session Colony events.</p>
               </div>
               <span class="agent-tag">Passive + Hooks</span>
             </button>
             <button class="agent-row" type="button" data-agent="opencode">
               <div>
                 <h3>OpenCode</h3>
-                <p>Session and token tracking from <code>~/.local/share/opencode</code>, with nothing to set up.</p>
+                <p>Passive session, context, and prompt-cache-aware token tracking from <code>~/.local/share/opencode</code> with nothing to configure.</p>
               </div>
               <span class="agent-tag">Passive + MCP</span>
             </button>
             <button class="agent-row" type="button" data-agent="mcp">
               <div>
-                <h3>Gemini CLI, Cursor &amp; Custom Agents</h3>
-                <p>Bundled zero-dependency stdio MCP server with <code>slimepulse_set_state</code>, <code>slimepulse_notify</code> and <code>slimepulse_report_usage</code>. Gemini CLI can also use the guard and event hooks.</p>
+                <h3>Cursor, Windsurf, Antigravity, Cline &amp; Gemini CLI</h3>
+                <p>One-click bundled stdio MCP server mirrored to <code>~/.slimepulse/runtime/</code> with <code>slimepulse_set_state</code>, <code>slimepulse_notify</code>, and <code>slimepulse_report_usage</code> (incl. <code>contextTokens</code>). Gemini CLI also supports Guard &amp; event hooks.</p>
               </div>
-              <span class="agent-tag">Stdio MCP</span>
+              <span class="agent-tag">1-Click MCP</span>
             </button>
           </div>
 
@@ -1118,7 +1164,7 @@
             <div class="section-kicker">03 · Benchmarks</div>
             <h2 class="section-title" id="comp-heading">How SlimePulse compares<br />to other desktop pets.</h2>
           </div>
-          <p class="section-lead">Built as a useful developer tool first, and a squishy slime pet second.</p>
+          <p class="section-lead">Built as a practical local-first developer guardrail first, and a joyful 3D optical slime second.</p>
         </div>
 
         <div class="table-wrap reveal">
@@ -1127,13 +1173,14 @@
               <tr><th>Dimension</th><th>SlimePulse v6.3.0</th><th>Typical Sprite-Sheet Pets</th></tr>
             </thead>
             <tbody>
-              <tr><td>Rendering Engine</td><td><span class="spec-highlight">100% Pure-Code 60 FPS WebGL2 Optical Jelly</span> (SSS, Snell’s law refraction, floor caustics, 3D bubbles)</td><td>Fixed low-FPS PNG sprite sheets</td></tr>
-              <tr><td>Download &amp; RAM</td><td><span class="spec-highlight">~2 MB Windows installer</span>, about 45 MB RAM; native Tauri 2 + Rust on the system WebView</td><td>Often 100+ MB with a bundled browser</td></tr>
-              <tr><td>Tactile Physics</td><td>3D cursor poke indentation, smooth-min metaball split &amp; re-merge, wall-stick gravity slide</td><td>Click-only canned loop animations</td></tr>
-              <tr><td>Token Spend Awareness</td><td>Passive local log watcher (<code>~/.claude</code>, <code>~/.codex</code>, <code>opencode</code>) with 1.00×→1.38× growth &amp; $2.00 burp alert</td><td>Manual entry or absent</td></tr>
-              <tr><td>Command Safety Guard</td><td>Alerts on <code>rm -rf</code>, <code>git push --force</code> and <code>DROP TABLE</code>; the optional hook blocks them before they run</td><td>None</td></tr>
-              <tr><td>Agent Honesty Check</td><td>Lazy catcher compares an agent’s “done” with the tests it ran and the code it changed</td><td>None</td></tr>
-              <tr><td>Shareable Artifacts</td><td>One-click 800×420 Weekly Slime Coding Card PNG + 20-line JSON Slime DNA</td><td>None</td></tr>
+              <tr><td>Rendering Engine</td><td><span class="spec-highlight">100% Pure-Code WebGL2 Optical Jelly</span> (SSS, Snell’s law refraction, Context Fog, Polyglot Prism, adaptive 60→20 FPS)</td><td>Fixed low-FPS PNG sprite sheets</td></tr>
+              <tr><td>Download &amp; RAM</td><td><span class="spec-highlight">2.1 MB Windows · 5.4 MB macOS</span>, ~45 MB RAM; native Tauri 2 + Rust on the system WebView</td><td>Often 100+ MB with a bundled browser</td></tr>
+              <tr><td>Context &amp; Loop Guard</td><td>Visual <strong>Context Fog</strong> with one-click <code>/compact</code> + <strong>Doom-Loop Detector</strong> with break-out prompt</td><td>None</td></tr>
+              <tr><td>Secret Scrubbing</td><td>Deterministic local scrubber redacts <strong>12 secret classes</strong> (keys, JWTs, DB URLs, PEMs) before AI paste</td><td>None</td></tr>
+              <tr><td>Token Spend Awareness</td><td>Incremental prompt-cache-aware tailing (<code>~/.claude</code>, <code>~/.codex</code>, <code>opencode</code>) + tray tooltip + $2.00 burp alert</td><td>Manual entry or absent</td></tr>
+              <tr><td>Command &amp; Honesty Guards</td><td>Blocks <code>rm -rf</code> / <code>git push --force</code> / <code>DROP TABLE</code> + Lazy Catcher audits “done” claims against real test runs</td><td>None</td></tr>
+              <tr><td>Agent Coverage</td><td><strong>8 tools</strong>: Claude Code, Codex CLI, OpenCode, Cursor, Windsurf, Google Antigravity, Cline, Gemini CLI</td><td>Single tool or none</td></tr>
+              <tr><td>Shareable Artifacts</td><td>One-click <strong>7-Day Sparkline Card PNG</strong> (800×420) + rare weekly Mutation Badges + Slime DNA code</td><td>None</td></tr>
             </tbody>
           </table>
         </div>
@@ -1146,22 +1193,22 @@
         <div class="section-head reveal">
           <div>
             <div class="section-kicker">04 · Quick Start</div>
-            <h2 class="section-title" id="install-heading">Get your desktop slime running.</h2>
+            <h2 class="section-title" id="install-heading">Get your desktop slime running in two minutes.</h2>
           </div>
-          <p class="section-lead">Download the free installer for Windows (<code>.exe</code>), macOS (universal <code>.dmg</code>) or Linux (<code>.AppImage</code> / <code>.deb</code>), or build it from source with Tauri 2.</p>
+          <p class="section-lead">Download the free native installer for Windows (<code>.exe</code>), macOS (universal <code>.dmg</code>) or Linux (<code>.deb</code> / <code>.AppImage</code>) with <code>SHA256SUMS.txt</code>, or build from source with Tauri 2.</p>
         </div>
 
         <div class="install-grid reveal">
           <div class="install-card">
             <span class="cap-num">STEP 01 · DOWNLOAD</span>
             <h3>Get the Installer</h3>
-            <p>About 2 MB on Windows and 5 MB on macOS. The builds are not code-signed yet, so Windows and macOS warn once on first launch (<a href="https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds" target="_blank" rel="noopener noreferrer">what to click</a>).</p>
+            <p>2.1 MB on Windows, 5.4 MB on macOS universal, 3.5 MB Linux <code>.deb</code>. Builds are verified with <code>SHA256SUMS.txt</code>; because they are not code-signed yet, Windows and macOS show a one-time prompt (<a href="https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds" target="_blank" rel="noopener noreferrer">what to click</a>).</p>
             <a class="btn-secondary" style="align-self:flex-start;height:36px;font-size:12.5px;" href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer"><span>Download v6.3.0 →</span></a>
           </div>
           <div class="install-card">
             <span class="cap-num">STEP 02 · CONNECT</span>
-            <h3>Connect Your AI Agents</h3>
-            <p>Tray icon → <strong>Connect Agents...</strong> (Slime Lab) toggles live reactions, the <code>rm -rf</code> guard, lazy catcher, and Cursor/Gemini MCP in one click — no <code>git clone</code> required. Codex &amp; OpenCode logs are also auto-watched.</p>
+            <h3>1-Click Slime Lab Setup</h3>
+            <p>Open Tray icon → <strong>Connect Agents...</strong> to toggle Claude Code, Codex CLI, Gemini CLI, Cursor, Windsurf, Google Antigravity, and Cline — plus Launch at Login and <code>Ctrl/Cmd+Shift+S</code>. No <code>git clone</code> required.</p>
           </div>
           <div class="install-card">
             <span class="cap-num">STEP 03 · FROM SOURCE</span>
@@ -1181,7 +1228,7 @@
             <div class="section-kicker">05 · Questions</div>
             <h2 class="section-title" id="faq-heading">Frequently asked.</h2>
           </div>
-          <p class="section-lead">Direct answers on local privacy, supported AI agents, resource footprint, and screen-sharing behavior.</p>
+          <p class="section-lead">Straight answers on Context Fog, secret scrubbing, supported AI coding agents, privacy, and footprint.</p>
         </div>
 
         <div class="faq-list reveal">
@@ -1191,39 +1238,47 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>What makes this jelly slime different from pixel desktop pets?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every mood is a change in that shader, not a new animation.</p></div>
+            <div class="faq-a"><p>Instead of looping PNG sprite sheets, the SlimePulse desktop app draws its slime in real time with a WebGL2 GLSL shader: a raymarched 3D jelly with refraction, chromatic dispersion, floor caustics, a Fresnel rim and rising bubbles, moved by spring physics. Every agent mood, context fog cloud, and prism glow is live math in that shader.</p></div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse include ASMR slime physics and sound?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, bubble pops, muted typing ripples, and coin clinks when tokens drop into the slime's belly.</p></div>
+            <button class="faq-q" type="button" aria-expanded="false"><span>How do Context Fog and the Doom-Loop Detector help with Claude Code and Codex?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>SlimePulse reads live context token usage from your local agent logs and webhooks. As the context window fills, the clear jelly turns visibly foggy; at 78% fill, clicking the bubble copies <code>/compact</code> and jumps straight to your terminal. If an agent edits the same file three or more times while hitting errors or fails four tool calls in a row, the slime switches to dizzy spiral eyes and lets you copy a structured break-out prompt in one click.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse scrub API keys and secrets before I paste error logs to AI?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes. Whenever you swallow a clipboard snippet into the slime belly, drop a log file onto the slime, or compress a stack trace into a 3-line repro prompt, a deterministic local scrubber redacts 12 secret classes (Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe, JWTs, database URLs with credentials, Bearer headers, PEM private keys, and .env secrets) on your machine before anything reaches an AI prompt.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Which AI coding agents does SlimePulse work with?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>SlimePulse supports 8 AI coding tools out of the box: Claude Code, OpenAI Codex CLI, and OpenCode (zero-config local session log tailing), plus one-click Slime Lab setup for Cursor, Windsurf, Google Antigravity, Cline, and Gemini CLI via the bundled stdio MCP server. Pre-tool <code>rm -rf</code> blocking works in Claude Code, Codex CLI, and Gemini CLI, and the lazy catcher works in Claude Code and Codex CLI.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>How does SlimePulse track AI token spend without API keys?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>It reads the session logs that Claude Code (<code>~/.claude/projects</code>), OpenAI Codex CLI (<code>~/.codex/sessions</code>) and OpenCode (<code>~/.local/share/opencode</code>) already write on your computer. The slime grows plumper as the session costs more and burps at $2.00 (you can change the budget). No API keys, accounts or telemetry.</p></div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" type="button" aria-expanded="false"><span>Which AI coding agents does the slime work with?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>Claude Code (one-click hooks from the tray icon, plus its session logs), OpenAI Codex CLI and OpenCode (followed automatically through their session logs), and Cursor and Gemini CLI through the bundled stdio MCP server (<code>node mcp-server/index.mjs</code>). Optional hooks in the repository add command blocking for Claude Code, Codex CLI and Gemini CLI, and the lazy catcher for Claude Code and Codex CLI.</p></div>
+            <div class="faq-a"><p>It incrementally tails the local session logs that Claude Code (<code>~/.claude/projects</code>), OpenAI Codex CLI (<code>~/.codex/sessions</code>) and OpenCode (<code>~/.local/share/opencode</code>) already write on your computer, with prompt-cache-aware pricing. The slime grows plumper as your session spends more, shows today's spend in the tray tooltip, burps at $2.00 (configurable), and plots a 7-day sparkline on your Weekly Coding Card.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>Can the slime catch an AI agent that says "done" when it isn't?</span><span class="faq-icon" aria-hidden="true">+</span></button>
             <div class="faq-a"><p>Yes, for Claude Code and Codex CLI. When the agent finishes a turn, the optional lazy catcher reads that turn from the agent's own session log and compares the final reply with what it ran and changed: tests claimed but never run, code changed after the last test run, skipped or weakened tests, TODO placeholders, or its own to-do list still open. The slime raises an eyebrow and says what it caught; block mode sends the agent back to finish.</p></div>
           </div>
           <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse include ASMR slime physics and sound?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes. Turn on the sound button in the top bar of this page to hear the Web Audio foley: soft jelly squishes, elastic snaps, poppable tool bubbles, muted typing ripples, and subtle audio cues for done, lazy catches, doom loops, and secret detox.</p></div>
+          </div>
+          <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>How big is the SlimePulse download?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>About 2 MB for the Windows installer, 5 MB for macOS and 3 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser.</p></div>
+            <div class="faq-a"><p>About 2.1 MB for the Windows installer, 5.4 MB for macOS universal (Apple Silicon and Intel) and 3.5 MB for the Linux .deb. The Linux AppImage is about 78 MB because it carries its own WebKitGTK. SlimePulse is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>Why does Windows or macOS warn me the first time I open it?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy &amp; Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once.</p></div>
+            <div class="faq-a"><p>The installers are not signed with a paid Apple or Microsoft certificate yet; GitHub Actions builds them straight from the public repository with SHA256SUMS.txt checksums. On Windows, click More info, then Run anyway. On macOS 15 or later, open System Settings, Privacy &amp; Security and click Open Anyway; on macOS 14 or earlier, Control-click the app and choose Open. You only do this once.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>Does SlimePulse record my keystrokes or send data to the cloud?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>No. The typing animation discards key codes in Rust the moment they arrive (<code>EventType::KeyPress(_)</code>), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 only. SlimePulse is MIT-licensed, with no accounts and no telemetry.</p></div>
+            <div class="faq-a"><p>No. The typing animation discards key codes in Rust the moment they arrive (<code>EventType::KeyPress(_)</code>), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 with strict CORS only. SlimePulse is MIT-licensed, with no accounts and no telemetry.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>What happens when I share my screen in Zoom, Teams, OBS or Loom?</span><span class="faq-icon" aria-hidden="true">+</span></button>
-            <div class="faq-a"><p>The meeting stealth melt notices Zoom, OBS, Microsoft Teams, Loom and Screen Studio, melts the slime into a flat puddle at the bottom of the screen and mutes its sounds until the call ends.</p></div>
+            <div class="faq-a"><p>Smart meeting stealth watches for active Zoom, Microsoft Teams, Loom, Webex, OBS and Screen Studio sessions (ignoring idle tray apps), melts the slime into a flat puddle at the bottom of the screen, and mutes its sounds until the call ends. You can also toggle visibility anytime with Ctrl/Cmd+Shift+S.</p></div>
           </div>
         </div>
       </div>
@@ -1236,7 +1291,8 @@
       <div class="footer-links">
         <a href="https://github.com/waterdolphinkiller/slimepulse" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/waterdolphinkiller/slimepulse/blob/main/README_ZH.md" target="_blank" rel="noopener noreferrer" lang="zh-CN">中文文档 · 史莱姆桌宠</a>
+        <a href="https://waterdolphinkiller.github.io/slimepulse/llms.txt" target="_blank" rel="noopener noreferrer">llms.txt</a>
+        <a href="https://github.com/waterdolphinkiller/slimepulse/blob/main/README_ZH.md" target="_blank" rel="noopener noreferrer" lang="zh-CN">中文文档</a>
         <a href="#atelier">Back to Top ↑</a>
       </div>
     </div>
@@ -3082,13 +3138,14 @@ args = ["/path/to/slimepulse/mcp-server/index.mjs"]`
 # .ts -> ocean cyan       .go -> sky cyan`
         },
         mcp: {
-          title: "Gemini CLI & Cursor — Stdio MCP Server",
-          code: `// Easiest: Tray icon -> Connect Agents... (Slime Lab) -> toggle Cursor / Gemini MCP
+          title: "Cursor, Windsurf, Antigravity, Cline & Gemini — Stdio MCP",
+          code: `// Easiest: Tray icon -> Connect Agents... (Slime Lab)
+// One-click MCP setup for Cursor, Windsurf, Google Antigravity, Cline & Gemini CLI
 {
   "mcpServers": {
     "slimepulse": {
       "command": "node",
-      "args": ["/path/to/slimepulse/mcp-server/index.mjs"]
+      "args": ["~/.slimepulse/runtime/mcp-server/index.mjs"]
     }
   }
 }
@@ -3096,7 +3153,7 @@ args = ["/path/to/slimepulse/mcp-server/index.mjs"]`
 // Exposed MCP tools (zero external dependencies):
 // • slimepulse_set_state    (IDLE, AI_WORKING, NEED_APPROVAL, ...)
 // • slimepulse_notify       (bubble message + urgent escalation)
-// • slimepulse_report_usage (live token cost & stomach growth)`
+// • slimepulse_report_usage (live token cost + contextTokens for Context Fog)`
         }
       };
       const agentTitleEl = document.getElementById("agent-code-title");

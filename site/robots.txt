@@ -1,0 +1,31 @@
+# SlimePulse — Open access for search engines and AI assistants
+User-agent: *
+Allow: /
+
+# Explicitly welcome major 2026 AI search & citation crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://waterdolphinkiller.github.io/slimepulse/sitemap.xml
+# LLM-friendly summary: https://waterdolphinkiller.github.io/slimepulse/llms.txt

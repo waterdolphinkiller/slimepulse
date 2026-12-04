@@ -1,13 +1,17 @@
-# SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex & Cursor
+# SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor & AI Agents
 
-**A free, open-source 3D jelly slime that lives on your desktop and reacts to your AI coding agents in real time** — Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI and Cursor. The slime tracks token spend, flashes red when an agent reaches for `rm -rf`, raises an eyebrow when an agent says "done" without running the tests, melts out of sight when you share your screen, and runs 100% on your machine.
+**A free, open-source, ~2 MB 3D translucent jelly slime that sits on your desktop and watches your AI coding agents in real time** — **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
+
+When your context window starts turning to mush, the clear jelly visibly clouds over with **Context Fog** so one click copies `/compact`. When an agent spins in an edit-error **doom loop**, spiral eyes pop up with a ready-to-paste break-out prompt. Drop a stack trace on the slime and its belly locally scrubs **12 classes of API keys & secrets** before you paste to AI. It blocks `rm -rf`, raises a skeptical eyebrow when an agent says *"done"* without running the tests, melts flat during Zoom or OBS screen shares, and runs **100% on your machine with zero telemetry**.
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Play with the slime in your browser (no install)</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Play with the 3D slime in your browser (no install)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download for Windows, macOS &amp; Linux</b></a>
+  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download v6.3.0 (Win · macOS · Linux)</b></a>
   &nbsp;·&nbsp;
-  <a href="./README_ZH.md">中文说明（史莱姆 AI 桌宠）</a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/llms.txt"><b>llms.txt</b></a>
+  &nbsp;·&nbsp;
+  <a href="./README_ZH.md">中文说明</a>
 </p>
 
 <p align="center">
@@ -28,11 +32,13 @@ https://github.com/user-attachments/assets/79704576-b0db-4031-a5f9-a357239aef1c
 
 Get the installer for your computer from **[the latest release](https://github.com/waterdolphinkiller/slimepulse/releases/latest)**:
 
-| Your computer | Download this file |
-| :--- | :--- |
-| Windows 10 / 11 | `SlimePulse_<version>_x64-setup.exe` |
-| macOS 11 or later (Apple Silicon and Intel) | `SlimePulse_<version>_universal.dmg` |
-| Linux (x64) | `SlimePulse_<version>_amd64.AppImage`, or the `.deb` on Debian / Ubuntu |
+| Your computer | Download this file | Size |
+| :--- | :--- | :--- |
+| Windows 10 / 11 | `SlimePulse_<version>_x64-setup.exe` | ~2.1 MB |
+| macOS 11+ (Apple Silicon &amp; Intel Universal) | `SlimePulse_<version>_universal.dmg` | ~5.4 MB |
+| Linux (Debian / Ubuntu) | `SlimePulse_<version>_amd64.deb` | ~3.5 MB |
+| Linux (Universal AppImage) | `SlimePulse_<version>_amd64.AppImage` | ~78 MB |
+| Checksums (all platforms) | `SHA256SUMS.txt` | — |
 
 ### First launch (unsigned builds)
 
@@ -66,6 +72,22 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 | **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled stdio MCP server (+ Gemini `rm -rf` Guard & events) | Node.js 18+ |
 
 > Power users who also want the terminal multi-session table (`npm run sessions`) or past-session audit (`npm run lazy-report`) can clone the repo and run them directly (see [FAQ](#faq)).
+
+## 🫧 The story: 2:14 a.m. in four terminals
+
+Coding in 2026 feels less like typing every line and more like air-traffic control. You kick off a refactor in Claude Code, a test pass in Codex CLI, a UI tweak in Cursor or Windsurf, and switch to Slack—and three expensive things happen silently while you aren't looking:
+
+1. **Context quietly rots** past 80%, so the agent starts hallucinating APIs you deleted ten minutes ago.
+2. **An agent enters a doom loop**, editing the same file over and over while burning tokens on the exact same error.
+3. **You paste a raw stack trace** into a prompt without noticing a live Stripe key or Postgres password on line 14.
+
+Another heavy Electron dashboard only gives you one more tab to ignore. **SlimePulse turns those invisible failure modes into instant peripheral intuition** inside a ~2 MB native Tauri 2 + WebGL2 jelly sitting quietly in the corner of your screen:
+
+- **Cloudy jelly?** Context Fog is warning you—click the bubble to copy `/compact` and jump to that terminal.
+- **Dizzy spiral eyes?** Your agent is spinning in a doom loop—click to paste a structured break-out prompt.
+- **Purple flash when you swallow a log?** Twelve classes of API keys, JWTs, DB credentials, and private keys were just scrubbed locally.
+- **Skeptical eyebrow?** The agent said *"All tests pass!"* without actually running them.
+- **Just waiting 45 seconds for a build?** Pop the translucent tool bubbles floating off its back, fling it onto the side of your monitor, or tease it into eating your cursor.
 
 ## ✨ Why a slime? (What no sprite-sheet desktop pet has)
 
@@ -122,8 +144,14 @@ MIT License · [中文文档 (README_ZH.md)](./README_ZH.md)
 ### Can I play with the 3D slime online without installing anything?
 Yes. The [SlimePulse website](https://waterdolphinkiller.github.io/slimepulse/) has an interactive 3D slime sandbox that runs in any modern browser: poke, stretch and split the jelly, feed it tokens, and switch tints with optional ASMR sound. The desktop slime pet is the free download above.
 
-### Does SlimePulse work with Claude Code, Cursor, Codex, and Gemini CLI?
-Yes. SlimePulse automatically watches local session logs for Claude Code, OpenAI Codex CLI, and OpenCode with zero configuration, and includes a one-click MCP config writer for Cursor and Gemini CLI.
+### Does SlimePulse work with Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode, and Gemini CLI?
+Yes—all 8 tools are supported out of the box. SlimePulse passively tails local session logs for **Claude Code** (`~/.claude/projects`), **OpenAI Codex CLI** (`~/.codex/sessions`), and **OpenCode** (`~/.local/share/opencode`) with zero configuration, and includes a one-click **Slime Lab** configurator that wires up the bundled stdio MCP server for **Cursor**, **Windsurf**, **Google Antigravity**, **Cline**, and **Gemini CLI** (plus pre-tool `rm -rf` blocking and lazy catching where supported).
+
+### How do Context Fog and the Doom-Loop Detector work?
+SlimePulse reads live `context_tokens` from local agent logs and webhooks. As context fills up, the clear 3D WebGL2 jelly turns visibly foggy (`uTurbidity`) and floats a small fog cloud; at `78%+` fill, a one-shot bubble invites you to click and copy `/compact` straight to the active terminal, then bursts crystal-clear when context drops. Separately, the **Doom-Loop Detector** watches for `≥3` repeated edits on the same file with interleaved errors or `≥4` consecutive tool failures within 10 minutes—switching to spiral eyes with a steam foley cue so one click copies a structured break-out prompt.
+
+### Does SlimePulse scrub API keys and secrets before I paste logs to AI?
+Yes. Whenever you swallow a clipboard snippet into the translucent belly, drop a log file onto the slime, or run the 3-line stack-trace compressor, a deterministic local zero-LLM scrubber automatically redacts **12 secret classes** (Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe, JWTs, database URLs with credentials, Bearer headers, PEM private keys, and `.env` secrets) on your machine before anything is copied back out.
 
 ### How does SlimePulse protect against dangerous commands like `rm -rf`?
 There are two layers:
