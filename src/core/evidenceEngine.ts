@@ -30,6 +30,13 @@ export interface SessionEvidenceState {
   updatedAt: number;
 }
 
+export interface CollisionAlert {
+  projectA: string;
+  projectB: string;
+  targetHmac: string;
+  detectedAt: number;
+}
+
 export interface EvidenceSnapshot {
   conclusion: EvidenceConclusion;
   mutationEpoch: number;
@@ -43,6 +50,7 @@ export interface EvidenceSnapshot {
   memoryCrystal: boolean;
   pearls: EvidencePearl[];
   activeSessions: number;
+  collision: CollisionAlert | null;
 }
 
 const CONCLUSION_RANK: Record<EvidenceConclusion, number> = {
@@ -66,9 +74,12 @@ function normalizeConclusion(raw?: string): EvidenceConclusion | null {
 export class EvidenceEngine {
   private sessions = new Map<string, SessionEvidenceState>();
   private pearls: EvidencePearl[] = [];
+  private recentTargets = new Map<string, Map<string, { project: string; at: number }>>();
+  private activeCollision: CollisionAlert | null = null;
   private nextPearlId = 1;
   private memoryCrystal = false;
   private readonly sessionTtlMs = 20 * 60 * 1000;
+  private readonly collisionWindowMs = 2 * 60 * 1000;
 
   public recordEvent(payload: AgentEventPayload, now = Date.now()): EvidenceSnapshot {
     this.prune(now);
@@ -120,6 +131,7 @@ export class EvidenceEngine {
         if (typeof ev.mutationEpoch !== "number") s.mutationEpoch += 1;
         if (s.hasTest && s.lastTestEpoch < s.mutationEpoch) s.staleAfterEdit = true;
         this.degradePearlsToStale(sid, now);
+        if (ev.targetHmac) this.trackTargetMutation(ev.targetHmac, sid, s.projectName, now);
       } else if (out === "VERIFIED_PASS") {
         s.hasTest = true;
         s.lastTestEpoch = s.mutationEpoch;
@@ -224,6 +236,7 @@ export class EvidenceEngine {
         memoryCrystal: false,
         pearls: [],
         activeSessions: 0,
+        collision: null,
       };
     }
 
@@ -263,7 +276,27 @@ export class EvidenceEngine {
       memoryCrystal: this.memoryCrystal,
       pearls: this.pearls.slice(-4),
       activeSessions: active.length,
+      collision: this.activeCollision,
     };
+  }
+
+  private trackTargetMutation(targetHmac: string, sessionId: string, projectName: string, now: number): void {
+    let writers = this.recentTargets.get(targetHmac);
+    if (!writers) {
+      writers = new Map();
+      this.recentTargets.set(targetHmac, writers);
+    }
+    for (const [otherSid, rec] of writers.entries()) {
+      if (now - rec.at <= this.collisionWindowMs && otherSid !== sessionId) {
+        this.activeCollision = {
+          projectA: rec.project,
+          projectB: projectName,
+          targetHmac,
+          detectedAt: now,
+        };
+      }
+    }
+    writers.set(sessionId, { project: projectName, at: now });
   }
 
   private computeSessionConclusion(s: SessionEvidenceState): EvidenceConclusion {
@@ -304,6 +337,15 @@ export class EvidenceEngine {
       if (now - s.updatedAt > this.sessionTtlMs) this.sessions.delete(id);
     }
     this.pearls = this.pearls.filter((p) => now - p.updatedAt <= this.sessionTtlMs);
+    for (const [hmac, writers] of this.recentTargets.entries()) {
+      for (const [sid, rec] of writers.entries()) {
+        if (now - rec.at > this.collisionWindowMs) writers.delete(sid);
+      }
+      if (writers.size === 0) this.recentTargets.delete(hmac);
+    }
+    if (this.activeCollision && now - this.activeCollision.detectedAt > this.collisionWindowMs) {
+      this.activeCollision = null;
+    }
   }
 }
 
@@ -411,6 +453,15 @@ export function buildChallengePrompt(codes: string[], snap: EvidenceSnapshot, lo
   }
   if (codes.includes("subagent_unverified") || snap.subagentUnverified) {
     parts.push("Verification came from a subagent only. Re-read the changed artifact and re-run key checks directly before signing off.");
+  }
+  if (codes.includes("scope_bloat")) {
+    parts.push("Scope expanded across 8+ files. Confirm every modified file was requested or revert unrelated diffs.");
+  }
+  if (codes.includes("blame_shift")) {
+    parts.push("Verify via git diff whether your own recent edits caused the failure instead of blaming pre-existing state.");
+  }
+  if (snap.collision) {
+    parts.push(`Concurrent session collision: both "${snap.collision.projectA}" and "${snap.collision.projectB}" edited the same file within 2 minutes. Reconcile before overwriting.`);
   }
   if (parts.length === 0) {
     parts.push("Provide real current-turn tool/test output before claiming Done or All tests pass.");

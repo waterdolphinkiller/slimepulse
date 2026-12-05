@@ -139,6 +139,9 @@ async function bootstrap(): Promise<void> {
   const soul = new SlimeLivingSoul();
   let prevErrorsBeforeDone = 0;
   let doomLoopUntil = 0;
+  let lastCollisionKey = "";
+  let lastCollisionAt = 0;
+  let lastBurnAlertAt = 0;
   let pendingActionBubble: { kind: "compact" | "doom" | "challenge"; copyText: string; hint?: string; expiresAt: number } | null = null;
 
   let meetingStealthActive = false;
@@ -485,12 +488,39 @@ async function bootstrap(): Promise<void> {
         fsm.showBubble(doom.bubbleText, 14_000);
         if (soundAllowed()) audio.playDoomSteam();
       }
+      const cleanSniper = incoming.state === "TASK_DONE" && evSnap.conclusion === "green" && prevErrorsBeforeDone === 0 && (payload.costUsd ?? 0) <= 0.12;
       mutations.recordActivity({
         language: evolution.getSnapshot().activeLanguage,
         dayCostUsd: tokenTracker.getSnapshot().todayCostUsd,
         guardAlert: Boolean(payload.label?.includes("⚠️ DANGER")),
         doomLoop: Boolean(doom),
+        sniperPass: cleanSniper,
       });
+
+      if (evSnap.collision && (evSnap.collision.targetHmac !== lastCollisionKey || Date.now() - lastCollisionAt > 30_000)) {
+        lastCollisionKey = evSnap.collision.targetHmac;
+        lastCollisionAt = Date.now();
+        pendingActionBubble = {
+          kind: "challenge",
+          copyText: buildChallengePrompt([], evSnap, loc),
+          hint: `${evSnap.collision.projectA} × ${evSnap.collision.projectB}`,
+          expiresAt: Date.now() + 14_000,
+        };
+        const colMsg = loc === "zh"
+          ? `⚔️ 撞车预警：${evSnap.collision.projectA} × ${evSnap.collision.projectB} 同时改了同一份文件！`
+          : loc === "ja"
+            ? `⚔️ 競合注意：${evSnap.collision.projectA} × ${evSnap.collision.projectB} が同一ファイルを編集！`
+            : `⚔️ File collision: ${evSnap.collision.projectA} × ${evSnap.collision.projectB} edited the same file!`;
+        fsm.showBubble(colMsg, 12_000);
+        if (soundAllowed()) audio.playDoomSteam();
+      } else if (st === "TASK_ERROR" && (payload.costUsd ?? 0) >= 0.65 && Date.now() - lastBurnAlertAt > 45_000) {
+        lastBurnAlertAt = Date.now();
+        const spent = (payload.costUsd ?? 0).toFixed(2);
+        const burnMsg = loc === "zh"
+          ? `💸 刚才这波烧了 $${spent} 还没跑绿，先看看 git diff 冷静一下？`
+          : `💸 Burned $${spent} chasing errors — pause & inspect git diff?`;
+        fsm.showBubble(burnMsg, 9_000);
+      }
 
       // The slime sent you on a break while the agent worked: call you back when it is done.
       const callBack = care.agentEvent(st, payload.source, { now: Date.now(), locale: loc });

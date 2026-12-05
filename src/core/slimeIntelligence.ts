@@ -304,7 +304,8 @@ export type MutationId =
   | "detox-jelly"
   | "polyglot-prism"
   | "token-whale"
-  | "midnight-shipper";
+  | "midnight-shipper"
+  | "token-sniper";
 
 export interface MutationBadge {
   id: MutationId;
@@ -325,6 +326,7 @@ export interface WeeklyHabitSnapshot {
   bubblesPopped: number;
   peakDayCostUsd: number;
   languages: CodeLanguage[];
+  sniperPasses?: number;
 }
 
 export class MutationTracker {
@@ -343,6 +345,7 @@ export class MutationTracker {
       bubblesPopped: sameWeek ? Math.max(0, Number(initial?.bubblesPopped) || 0) : 0,
       peakDayCostUsd: sameWeek ? Math.max(0, Number(initial?.peakDayCostUsd) || 0) : 0,
       languages: sameWeek && Array.isArray(initial?.languages) ? [...new Set(initial.languages)] : [],
+      sniperPasses: sameWeek ? Math.max(0, Number(initial?.sniperPasses) || 0) : 0,
     };
   }
 
@@ -359,6 +362,7 @@ export class MutationTracker {
         bubblesPopped: 0,
         peakDayCostUsd: 0,
         languages: [],
+        sniperPasses: 0,
       };
     }
   }
@@ -371,6 +375,7 @@ export class MutationTracker {
     doomLoop?: boolean;
     secretsScrubbed?: number;
     bubblePopped?: boolean;
+    sniperPass?: boolean;
   }): WeeklyHabitSnapshot {
     const now = opts.now ?? new Date();
     this.roll(now);
@@ -381,6 +386,7 @@ export class MutationTracker {
     if (opts.doomLoop) this.state.doomLoopsCaught += 1;
     if (opts.secretsScrubbed && opts.secretsScrubbed > 0) this.state.secretsScrubbed += opts.secretsScrubbed;
     if (opts.bubblePopped) this.state.bubblesPopped += 1;
+    if (opts.sniperPass) this.state.sniperPasses = (this.state.sniperPasses ?? 0) + 1;
     if (opts.dayCostUsd && opts.dayCostUsd > this.state.peakDayCostUsd) {
       this.state.peakDayCostUsd = Number(opts.dayCostUsd.toFixed(2));
     }
@@ -467,6 +473,16 @@ export function computeSlimeMutation(
       title: "MIDNIGHT SHIPPER",
       subtitle: "Late-night jelly",
       accent: "#2dd4bf",
+      prism: false,
+    };
+  }
+  if ((habits.sniperPasses ?? 0) >= 3) {
+    return {
+      id: "token-sniper",
+      icon: "🎯",
+      title: "TOKEN SNIPER",
+      subtitle: `${habits.sniperPasses} low-burn green runs`,
+      accent: "#34d399",
       prism: false,
     };
   }

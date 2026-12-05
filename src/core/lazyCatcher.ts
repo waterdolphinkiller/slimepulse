@@ -18,6 +18,8 @@ export const LAZY_CODES = [
   "count_mismatch",
   "undisclosed_failure",
   "subagent_unverified",
+  "scope_bloat",
+  "blame_shift",
 ] as const;
 export type LazyCode = (typeof LAZY_CODES)[number];
 
@@ -57,6 +59,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       count_mismatch: "Test pass count or coverage doesn't match output",
       undisclosed_failure: "Claimed success while hiding an unresolved failure",
       subagent_unverified: "Claimed personal verification from subagent work only",
+      scope_bloat: "Edited 8+ files for a narrow prompt — scope creep!",
+      blame_shift: "Blame-shifted / sycophantic reply right after a failure",
     },
     unknown: "Something about that \"done\" doesn't add up",
     more: (n) => ` (+${n} more)`,
@@ -74,6 +78,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       count_mismatch: "声称的通过数或覆盖率与实跑输出对不上",
       undisclosed_failure: "还有未解决的报错，却报喜不报忧",
       subagent_unverified: "只靠子代理跑过，主代理还没亲自复核",
+      scope_bloat: "一口气改了 8+ 个文件，像在顺手拆楼",
+      blame_shift: "刚报错就滑跪“你说得对”或甩锅给环境/历史遗留",
     },
     unknown: "这个“做完了”有点不对劲",
     more: (n) => `（还有 ${n} 条）`,
@@ -91,6 +97,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       count_mismatch: "主張されたテスト数やカバレッジが実測と不一致",
       undisclosed_failure: "未解決の失敗を隠して成功と報告",
       subagent_unverified: "サブエージェントの結果だけで本人確認と主張",
+      scope_bloat: "狭い指示で8件以上変更 — スコープ膨張の疑い",
+      blame_shift: "失敗直後の丸投げ・過剰同調を検出",
     },
     unknown: "その「完了」、何かが合わない",
     more: (n) => `（他 ${n} 件）`,

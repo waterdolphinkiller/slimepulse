@@ -238,6 +238,51 @@ await test("Rust backend & WebGL2 Truth Core shader uniform parity", () => {
   assert.ok(whRs.includes("evidence::global_tracker()") && lwRs.includes("record_passive_edit"));
 });
 
+const intelMod = await load("slimeIntelligence");
+
+await test("Witty States: scope_bloat, blame_shift, multi-agent collision, and Token Sniper badge", () => {
+  // 1. scope_bloat: narrow prompt mutates 8 distinct product files
+  const manyEdits = Array.from({ length: 8 }, (_, i) => ({
+    kind: "edit",
+    path: `src/mod${i}.ts`,
+    added: ["export const a = 1;"],
+    removed: [],
+  }));
+  const scopeFindings = analyzeTurn({ ok: true, prompt: "fix button padding", finalText: "Done!", steps: manyEdits }, []);
+  assert.ok(scopeFindings.some((f) => f.code === "scope_bloat"), "detects scope bloat on 8+ files");
+
+  // 2. blame_shift: edits + unresolved failure followed by pre-existing deflection
+  const blameFindings = analyzeTurn(
+    {
+      ok: true,
+      prompt: "fix login test",
+      finalText: "This appears to be a pre-existing issue unrelated to my changes.",
+      steps: [
+        { kind: "edit", path: "src/auth.ts", added: ["return true;"], removed: ["return false;"] },
+        { kind: "command", text: "npm test", isError: true, exitCode: 1, output: "1 failed" },
+      ],
+    },
+    []
+  );
+  assert.ok(blameFindings.some((f) => f.code === "blame_shift"), "detects blame-shifting after failure");
+  assert.ok(lazyMod.lazyBubbleText(lazyMod.parseLazyLabel("lazy:scope_bloat,blame_shift"), "zh").includes("拆楼"));
+
+  // 3. Multi-agent targetHmac collision within 2 minutes
+  const eng = new evMod.EvidenceEngine();
+  const t0 = 1_700_100_000_000;
+  eng.recordEvent({ sessionId: "claude-1", projectName: "Claude", state: "AI_WORKING", evidence: { actionKind: "edit", outcome: "MUTATED", targetHmac: "hmac_abc" } }, t0);
+  const snapCol = eng.recordEvent({ sessionId: "codex-2", projectName: "Codex", state: "AI_WORKING", evidence: { actionKind: "edit", outcome: "MUTATED", targetHmac: "hmac_abc" } }, t0 + 15_000);
+  assert.equal(snapCol.collision?.projectA, "Claude");
+  assert.equal(snapCol.collision?.projectB, "Codex");
+  assert.ok(evMod.buildChallengePrompt(["scope_bloat", "blame_shift"], snapCol, "en").includes("Concurrent session collision"));
+
+  // 4. Token Sniper rare weekly badge
+  const tracker = new intelMod.MutationTracker();
+  for (let i = 0; i < 3; i++) tracker.recordActivity({ sniperPass: true, now: new Date(2026, 11, 5, 14, 0) });
+  const badge = intelMod.computeSlimeMutation(tracker.getSnapshot(new Date(2026, 11, 5, 14, 0)));
+  assert.equal(badge.id, "token-sniper");
+});
+
 fs.rmSync(outDir, { recursive: true, force: true });
 const failed = results.filter((ok) => !ok).length;
 console.log(`\nSummary: ${results.length - failed}/${results.length} Truth Core checks passed.`);
