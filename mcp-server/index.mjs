@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.3.0 Zero-Dependency MCP Server (stdio JSON-RPC 2.0)
+ * SlimePulse v6.4.0 Zero-Dependency MCP Server (stdio JSON-RPC 2.0)
  * Supports multi-session mitosis, language filePath tinting, and Token / USD cost reporting.
  */
 import crypto from "node:crypto";
@@ -214,7 +214,7 @@ export async function handleJsonRpc(msg) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "slimepulse-mcp-server", version: "6.3.0" },
+        serverInfo: { name: "slimepulse-mcp-server", version: "6.4.0" },
       },
     };
   }

@@ -3,7 +3,7 @@
   "name": "io.github.waterdolphinkiller/slimepulse",
   "title": "SlimePulse",
   "description": "5-tool stdio MCP server driving a 3D WebGL2 desktop companion with Truth Core evidence tracking, claim verification, and token usage alerts.",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "websiteUrl": "https://waterdolphinkiller.github.io/slimepulse/",
   "repository": {
     "url": "https://github.com/waterdolphinkiller/slimepulse",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "slimepulse-mcp-server",
-      "version": "6.3.0",
+      "version": "6.4.0",
       "transport": {
         "type": "stdio"
       }

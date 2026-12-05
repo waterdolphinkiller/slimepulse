@@ -1,6 +1,6 @@
 {
   "name": "slimepulse",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "description": "3D WebGL2 desktop pet & visual lie-detector for Claude Code with 4-color Truth Core, 10-check verification, dangerous-command guard, and 5-tool stdio MCP server.",
   "author": {
     "name": "waterdolphinkiller",

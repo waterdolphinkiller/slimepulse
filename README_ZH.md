@@ -131,7 +131,7 @@ npm run tauri build     # 为当前电脑打包安装包
 
 ## 📦 发布新版本
 
-每个改动到应用本身的 PR 都会在 GitHub Actions 上自动构建 macOS、Windows、Linux 安装包，并附在那次构建记录里，发版前可以先下载试用。正式发布时，把 `package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 里的版本号改好，然后推送标签，例如 `v6.3.0`。[Desktop Installers 工作流](.github/workflows/release.yml) 会把安装包上传到一个草稿版本，检查无误后点 **Publish** 即可。
+每个改动到应用本身的 PR 都会在 GitHub Actions 上自动构建 macOS、Windows、Linux 安装包，并附在那次构建记录里，发版前可以先下载试用。正式发布时，把 `package.json`、`mcp-server/package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 里的版本号改好，然后推送标签，例如 `v6.4.0`。[Desktop Installers 工作流](.github/workflows/release.yml) 会把安装包上传到一个草稿版本，检查无误后点 **Publish** 即可。
 
 ## 🔒 隐私承诺
 

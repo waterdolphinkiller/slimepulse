@@ -1,13 +1,13 @@
-# SlimePulse — 3D Visual Lie-Detector & Desktop Pet for Claude Code, Codex, Cursor & AI Agents
+# SlimePulse — Catch AI Coding Agents Lying, Inside a 2 MB 3D Slime
 
-**A free, open-source, ~2 MB 3D translucent jelly slime that sits on your desktop and keeps your AI coding agents honest in real time** — **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
+**An open-source, ~2 MB WebGL2 desktop slime that watches your AI coding agents in real time and catches the silent lies before they ship** — built for **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
 
-Inside its squishy WebGL2 jelly glows a **4-Color Truth Core** (`🟢 Verified · ⚪ Untested · 🟡 Stale / Masked · 🔴 Failed`) surrounded by floating **belly evidence pearls**. If an agent claims *"All tests pass!"* without running them, edits one more file *after* its test run (turning fresh pearls into cracked **`STALE` bubbles**), masks a failing exit code with `|| true`, reads only lines `1–50` before proclaiming a full audit, or parrots an unverified subagent report, the slime raises a skeptical eyebrow and puts a one-click challenge prompt on your clipboard. Plus: **Context Fog** `/compact` alerts (with a local **Memory Crystal** so compaction doesn't wipe rules), **doom-loop spiral eyes**, a **12-class local secret scrubber**, **`rm -rf` guards**, OBS screen-share melt, and **100% local execution with zero telemetry**.
+Your agent just announced *"All 48 tests pass! Everything is verified."*—right after editing one more file, sneaking `|| true` onto a failing command, reading lines `1–50` of a 900-line module, or repeating what a subagent claimed without checking. Inside SlimePulse's translucent 3D jelly glows a **4-Color Truth Core** (`🟢 Verified · ⚪ Untested · 🟡 Stale / Masked · 🔴 Failed`) surrounded by **belly evidence pearls**. The moment an edit invalidates a test run, green pearls visibly crack into **`STALE` amber bubbles**, the slime raises a skeptical eyebrow, and one click copies an evidence-backed pushback prompt—or `--block` sends the agent back to finish. Zero telemetry, zero Electron bloat, **100% local execution**.
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Play with the 3D slime in your browser (no install)</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Try the 3D Truth-Core Simulator Online (No Install)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download v6.3.0 (Win · macOS · Linux)</b></a>
+  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download v6.4.0 (Win · macOS · Linux)</b></a>
   &nbsp;·&nbsp;
   <a href="https://waterdolphinkiller.github.io/slimepulse/llms.txt"><b>llms.txt</b></a>
   &nbsp;·&nbsp;
@@ -16,15 +16,15 @@ Inside its squishy WebGL2 jelly glows a **4-Color Truth Core** (`🟢 Verified �
 
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/">
-    <img width="768" height="432" alt="SlimePulse 3D slime desktop pet for Claude Code chomping the cursor into a pink slime cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
+    <img width="768" height="432" alt="SlimePulse 3D slime desktop pet and visual lie-detector for Claude Code, Codex, and Cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
   </a>
 </p>
 
-## ▶ Try the 3D slime now (no install)
+## ▶ Try the 5-Second Lie-Detector Sandbox (No Install)
 
-Open the **[SlimePulse website](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser and play with the slime: poke the jelly, fling it onto a wall, feed it tokens until it burps, split it into mini-slimes, make it chomp your cursor and export a Weekly Slime Card PNG. Nothing is uploaded.
+Open **[SlimePulse Live Sandbox](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser and click **Sim: Stale Edit Lie**, **Sim: `|| true` Masking**, or **Sim: `rm -rf` Block** to watch the 4-Color Truth Core shift from Emerald to Amber/Crimson inside the 60 FPS raymarched jelly—or poke, stretch, split it into mini-slimes, feed it tokens until it burps, and export a Weekly Coding Card PNG. Nothing leaves your browser.
 
-Prefer to watch? Here is the 25-second tour:
+Prefer a quick tour? Watch the 25-second walkthrough:
 
 https://github.com/user-attachments/assets/79704576-b0db-4031-a5f9-a357239aef1c
 
@@ -105,15 +105,32 @@ Another heavy Electron dashboard only gives you one more tab to ignore. **SlimeP
 | **Belly Secret Scrubber** | Swallowing, dropping a log, or compressing an error automatically redacts **12 secret classes** (API keys, JWTs, DB URLs, private keys) locally with a purple detox glow before you paste to AI | None |
 | **Shareable Viral Card** | One-click **7-Day Sparkline Coding Card PNG (`800×420`)** with weekly rare **Mutation Badges** (`Blast-Shield`, `BS Detector`, `Loop Breaker`, `Detox Jelly`, `Polyglot Prism`, `Midnight Shipper`) — saved straight to Downloads **and auto-copied to clipboard** | None |
 
-### Visual Lie-Detector & 4-Color Truth Core + More Tricks
-- **4-Color Optical Truth Core & Belly Pearls**: Inside the 3D shader core, **Green** = verified clean after the last edit, **Gray** = code edited with no test evidence yet, **Amber** = `STALE` after new edits, masked exit code (`|| true`), partial file read (`lines 1–50`), or unverified subagent claim, **Red** = tests failed or numbers were inflated. Fresh runs float as green digestion pearls inside the slime's belly and crack into **`STALE` bubbles** the instant a new file edit increments the mutation epoch.
-- **Anti-Degradation `/compact` Memory Crystal**: Context Fog warns before rot hits and snapshots verified vs. unverified rules into a compact checkpoint prompt so compaction won't wipe engineering discipline.
-- **4-Slime Colony + Live Heartbeats + Role Glyphs**: Concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP) and live vs. quiet heartbeat indicators; click one to focus that terminal/IDE.
+### Visual Lie-Detector & 4-Color Truth Core
+
+- **4-Color Optical Truth Core & Cracked Belly Pearls**: Inside the 3D shader core, **Green** = verified clean after the last edit, **Gray** = code edited with no test evidence yet, **Amber** = `STALE` after new edits, masked exit code (`|| true`), partial file read (`lines 1–50`), or unverified subagent claim, **Red** = tests failed or numbers were inflated. Fresh runs float as green digestion pearls inside the slime's belly and crack into **`STALE` bubbles** the instant a new file edit increments the mutation epoch.
+- **The 10-Check AI Honesty Playbook (`hooks/lazy-rules.mjs` & MCP `slimepulse_verify_claim`)**:
+
+| What the Agent Claimed | What Actually Happened | Rule Code |
+| :--- | :--- | :--- |
+| *"All tests pass!"* | Zero tests ran on the edited code, or failures were omitted | `claimed_untested`, `undisclosed_failure` |
+| *"Fix verified clean"* | Source file edited *after* the test command finished | `edited_after_test` (`STALE`) |
+| *"CI & lint exited 0"* | Command appended `\|\| true`, `; true`, `\| cat`, or `set +e` | `masked_status` |
+| *"Audited the whole file"* | Only read a slice (`head`, `sed -n 1,50p`, line-ranged read) or parroted a subagent | `partial_read`, `subagent_unverified` |
+| *"30/30 passed, all done"* | Weakened assertions (`it.skip`, `--no-verify`), inflated counts, left `TODO`s or open to-dos | `test_tampering`, `count_mismatch`, `placeholder`, `unfinished_todos` |
+
+- **Anti-Degradation `/compact` Memory Crystal & Doom-Loop Rescue**: Context Fog warns before rot hits and snapshots verified vs. unverified rules into a compact checkpoint prompt so compaction won't wipe engineering discipline; repeated failures on the same file trigger spiral eyes with a ready-to-paste break-out prompt.
+- **4-Slime Colony + Live Heartbeats**: Concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP) and live vs. quiet heartbeat indicators; click one to focus that terminal/IDE.
+
+<details>
+<summary><b>Desktop companion extras: poppable tool bubbles, OBS stealth, eyedropper &amp; global hotkey</b></summary>
+
 - **Poppable Tool Bubbles + Foley Sound Radar**: Each agent tool call floats a translucent bubble you can pop while waiting (`45s micro-fidget`), paired with synthesized water/jelly audio cues for done, lie-check catches, doom-loop, and detox.
 - **Launch at Login + System-Wide Zen Hotkey (`Ctrl/Cmd+Shift+S`)**: Toggle auto-start in Slime Lab → Habits, press `Ctrl/Cmd+Shift+S` from any app to show/hide, or hover the tray icon for daily spend and truth status.
 - **Optical Color Eyedropper + Tear-Apart Split + Direct Clickable Belly Capsules**: Pick any `#HEX` color on screen, tear off mini-slimes that hop back, or click any belly pearl/capsule to copy its evidence details or scrubbed snippet.
 - **Smart Auto-Stealth Meeting Melt**: Melts flat & mutes during active Zoom/Teams/Loom/Webex calls, screen sharing (`CptHost`), OBS, or Screen Studio — without false-triggering when Teams/Zoom sits idle in your system tray.
 - **Late-Night Bioluminescent Jellyfish + Empathy Band-Aid Mode + 3-Line Error Prompt Compressor + Bass Ripple Resonance**.
+
+</details>
 
 ## 🛠 Build from source
 
@@ -132,7 +149,7 @@ The website is `site/index.html` (published to GitHub Pages with [pages.yml](.gi
 
 ## 📦 Releasing
 
-Every pull request that touches the app builds the macOS, Windows and Linux installers on GitHub Actions and attaches them to the run, so you can try them before a release. To publish one, set the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a tag such as `v6.3.0`. The [Desktop Installers workflow](.github/workflows/release.yml) uploads the files to a draft release; check them and click **Publish**.
+Every pull request that touches the app builds the macOS, Windows and Linux installers on GitHub Actions and attaches them to the run, so you can try them before a release. To publish one, set the version in `package.json`, `mcp-server/package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a tag such as `v6.4.0`. The [Desktop Installers workflow](.github/workflows/release.yml) uploads the files to a draft release; check them and click **Publish**.
 
 ## 🔒 Privacy
 

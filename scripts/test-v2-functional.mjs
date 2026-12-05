@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.3.0 Real Functional + Full-Codebase Audit Test Suite
+ * SlimePulse v6.4.0 Real Functional + Full-Codebase Audit Test Suite
  * Runs unit tests on all 4 innovations, live HTTP + MCP JSON-RPC 2.0 E2E tests,
  * TS import/export integrity checks, Rust serde/event alignment checks, and regression guards.
  */
@@ -47,7 +47,7 @@ async function runTest(name, fn) {
   }
 }
 
-console.log("Running SlimePulse v6.3.0 Functional & Full Audit Test Suite...\n");
+console.log("Running SlimePulse v6.4.0 Functional & Full Audit Test Suite...\n");
 
 // 1. Innovation 1: TokenStomachTracker
 await runTest("Innovation 1: TokenStomachTracker fatness, golden orbs, setBudgetAlertUsd & burp alert", () => {
@@ -150,7 +150,7 @@ await runTest("E2E Integration: Live HTTP webhook + MCP Server (set_state, notif
     const mcp = await import(pathToFileURL(path.join(ROOT, "mcp-server/index.mjs")).href + `?t=${Date.now()}`);
 
     const init = await mcp.handleJsonRpc({ jsonrpc: "2.0", id: 1, method: "initialize" });
-    assert.equal(init.result.serverInfo.version, "6.3.0");
+    assert.equal(init.result.serverInfo.version, "6.4.0");
 
     const list = await mcp.handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     assert.deepEqual(

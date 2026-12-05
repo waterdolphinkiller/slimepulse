@@ -231,6 +231,7 @@ function printReport(r, verbose) {
     console.log(verbose ? '\nAll findings:' : '\nLatest findings (add --verbose for all):');
     for (const e of shown) console.log(`  [${e.code}] ${path.basename(e.file)}\n    ${e.detail}`);
   }
+  console.log('\nNext: run `node hooks/install.mjs --agent claude --guard --lazy --write` (or `--agent codex`) to catch these live.');
 }
 
 // ---------------------------------------------------------------------------------------------

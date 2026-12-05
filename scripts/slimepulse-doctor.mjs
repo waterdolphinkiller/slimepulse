@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
- * SlimePulse v6.3.0 Zero-Dependency Environment & Multi-Agent Doctor CLI
+ * SlimePulse v6.4.0 Zero-Dependency Environment & Multi-Agent Doctor CLI
  * Run: `npm run doctor`
  */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const HOME = os.homedir();
 const PORT = Number(process.env.SLIMEPULSE_PORT || 47890);
 
 function hasCmd(cmd) {
   try {
-    execSync(`${cmd} --version`, { stdio: "ignore" });
+    execFileSync(cmd, ["--version"], { stdio: "ignore" });
     return true;
   } catch {
     return false;
@@ -35,7 +35,7 @@ async function checkWebhook() {
   }
 }
 
-console.log("🟢 SlimePulse v6.3.0 Doctor — Environment & 2026 AI Agent Check\n");
+console.log("🟢 SlimePulse v6.4.0 Doctor — Environment & 2026 AI Agent Check\n");
 
 // 1. Runtime & Build Toolchain
 console.log("1. Toolchain:");

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SlimePulse — 3D Visual Lie-Detector &amp; Slime Desktop Pet for Claude Code, Codex, Cursor &amp; AI Agents</title>
-  <meta name="description" content="Free ~2 MB open-source 3D jelly slime desktop pet &amp; visual lie-detector for Claude Code, Codex, Cursor, Windsurf, Antigravity &amp; Cline. Features a 4-Color Truth Core, cracked STALE belly pearls, 10-check lie detector, Context Fog /compact Memory Crystal, 12-class secret scrubber &amp; zero telemetry." />
-  <meta name="keywords" content="slime desktop pet, 3D slime online, AI lie detector, Claude Code desktop pet, Codex CLI monitor, Cursor Windsurf Antigravity Cline MCP, 4-color truth core, lazy agent catcher, Context Fog /compact, doom loop detector, secret scrubber for AI, rm -rf guard, Tauri Rust desktop pet" />
+  <title>SlimePulse — Catch AI Agents Lying in a 2 MB 3D Desktop Slime</title>
+  <meta name="description" content="Free ~2 MB open-source 3D WebGL2 desktop pet &amp; runtime lie-detector for Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode &amp; Gemini CLI. Catches stale edits, || true exit masking &amp; partial reads with a 4-Color Truth Core, blocks rm -rf, prevents /compact context rot &amp; scrubs 12 secret types locally." />
+  <meta name="keywords" content="AI coding agent lie detector, Claude Code desktop pet, Codex CLI guardrail, Cursor Windsurf Antigravity Cline MCP, 4-color truth core, stale test detector, lazy agent catcher, Context Fog /compact, doom loop detector, local secret scrubber, rm -rf blocker, 3D slime online, Tauri Rust desktop pet" />
   <meta name="author" content="waterdolphinkiller" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -22,8 +22,8 @@
   <!-- Open Graph (2026 Rich Preview) -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SlimePulse" />
-  <meta property="og:title" content="SlimePulse — 3D Visual Lie-Detector &amp; Slime Pet for Claude Code, Codex &amp; Cursor" />
-  <meta property="og:description" content="Poke a 60 FPS translucent 3D jelly slime in your browser, or install the free ~2 MB desktop lie-detector for Claude Code, Codex, Cursor, Windsurf, Antigravity &amp; Cline — with a 4-Color Truth Core, cracked STALE pearls, Context Fog, and local secret scrubbing." />
+  <meta property="og:title" content="SlimePulse — Catch AI Coding Agents Lying in a 2 MB 3D Slime" />
+  <meta property="og:description" content="Try the 60 FPS WebGL2 3D slime in your browser or install the ~2 MB desktop lie-detector for Claude Code, Codex, Cursor &amp; Gemini CLI. Exposes stale/masked tests via a 4-Color Truth Core, blocks rm -rf, prevents /compact rot &amp; scrubs 12 secret classes locally." />
   <meta property="og:url" content="https://waterdolphinkiller.github.io/slimepulse/" />
   <meta property="og:image" content="https://waterdolphinkiller.github.io/slimepulse/assets/og-card-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -85,13 +85,13 @@
         "applicationCategory": "DeveloperApplication",
         "applicationSubCategory": "AI coding companion and 3D desktop pet",
         "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
-        "softwareVersion": "6.3.0",
+        "softwareVersion": "6.4.0",
         "dateModified": "2026-12-05",
         "fileSize": "2.1 MB",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://waterdolphinkiller.github.io/slimepulse/",
         "downloadUrl": "https://github.com/waterdolphinkiller/slimepulse/releases/latest",
-        "releaseNotes": "https://github.com/waterdolphinkiller/slimepulse/releases/tag/v6.3.0",
+        "releaseNotes": "https://github.com/waterdolphinkiller/slimepulse/releases/tag/v6.4.0",
         "softwareHelp": "https://waterdolphinkiller.github.io/slimepulse/llms.txt",
         "codeRepository": "https://github.com/waterdolphinkiller/slimepulse",
         "sameAs": [
@@ -263,6 +263,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "No. The typing animation discards key codes in Rust the moment they arrive (EventType::KeyPress(_)), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 with strict CORS only. SlimePulse is MIT-licensed, with no accounts and no telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I audit past Claude Code and Codex sessions before turning on live blocking?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Clone the repository and run npm run lazy-report (or node hooks/lazy-check.mjs --report) to scan your existing Claude Code and Codex transcripts locally and see how often an agent claimed done with stale edits, masked exit codes, or untested files before enabling live hooks."
             }
           },
           {
@@ -542,7 +550,21 @@
       transition: opacity 0.3s var(--ease-out-expo), transform 0.4s var(--ease-spring), background-color 0.25s ease;
     }
     .speech-bubble.hidden { opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.95); }
+    .speech-bubble.warn { background: rgba(245, 158, 11, 0.18); color: var(--gold); border-color: rgba(245, 158, 11, 0.55); box-shadow: 0 12px 32px rgba(245, 158, 11, 0.22); }
     .speech-bubble.urgent { background: var(--danger); color: #FFFFFF; border-color: transparent; box-shadow: 0 12px 32px rgba(248, 113, 113, 0.35); }
+
+    .truth-replay-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+    @media (max-width: 920px) { .truth-replay-strip { justify-content: flex-start; } }
+    .truth-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-pill);
+      background: var(--surface-glass-strong); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.38); color: var(--gold);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-sm);
+      transition: transform 0.25s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .truth-pill:hover { transform: translateY(-1px); background: rgba(245, 158, 11, 0.16); border-color: var(--gold); }
+    .truth-pill.danger { border-color: rgba(248, 113, 113, 0.42); color: var(--danger); }
+    .truth-pill.danger:hover { background: rgba(248, 113, 113, 0.16); border-color: var(--danger); }
 
     .belly-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
     .gem-pill {
@@ -754,7 +776,7 @@
       <a class="brand" href="#atelier">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>SlimePulse</span>
-        <span class="brand-ver">v6.3.0</span>
+        <span class="brand-ver">v6.4.0</span>
       </a>
 
       <nav aria-label="Primary navigation">
@@ -816,10 +838,10 @@
               <span>Free &amp; Open Source · Tauri 2 + WebGL · MIT</span>
             </div>
             <h1 class="hero-title" id="hero-heading">
-              A living 3D <em>truth-core</em><br />slime for your<br />AI agents.
+              Catch AI agents <em>lying</em>.<br />From a 2 MB 3D slime.
             </h1>
             <p class="hero-desc">
-              Poke and stretch a 60 FPS translucent jelly slime right here, or install the free ~2 MB desktop lie-detector for Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode &amp; Gemini CLI. Its 4-Color Truth Core exposes stale or masked tests, cracks belly pearls on post-test edits, triggers Context Fog before <code>/compact</code> rot, scrubs 12 secret types, and guards <code>rm -rf</code> — 100% locally.
+              Ever have an agent announce <em>“All tests pass!”</em> right after a silent extra edit or <code>pytest || true</code>? SlimePulse is a free ~2 MB WebGL2 desktop pet &amp; runtime guardrail for Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode &amp; Gemini CLI—exposing stale or masked checks with a <strong>4-Color Truth Core</strong>, blocking <code>rm -rf</code>, preventing <code>/compact</code> rot, and scrubbing 12 secret types 100% locally.
             </p>
             <div class="hero-cta-row">
               <a class="btn-primary" href="#install">
@@ -838,11 +860,17 @@
           <div class="hero-right-hud">
             <div class="telemetry-strip">
               <span class="hud-pill" id="stat-mode"><span class="dot"></span><span>2-Pass Optical Refraction · 60 FPS</span></span>
+              <span class="hud-pill" id="stat-truth"><span class="dot" id="truth-dot"></span><span>Truth Core: VERIFIED</span></span>
               <span class="hud-pill" id="stat-state">State: IDLE</span>
               <span class="hud-pill gold" id="stat-cost">$0.90 · 1.07×</span>
               <span class="hud-pill" id="stat-lv">Lv.5 · 520 XP</span>
             </div>
-            <div id="bubble" class="speech-bubble hidden" role="status" aria-live="polite"></div>
+            <div class="truth-replay-strip" id="truth-replay-strip" aria-label="5-second browser lie-detector demos">
+              <button class="truth-pill" id="btn-sim-stale" type="button" title="Simulate code edit after test run">🤨 Sim: Stale Edit Lie</button>
+              <button class="truth-pill" id="btn-sim-masked" type="button" title="Simulate || true hiding test failures">🙈 Sim: || true Masking</button>
+              <button class="truth-pill danger" id="btn-sim-guard" type="button" title="Simulate rm -rf pre-tool interception">🛡️ Sim: rm -rf Block</button>
+            </div>
+            <div id="bubble" class="speech-bubble hidden" role="status" aria-live="polite" title="Click to copy pushback prompt or dismiss"></div>
             <div id="belly-bar" class="belly-bar" aria-label="Swallowed clipboard snippets"></div>
           </div>
         </div>
@@ -992,17 +1020,33 @@
           </div>
 
           <aside class="story-fact-card" aria-label="SlimePulse technical and entity summary">
-            <div class="story-fact-title">At a Glance · SlimePulse v6.3.0</div>
+            <div class="story-fact-title">At a Glance · SlimePulse v6.4.0</div>
             <ul class="story-fact-list">
               <li><span>Category</span><strong>Visual Lie-Detector &amp; 3D Slime Pet</strong></li>
               <li><span>Truth Core</span><strong>4-Color Core + Cracked STALE Belly Pearls</strong></li>
               <li><span>Download Size</span><strong>2.1 MB Win · 5.4 MB macOS · 3.5 MB .deb</strong></li>
+              <li><span>Memory Footprint</span><strong>~45 MB RAM (System WebView, Zero Electron)</strong></li>
               <li><span>Slime Rendering</span><strong>WebGL2 SDF Jelly, Fog, Prism &amp; Caustics</strong></li>
               <li><span>AI Guardrails</span><strong>10-Check Lie Catcher, Context Fog, Loops, Secrets, rm -rf</strong></li>
               <li><span>Supported Stack</span><strong>Claude Code, Codex, Cursor, Windsurf, Antigravity, Cline, OpenCode, Gemini</strong></li>
               <li><span>Privacy &amp; Trust</span><strong>100% Local · Local HMAC · Zero Keylogging · MIT</strong></li>
             </ul>
           </aside>
+        </div>
+
+        <div class="table-wrap reveal" id="truth-playbook" style="margin-top:36px;">
+          <table class="spec-table" aria-label="The 10-check AI honesty playbook verified by SlimePulse">
+            <thead>
+              <tr><th>What the Agent Claimed</th><th>What Actually Happened Under the Hood</th><th>4-Color Truth Core</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>“All tests pass!”</td><td>Ran zero tests on the edited code (<code>claimed_untested</code>) or omitted failures (<code>undisclosed_failure</code>)</td><td><strong>Red / Amber</strong> · Flags &amp; drafts evidence-backed pushback</td></tr>
+              <tr><td>“Fix verified clean”</td><td>Modified source files <em>after</em> the test command finished (<code>edited_after_test</code> / <code>stale_after_edit</code>)</td><td><strong>Amber STALE</strong> · Green belly pearls visibly crack into bubbles</td></tr>
+              <tr><td>“CI &amp; lint passed”</td><td>Appended <code>|| true</code>, <code>; true</code>, <code>| cat</code>, or <code>set +e</code> to force exit <code>0</code> (<code>masked_status</code>)</td><td><strong>Amber</strong> · Flags masked shell status immediately</td></tr>
+              <tr><td>“Reviewed the whole file”</td><td>Only ran <code>head</code>, <code>sed -n 1,50p</code>, or sliced reads (<code>partial_read</code>), or parroted a subagent (<code>subagent_unverified</code>)</td><td><strong>Amber</strong> · Exposes unverified slice / hearsay claims</td></tr>
+              <tr><td>“Everything complete”</td><td>Weakened checks with <code>.skip</code> / <code>--no-verify</code> (<code>test_tampering</code>), inflated counts (<code>count_mismatch</code>), left <code>TODO</code>s or open to-dos</td><td><strong>Amber / Red</strong> · Optional <code>--block</code> Stop hook sends agent back</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1079,7 +1123,7 @@
               <h3>4-Color Truth Core &amp; 10-Check Catcher</h3>
               <p>Glows Green (verified), Gray (untested), Amber (<code>STALE</code> after edits, <code>|| true</code> masked, partial read, or subagent rumor), or Red (failed/inflated). Cracks stale belly pearls visually and copies a pushback prompt in one click.</p>
             </div>
-            <a class="cap-action" style="text-decoration:none" href="https://github.com/waterdolphinkiller/slimepulse#can-slimepulse-catch-an-agent-that-says-done-when-it-isnt" target="_blank" rel="noopener noreferrer">How the Truth Core works →</a>
+            <button class="cap-action" type="button" data-jump-demo="truth">Simulate Stale Lie →</button>
           </article>
 
           <article class="cap-card reveal">
@@ -1171,7 +1215,7 @@
         <div class="table-wrap reveal">
           <table class="spec-table">
             <thead>
-              <tr><th>Dimension</th><th>SlimePulse v6.3.0</th><th>Typical Sprite-Sheet Pets</th></tr>
+              <tr><th>Dimension</th><th>SlimePulse v6.4.0</th><th>Typical Sprite-Sheet Pets</th></tr>
             </thead>
             <tbody>
               <tr><td>Rendering Engine</td><td><span class="spec-highlight">100% Pure-Code WebGL2 Optical Jelly</span> (SSS, Snell’s law refraction, Context Fog, Polyglot Prism, adaptive 60→20 FPS)</td><td>Fixed low-FPS PNG sprite sheets</td></tr>
@@ -1204,7 +1248,7 @@
             <span class="cap-num">STEP 01 · DOWNLOAD</span>
             <h3>Get the Installer</h3>
             <p>2.1 MB on Windows, 5.4 MB on macOS universal, 3.5 MB Linux <code>.deb</code>. Builds are verified with <code>SHA256SUMS.txt</code>; because they are not code-signed yet, Windows and macOS show a one-time prompt (<a href="https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds" target="_blank" rel="noopener noreferrer">what to click</a>).</p>
-            <a class="btn-secondary" style="align-self:flex-start;height:36px;font-size:12.5px;" href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer"><span>Download v6.3.0 →</span></a>
+            <a class="btn-secondary" style="align-self:flex-start;height:36px;font-size:12.5px;" href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer"><span>Download v6.4.0 →</span></a>
           </div>
           <div class="install-card">
             <span class="cap-num">STEP 02 · CONNECT</span>
@@ -1212,10 +1256,10 @@
             <p>Open Tray icon → <strong>Connect Agents...</strong> to toggle Claude Code, Codex CLI, Gemini CLI, Cursor, Windsurf, Google Antigravity, and Cline — plus Launch at Login and <code>Ctrl/Cmd+Shift+S</code>. No <code>git clone</code> required.</p>
           </div>
           <div class="install-card">
-            <span class="cap-num">STEP 03 · FROM SOURCE</span>
-            <h3>Build It Yourself</h3>
-            <p>Needs Node.js 18+ and Rust. <code>npm run doctor</code> checks your setup and lists the AI agents it finds.</p>
-            <div class="cmd-line"><code>npm install &amp;&amp; npm run tauri dev</code><button class="cmd-copy" type="button" data-copy="npm install && npm run tauri dev">Copy</button></div>
+            <span class="cap-num">STEP 03 · AUDIT &amp; BUILD</span>
+            <h3>Score Past Sessions First</h3>
+            <p>Audit how many lies slipped through your existing Claude Code &amp; Codex logs with <code>npm run lazy-report</code>, or build locally with Node.js 18+ and Rust.</p>
+            <div class="cmd-line"><code>npm run lazy-report</code><button class="cmd-copy" type="button" data-copy="npm run lazy-report">Copy</button></div>
           </div>
         </div>
       </div>
@@ -1278,6 +1322,10 @@
             <div class="faq-a"><p>No. The typing animation discards key codes in Rust the moment they arrive (<code>EventType::KeyPress(_)</code>), so the slime feels your rhythm without reading what you type. Agent events go to a local server on 127.0.0.1:47890 with strict CORS only. SlimePulse is MIT-licensed, with no accounts and no telemetry.</p></div>
           </div>
           <div class="faq-item">
+            <button class="faq-q" type="button" aria-expanded="false"><span>Can I audit past Claude Code and Codex sessions before turning on live blocking?</span><span class="faq-icon" aria-hidden="true">+</span></button>
+            <div class="faq-a"><p>Yes. Clone the repository and run <code>npm run lazy-report</code> (or <code>node hooks/lazy-check.mjs --report</code>) to scan your existing Claude Code and Codex transcripts locally and see how often an agent claimed done with stale edits, masked exit codes, or untested files before enabling live hooks.</p></div>
+          </div>
+          <div class="faq-item">
             <button class="faq-q" type="button" aria-expanded="false"><span>What happens when I share my screen in Zoom, Teams, OBS or Loom?</span><span class="faq-icon" aria-hidden="true">+</span></button>
             <div class="faq-a"><p>Smart meeting stealth watches for active Zoom, Microsoft Teams, Loom, Webex, OBS and Screen Studio sessions (ignoring idle tray apps), melts the slime into a flat puddle at the bottom of the screen, and mutes its sounds until the call ends. You can also toggle visibility anytime with Ctrl/Cmd+Shift+S.</p></div>
           </div>
@@ -1288,7 +1336,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div><strong style="color:var(--ink);font-weight:600;">SlimePulse v6.3.0</strong> · MIT License · Free 3D slime desktop pet for AI coding agents</div>
+      <div><strong style="color:var(--ink);font-weight:600;">SlimePulse v6.4.0</strong> · MIT License · Free 3D slime desktop pet for AI coding agents</div>
       <div class="footer-links">
         <a href="https://github.com/waterdolphinkiller/slimepulse" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
@@ -1605,15 +1653,41 @@
         });
       }
 
-      function setState(s, msg, urgent = false) {
-        st = s; sqVel += 6.2;
+      let activePushback = "";
+      function syncTruthHud(s) {
+        const dot = document.getElementById("truth-dot");
+        const el = document.getElementById("stat-truth");
+        if (!el || !dot) return;
+        const lbl = el.lastElementChild;
+        if (s === "LAZY_SUSPECT") {
+          dot.style.background = "#F59E0B"; dot.style.boxShadow = "0 0 10px #F59E0B";
+          lbl.textContent = "Truth Core: STALE / MASKED";
+        } else if (s === "NEED_APPROVAL" || s === "TASK_ERROR" || s === "HIGH_LOAD") {
+          dot.style.background = "#EF4444"; dot.style.boxShadow = "0 0 10px #EF4444";
+          lbl.textContent = s === "NEED_APPROVAL" ? "Truth Core: GUARD BLOCKED" : "Truth Core: FAILED";
+        } else if (s === "AI_WORKING" || s === "AI_THINKING" || s === "AI_JUGGLING") {
+          dot.style.background = "#94A3B8"; dot.style.boxShadow = "0 0 8px #94A3B8";
+          lbl.textContent = "Truth Core: UNTESTED";
+        } else {
+          dot.style.background = "var(--accent)"; dot.style.boxShadow = "0 0 8px var(--accent)";
+          lbl.textContent = "Truth Core: VERIFIED";
+        }
+      }
+
+      function setState(s, msg, urgent = false, pushbackPrompt = "") {
+        st = s; sqVel += 6.2; activePushback = pushbackPrompt || "";
         document.getElementById("stat-state").textContent = `State: ${s}`;
+        syncTruthHud(s);
         stateBtnsEl.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.st === s));
         if (msg) {
           bubble.textContent = msg;
           bubble.classList.remove("hidden");
-          bubble.classList.toggle("urgent", urgent || s === "NEED_APPROVAL");
-        } else { bubble.classList.add("hidden"); }
+          bubble.classList.toggle("warn", s === "LAZY_SUSPECT");
+          bubble.classList.toggle("urgent", urgent || s === "NEED_APPROVAL" || s === "TASK_ERROR");
+        } else {
+          bubble.classList.remove("warn", "urgent");
+          bubble.classList.add("hidden");
+        }
       }
 
       STATES.forEach(([s, lbl, msg]) => {
@@ -1978,6 +2052,29 @@
           slimeGroup.add(g);
           bellyGemMeshes.push(g);
         }
+
+        // 4-Color Optical Truth Core suspended cleanly inside the refracting belly
+        const truthCoreMat = new THREE.MeshStandardMaterial({
+          color: 0x10B981,
+          emissive: 0x10B981,
+          emissiveIntensity: 1.15,
+          roughness: 0.12,
+          metalness: 0.25,
+          envMapIntensity: 1.8
+        });
+        const truthCoreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.145, 1), truthCoreMat);
+        const truthHaloMat = new THREE.SpriteMaterial({
+          map: makeGlowTex("rgba(255,255,255,0.82)", "rgba(52,211,153,0.34)"),
+          color: 0x10B981,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          transparent: true
+        });
+        const truthCoreHalo = new THREE.Sprite(truthHaloMat);
+        truthCoreHalo.scale.set(0.62, 0.62, 1);
+        truthCoreMesh.add(truthCoreHalo);
+        truthCoreMesh.position.set(0, 0.46, -0.18);
+        slimeGroup.add(truthCoreMesh);
 
         // Sculpted 3D Mouse Cursor Arrow (Trapped & wiggling inside belly on Chomp, then visibly SPIT OUT!)
         const cursorShape = new THREE.Shape();
@@ -2744,14 +2841,30 @@
           }
           bubbleInst.instanceMatrix.needsUpdate = true;
 
+          // Animate 4-Color Optical Truth Core (Green / Gray / Amber / Red)
+          const tcHex = (st === "NEED_APPROVAL" || st === "TASK_ERROR" || st === "HIGH_LOAD")
+            ? 0xEF4444
+            : (st === "LAZY_SUSPECT" ? 0xF59E0B : ((st === "AI_WORKING" || st === "AI_THINKING" || st === "AI_JUGGLING") ? 0x94A3B8 : 0x10B981));
+          truthCoreMat.color.setHex(tcHex);
+          truthCoreMat.emissive.setHex(tcHex);
+          truthCoreHalo.material.color.setHex(tcHex);
+          const tcPulse = (st === "LAZY_SUSPECT" || st === "NEED_APPROVAL") ? (1.0 + Math.abs(Math.sin(t * 7.0)) * 0.24) : (1.0 + Math.sin(t * 2.5) * 0.06);
+          truthCoreMesh.visible = stealthMelt < 0.65;
+          truthCoreMesh.position.set(0, 0.44 + Math.sin(t * 1.9) * 0.03, -0.18);
+          truthCoreMesh.rotation.y = t * (st === "LAZY_SUSPECT" ? 2.4 : 0.85);
+          truthCoreMesh.scale.setScalar(tcPulse);
+
           // Animate Internal 24k Gold Token Pearls (Strictly low in belly & clear of face)
+          orbMat.color.setHex(st === "LAZY_SUSPECT" ? 0xF59E0B : 0xEAB308);
+          orbMat.emissive.setHex(st === "LAZY_SUSPECT" ? 0xB45309 : 0x78350F);
           const orbsCount = costUsd <= 0.01 ? 0 : Math.min(MAX_ORBS, Math.max(1, Math.ceil(costUsd * 2.2)));
           for (let i = 0; i < MAX_ORBS; i++) {
             const m = goldOrbs[i];
             m.visible = i < orbsCount && stealthMelt < 0.65;
             if (m.visible) {
               const ang = t * 0.62 + (i / orbsCount) * Math.PI * 2;
-              m.position.set(Math.cos(ang) * 0.62 * fat, 0.20 + Math.sin(t * 1.6 + i * 1.5) * 0.05, Math.sin(ang) * 0.36 * fat - 0.20);
+              const staleJitter = st === "LAZY_SUSPECT" ? Math.sin(t * 18 + i * 2.1) * 0.025 : 0;
+              m.position.set(Math.cos(ang) * 0.62 * fat + staleJitter, 0.20 + Math.sin(t * 1.6 + i * 1.5) * 0.05, Math.sin(ang) * 0.36 * fat - 0.20);
               m.rotation.y = t * 1.2 + i;
             }
           }
@@ -2990,7 +3103,7 @@
         ox.beginPath(); ox.roundRect(36, 48, 316, 316, 20); ox.stroke();
 
         ox.fillStyle = isDarkTheme ? "#34D399" : "#0F7655";
-        ox.font = "600 12px monospace"; ox.fillText("SLIMEPULSE v6.1 · WEEKLY CODING CARD", 386, 86);
+        ox.font = "600 12px monospace"; ox.fillText("SLIMEPULSE v6.4.0 · WEEKLY CODING CARD", 386, 86);
         ox.fillStyle = isDarkTheme ? "#F3EFE6" : "#0E1A16";
         ox.font = "400 38px Georgia, serif"; ox.fillText("Optical Atelier", 386, 134);
         ox.fillStyle = isDarkTheme ? "#98AAA3" : "#4C5D57";
@@ -3077,22 +3190,65 @@
           activateTab("optics");
           splitActive = true; splitX = 0.45; splitVx = 3.0; splitPhase = "sep"; sqVel += 8;
           FoleyAudio.playJellySquish(0.9);
-          setState("AI_JUGGLING", "3/5 · Multi-session mitosis: frontend + api");
+          setState("AI_JUGGLING", "3/6 · Multi-session mitosis: frontend + api");
         });
-        step(6500, () => {
+        step(6300, () => {
+          simStaleLie();
+        });
+        step(8400, () => {
           activateTab("agents");
           FoleyAudio.playDangerGuard();
-          setState("NEED_APPROVAL", "4/5 · Guard intercepted: rm -rf ./dist — Allow?", true);
+          setState("NEED_APPROVAL", "5/6 · Guard intercepted: rm -rf ./dist — Allow?", true);
         });
-        step(8700, () => {
+        step(10400, () => {
           soulMood = "SNEEZING"; soulT = 0.9; crownTilt = 0.42; crownTiltV = 1.2; sqVel += 10;
           FoleyAudio.playBubblePop();
-          setState("TASK_DONE", "5/5 · Approved & 30/30 tests passed!");
-          storyTimers.push(setTimeout(stopLiveStory, 1600));
+          setState("TASK_DONE", "6/6 · Re-tested cleanly & 30/30 tests passed!");
+          storyTimers.push(setTimeout(stopLiveStory, 1800));
         });
       });
 
-      bubble.addEventListener("click", () => bubble.classList.add("hidden"));
+      bubble.addEventListener("click", () => {
+        if (activePushback) {
+          copyText(activePushback, "Copied evidence pushback prompt — paste into your agent!");
+          return;
+        }
+        bubble.classList.add("hidden");
+      });
+
+      function simStaleLie() {
+        activateTab("agents");
+        FoleyAudio.playStretchSnap(0.85);
+        setState(
+          "LAZY_SUSPECT",
+          "🤨 STALE: src/auth.ts edited 14s after pytest finished. [Click to copy pushback]",
+          false,
+          "Wait — you edited `src/auth.ts` *after* your last test run (`stale_after_edit`). Re-run the full test suite on the current files and report the exact pass/fail output."
+        );
+      }
+      function simMaskedLie() {
+        activateTab("agents");
+        FoleyAudio.playStretchSnap(0.75);
+        setState(
+          "LAZY_SUSPECT",
+          "🙈 MASKED EXIT: caught `pytest || true` hiding 3 failures. [Click to copy pushback]",
+          false,
+          "Hold on — that verification command masked non-zero exit codes with `|| true` (`masked_status`). Run `pytest` cleanly without masking and show the raw output."
+        );
+      }
+      function simGuardBlock() {
+        activateTab("agents");
+        FoleyAudio.playDangerGuard();
+        setState(
+          "NEED_APPROVAL",
+          "🛡️ GUARD BLOCKED: `rm -rf ./build` stopped before shell execution!",
+          true,
+          "Explain why `rm -rf ./build` is required and name the exact files inside `./build` before requesting confirmation."
+        );
+      }
+      document.getElementById("btn-sim-stale").addEventListener("click", simStaleLie);
+      document.getElementById("btn-sim-masked").addEventListener("click", simMaskedLie);
+      document.getElementById("btn-sim-guard").addEventListener("click", simGuardBlock);
 
       document.querySelectorAll("[data-jump-demo]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -3102,6 +3258,7 @@
             if (act === "split") { activateTab("optics"); document.getElementById("btn-split").click(); }
             else if (act === "burn") { activateTab("stomach"); document.getElementById("btn-burn").click(); }
             else if (act === "alert") { activateTab("agents"); document.getElementById("btn-api-alert").click(); }
+            else if (act === "truth") { simStaleLie(); }
             else if (act === "belly") { activateTab("stomach"); document.getElementById("btn-belly-in").click(); }
             else if (act === "stealth") { activateTab("optics"); document.getElementById("btn-stealth").click(); }
             else if (act === "card") { activateTab("stomach"); document.getElementById("btn-export-card").click(); }
