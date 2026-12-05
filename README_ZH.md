@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 在线体验 3D 测谎沙盒（免安装）</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ 下载 v6.4.0 (Win · macOS · Linux)</b></a>
+  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ 下载 v6.4.1 (Win · macOS · Linux)</b></a>
   &nbsp;·&nbsp;
   <a href="./README.md">English</a>
 </p>
@@ -57,7 +57,7 @@ SlimePulse 尚未购买苹果和微软的付费签名证书，首次启动系统
     ```bash
     xattr -dr com.apple.quarantine /Applications/SlimePulse.app
     ```
-  - 若请求「输入监控 / 辅助功能」权限，仅用于打字时播放小爪子动画；Rust 层收到按键后立刻丢弃键码，不授权也不影响其他功能。
+  - 若请求「输入监控 / 辅助功能」权限，仅用于在你打字时引发无手果冻的声波震荡水波纹（Rust 层收到按键后立刻丢弃键码，不授权也不影响其他功能）。
 - **Linux**：AppImage 先执行 `chmod +x SlimePulse_*.AppImage` 再运行；Debian / Ubuntu 用 `sudo apt install ./SlimePulse_*.deb`。纯 Wayland 会话下打字动画自动关闭，其他功能正常。
 
 </details>
@@ -78,8 +78,8 @@ SlimePulse 尚未购买苹果和微软的付费签名证书，首次启动系统
 ## ✨ 为什么是史莱姆？（像素贴图桌宠做不到的事）
 1. **零配置 Token 花费追踪（Rust 增量 `log_watcher`）**：以 `Seek` 增量方式扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志（支持 Prompt Cache 与分模型计费），随费用膨胀（`1.0x→1.38x`）并漂浮金色 `$` 颗粒；单次会话超 `$2.00` 触发搞笑“打嗝”警报。
 2. **危险命令警报与拦截（Dangerous Command Guard）**：默认检测到 `rm -rf`、`git push --force`、`git reset --hard`、`DROP TABLE`、`sudo rm` 即闪红警报；在 **史莱姆实验室 → 连接助手** 里打开开关即可在 Claude Code、Codex CLI、Gemini CLI 中**真正执行前拦截**（支持 `rm -fr`、PowerShell `Remove-Item -Recurse` 等变体，无需手改 JSON）。
-3. **偷懒捕手（Lazy Catcher）**：Claude Code 或 Codex 说“做完了”但没跑测试、跑完又改代码、偷偷 `skip` 测试或留 `TODO` 时，史莱姆挑眉指出来；开启“打回模式”可自动把 Agent 退回去做完，详见[下文](#-偷懒捕手claude-code--codex)。
-4. **透明果冻肚皮 3 槽位暂存胶囊**：最多吞入 3 条报错日志、代码或剪贴板片段（肚内实时可见悬浮胶囊），点一下即可“吐”回剪贴板。
+3. **12 项偷懒与测谎捕手（4 色 Truth Core）**：Claude Code 或 Codex 说“做完了”但没跑测试、跑完又改代码（`STALE` 琥珀灯）、`|| true` 遮蔽状态、只读前 50 行却吹通读、窄指令一口气拆楼改 `8+` 文件（`scope_bloat`）、刚报错就滑跪甩锅（`blame_shift`）、跳过测试或留 `TODO` 时，史莱姆挑眉预警；支持一键复制质问或 `--block` 自动打回。
+4. **纯净无贴纸果冻脸 + 底部软糖胶囊 + 专注水杯**：吞入剪贴板的 3 条片段化作最底缘的半透明粉彩软糖珠，绝不遮挡萌萌的 `ω` 小嘴（悬停可在光学露珠 HUD 预览、点它吐回）；支持 **25 分钟底部水位专注番茄钟**、**多会话同文件 HMAC 撞车预警（`⚔️`）**、**双击掉俏皮碎碎念**、**笔记本低电量提醒**与**键盘声波共振连击里程碑（`🫧 500/1,000+`）**。
 5. **代码语言染色吸收 + Commit 进化解锁**：编辑 `.rs` / `.py` / `.ts` / `.go` 文件时果冻实时混合语言色泽；完成任务累计本地 XP（`Lv.1→Lv.5`），自动解锁小草芽 → 墨镜 → 耳机 → 巫师帽 → 小皇冠。
 6. **上下文脑雾浑浊度 + 死循环转圈熔断**：实时将上下文窗口占用映射到 3D 果冻清澈度（>78% 泛雾提醒一键复制 `/compact`，压缩后瞬间恢复水晶透亮）；检测到 Agent 在同一文件/报错原地空转 3 轮以上，史莱姆眼冒蚊香弹出破局提示词叫停。
 7. **肚皮密钥自动洗白机（Secret Scrubber）**：吞入剪贴板、拖入日志或压缩报错时，自动在本地将 API Key、JWT、私钥、数据库连接串脱敏成 `<REDACTED_*>` 并泛起紫色解毒波纹，再也不怕把密钥误贴给 AI。
@@ -89,7 +89,7 @@ SlimePulse 尚未购买苹果和微软的付费签名证书，首次启动系统
 ### 更多史莱姆玩法
 - **光学取色器（Windows、macOS 与浏览器版）**：实时吸取颜色变成自身果冻光学色泽并复制 `#HEX`。
 - **物理扯断分裂再融合**：拉出液桥啪地扯成两只，松手后小果冻蹦跳回来“咕噜”融回本体。
-- **肚皮胶囊直点吐出**：直接点击透明肚子里漂浮的任意一颗胶囊，精准吐回剪贴板。
+- **肚皮软糖珠直点吐出**：鼠标悬停果冻底部的任意一颗粉彩糖果珠预览标签，点击精准吐回剪贴板。
 - **智能会议/录屏融化隐身**：仅在活跃通话、屏幕共享（`CptHost`）、OBS 或 Screen Studio 运行时融化静音，不会因为 Teams/Zoom 挂在后台托盘就一直误隐身。
 - **深夜荧光水母模式 + 连续 3 次报错创可贴共情 + 本地堆栈 3 行 Prompt 压缩器 + 声波共振水波纹**。
 
@@ -139,7 +139,7 @@ npm run tauri build     # 为当前电脑打包安装包
 
 ## 📦 发布新版本
 
-每个改动到应用本身的 PR 都会在 GitHub Actions 上自动构建 macOS、Windows、Linux 安装包，并附在那次构建记录里，发版前可以先下载试用。正式发布时，把 `package.json`、`mcp-server/package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 里的版本号改好，然后推送标签，例如 `v6.4.0`。[Desktop Installers 工作流](.github/workflows/release.yml) 会把安装包上传到一个草稿版本，检查无误后点 **Publish** 即可。
+每个改动到应用本身的 PR 都会在 GitHub Actions 上自动构建 macOS、Windows、Linux 安装包，并附在那次构建记录里，发版前可以先下载试用。正式发布时，把 `package.json`、`mcp-server/package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 里的版本号改好，然后推送标签，例如 `v6.4.1`。[Desktop Installers 工作流](.github/workflows/release.yml) 会把安装包上传到一个草稿版本，检查无误后点 **Publish** 即可。
 
 ## 🔒 隐私承诺
 

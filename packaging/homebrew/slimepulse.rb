@@ -5,7 +5,7 @@
 # and update `version` + `sha256` from SHA256SUMS.txt on each GitHub Release.
 
 cask "slimepulse" do
-  version "6.4.0"
+  version "6.4.1"
   sha256 :no_check
 
   url "https://github.com/waterdolphinkiller/slimepulse/releases/download/v#{version}/SlimePulse_#{version}_universal.dmg"
