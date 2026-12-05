@@ -276,11 +276,21 @@ await test("Witty States: scope_bloat, blame_shift, multi-agent collision, and T
   assert.equal(snapCol.collision?.projectB, "Codex");
   assert.ok(evMod.buildChallengePrompt(["scope_bloat", "blame_shift"], snapCol, "en").includes("Concurrent session collision"));
 
-  // 4. Token Sniper rare weekly badge
+  // 4. Token Sniper rare weekly badge & daily key-tap milestones + sticky memos
   const tracker = new intelMod.MutationTracker();
   for (let i = 0; i < 3; i++) tracker.recordActivity({ sniperPass: true, now: new Date(2026, 11, 5, 14, 0) });
   const badge = intelMod.computeSlimeMutation(tracker.getSnapshot(new Date(2026, 11, 5, 14, 0)));
   assert.equal(badge.id, "token-sniper");
+
+  let hit500 = null;
+  for (let i = 0; i < 500; i++) hit500 = tracker.recordKeyTap(new Date(2026, 11, 5, 15, 0)) ?? hit500;
+  assert.equal(hit500, 500);
+  const memo = intelMod.pickSlimeMemo("zh", { todayTaps: 500 });
+  assert.ok(typeof memo === "string" && memo.length > 0);
+
+  // 5. Rust zero-subprocess battery probe parity
+  const hwRs = read("src-tauri/src/hardware.rs");
+  assert.ok(hwRs.includes("probe_battery_status") && hwRs.includes("battery_percent"));
 });
 
 fs.rmSync(outDir, { recursive: true, force: true });

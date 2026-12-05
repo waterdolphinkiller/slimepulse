@@ -35,6 +35,7 @@ export interface SlimeV2Overlay {
   evidenceActive?: number;
   evidencePearls?: EvidencePearl[];
   memoryCrystal?: boolean;
+  focusProgress?: number;
 }
 
 export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
@@ -54,6 +55,7 @@ export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
   evidenceActive: 0,
   evidencePearls: [],
   memoryCrystal: false,
+  focusProgress: 0,
 };
 
 export interface BellyCapsuleRect {
@@ -1051,219 +1053,188 @@ export class SoftBodySlimeEngine {
     ctx.fillRect(cx - baseRx * 1.5, bodyCy - baseRy * 1.5, baseRx * 3, baseRy * 3);
 
     } // end !skipBody outer fill/SSS
-    // Floating golden `$` orbs with fluid interior inertia lag!
+    // Focus Timer Juice Level inside lower cushion (strictly kept below the mouth so face stays pure)
+    const focusP = Math.max(0, Math.min(1, v2.focusProgress ?? 0));
+    if (focusP > 0.01 && this.stealthMelt < 0.35) {
+      const baseTop = groundY - baseRy * 0.62 * focusP;
+      const waterY = Math.max(baseTop, bodyCy + 19);
+      if (waterY < groundY) {
+        ctx.save();
+        if (skipBody) {
+          this.drawSmoothClosedBlob(ctx, pts);
+          ctx.clip();
+        }
+        const grad = ctx.createLinearGradient(0, waterY, 0, groundY + 4);
+        grad.addColorStop(0, "rgba(110, 231, 183, 0.36)");
+        grad.addColorStop(1, "rgba(16, 185, 129, 0.56)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const span = baseRx * 1.35;
+        ctx.moveTo(cx - span, groundY + 8);
+        for (let sx = -span; sx <= span; sx += 8) {
+          const wave = Math.sin(sx * 0.08 + t * 2.6 + this.interiorLagX * 0.1) * 1.8;
+          ctx.lineTo(cx + sx, waterY + wave);
+        }
+        ctx.lineTo(cx + span, groundY + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(236, 253, 245, 0.72)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (let sx = -span; sx <= span; sx += 8) {
+          const wave = Math.sin(sx * 0.08 + t * 2.6 + this.interiorLagX * 0.1) * 1.8;
+          if (sx === -span) ctx.moveTo(cx + sx, waterY + wave);
+          else ctx.lineTo(cx + sx, waterY + wave);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Tiny luminous gold token dewdrops tucked gently along the lower sides (clear of mouth & cheeks)
     const orbCount = Math.min(8, Math.max(0, v2.goldenOrbs || 0));
     for (let i = 0; i < orbCount; i++) {
-      const ox = cx - this.interiorLagX * 0.55 + Math.sin(t * 1.3 + i * 1.7) * (baseRx * 0.46);
-      const oy = bodyCy + 20 - this.interiorLagY * 0.35 + Math.cos(t * 1.7 + i * 2.1) * (baseRy * 0.16);
+      const sideSign = i % 2 === 0 ? -1 : 1;
+      const lane = 24 + Math.floor(i / 2) * 11;
+      const ox = cx + sideSign * lane - this.interiorLagX * 0.35 + Math.sin(t * 1.3 + i * 1.7) * 2.2;
+      const oy = groundY - 9 - (i % 3) * 2 - this.interiorLagY * 0.2 + Math.cos(t * 1.7 + i * 2.1) * 1.4;
       ctx.save();
-      // Submerged 3D refractive liquid-gold pearl (blends organically inside translucent jelly!)
-      const glow = ctx.createRadialGradient(ox, oy, 2, ox, oy, 10);
-      glow.addColorStop(0, "rgba(253, 224, 71, 0.40)");
-      glow.addColorStop(1, "rgba(253, 224, 71, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(ox, oy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      const pg = ctx.createRadialGradient(ox - 2.2, oy - 2.2, 0.8, ox, oy, 6.2);
-      pg.addColorStop(0, "rgba(254, 249, 195, 0.92)");
-      pg.addColorStop(0.45, "rgba(245, 158, 11, 0.78)");
-      pg.addColorStop(1, "rgba(146, 64, 14, 0.42)");
+      const pg = ctx.createRadialGradient(ox - 1.0, oy - 1.0, 0.4, ox, oy, 3.2);
+      pg.addColorStop(0, "rgba(254, 249, 195, 0.90)");
+      pg.addColorStop(0.55, "rgba(251, 191, 36, 0.62)");
+      pg.addColorStop(1, "rgba(180, 83, 9, 0.25)");
       ctx.fillStyle = pg;
       ctx.beginPath();
-      ctx.arc(ox, oy, 6.0, 0, Math.PI * 2);
+      ctx.arc(ox, oy, 3.1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       ctx.beginPath();
-      ctx.arc(ox - 2.0, oy - 2.0, 1.5, 0, Math.PI * 2);
+      ctx.arc(ox - 1.0, oy - 1.0, 0.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // Truth Core Nucleus & Digestion Pearls (Green=Verified, Amber=Stale/Masked, Gray=Unverified, Red=Failed)
+    // Truth Core Nucleus Glow: WebGL2 volumetric shader renders the interior core cleanly on desktop;
+    // draw only a gentle soft aura in 2D-only fallback mode so the face stays completely pure.
     const evPearls = v2.evidencePearls ?? [];
     const hasTruthCore = (v2.evidenceActive ?? 0) > 0 || evPearls.length > 0;
-    if (hasTruthCore && this.stealthMelt < 0.35) {
-      const coreX = cx - this.interiorLagX * 0.55;
-      const coreY = bodyCy + 16 - this.interiorLagY * 0.35;
+    if (hasTruthCore && !skipBody && this.stealthMelt < 0.35) {
+      const coreX = cx - this.interiorLagX * 0.4;
+      const coreY = groundY - 14 - this.interiorLagY * 0.2;
       const conc = v2.evidenceConclusion ?? "gray";
-      const coreColors: Record<EvidenceConclusion, { glow: string; fill: string; rim: string }> = {
-        green: { glow: "rgba(74, 222, 128, 0.45)", fill: "rgba(34, 197, 94, 0.88)", rim: "rgba(187, 247, 208, 0.95)" },
-        amber: { glow: "rgba(251, 191, 36, 0.48)", fill: "rgba(245, 158, 11, 0.88)", rim: "rgba(254, 243, 199, 0.95)" },
-        gray: { glow: "rgba(148, 163, 184, 0.30)", fill: "rgba(100, 116, 139, 0.72)", rim: "rgba(226, 232, 240, 0.85)" },
-        red: { glow: "rgba(248, 113, 113, 0.58)", fill: "rgba(220, 38, 38, 0.92)", rim: "rgba(254, 202, 202, 0.98)" },
+      const coreColors: Record<EvidenceConclusion, string> = {
+        green: "rgba(52, 211, 153, 0.34)",
+        amber: "rgba(251, 191, 36, 0.38)",
+        gray: "rgba(148, 163, 184, 0.24)",
+        red: "rgba(248, 113, 113, 0.44)",
       };
-      const cc = coreColors[conc];
-      const pulseR = conc === "red" ? 13 + Math.abs(Math.sin(t * 6.0)) * 4 : 12 + Math.sin(t * 2.5) * 1.5;
       ctx.save();
-      const cg = ctx.createRadialGradient(coreX, coreY, 2, coreX, coreY, pulseR);
-      cg.addColorStop(0, cc.glow);
+      const cg = ctx.createRadialGradient(coreX, coreY, 2, coreX, coreY, 20);
+      cg.addColorStop(0, coreColors[conc]);
       cg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.arc(coreX, coreY, pulseR, 0, Math.PI * 2);
+      ctx.arc(coreX, coreY, 20, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = cc.fill;
-      ctx.strokeStyle = cc.rim;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(coreX, coreY, 6.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Specular dot on Truth Core
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.beginPath();
-      ctx.arc(coreX - 2.1, coreY - 2.1, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Anti-degradation Memory Crystal (persists after /compact when debt remains)
-      if (v2.memoryCrystal) {
-        const mx = coreX + 16;
-        const my = coreY - 11 + Math.sin(t * 3.1) * 1.8;
-        ctx.fillStyle = "rgba(167, 139, 250, 0.92)";
-        ctx.strokeStyle = "#e0e7ff";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(mx, my - 5.5);
-        ctx.lineTo(mx + 4.5, my);
-        ctx.lineTo(mx, my + 5.5);
-        ctx.lineTo(mx - 4.5, my);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
       ctx.restore();
     }
 
-    // Digestion Evidence Pearls inside the translucent belly (fresh / stale cracked / subagent ghost / masked / failed)
+    // Digestion Evidence Pearls: delicate pastel crystal sugar beads tucked along the lower gel floor (no face overlap!)
     if (evPearls.length > 0 && this.stealthMelt < 0.35) {
-      evPearls.slice(-4).forEach((pearl, idx) => {
-        const spread = (idx - (Math.min(4, evPearls.length) - 1) / 2) * 20;
-        const px = cx + spread - this.interiorLagX * 0.5 + Math.sin(t * 1.6 + idx * 1.9) * 2.2;
-        const py = bodyCy + 28 - this.interiorLagY * 0.35 + Math.cos(t * 2.1 + idx * 1.4) * 1.8;
+      const visiblePearls = evPearls.slice(-4);
+      visiblePearls.forEach((pearl, idx) => {
+        const slotIndex = idx - (visiblePearls.length - 1) / 2;
+        const spread = slotIndex * 14 + (slotIndex >= 0 ? 18 : -18);
+        const px = cx + spread - this.interiorLagX * 0.35 + Math.sin(t * 1.6 + idx * 1.9) * 1.4;
+        const py = groundY - 8 - this.interiorLagY * 0.2 + Math.cos(t * 2.1 + idx * 1.4) * 1.0;
+        const fillMap: Record<string, string> = {
+          fresh: "rgba(52, 211, 153, 0.82)",
+          stale: "rgba(251, 191, 36, 0.78)",
+          subagent: "rgba(125, 211, 252, 0.66)",
+          ambiguous: "rgba(253, 224, 71, 0.80)",
+          failed: "rgba(251, 113, 133, 0.84)",
+        };
         ctx.save();
-        if (pearl.kind === "fresh") {
-          ctx.fillStyle = "rgba(52, 211, 153, 0.90)";
-          ctx.strokeStyle = "rgba(209, 250, 229, 0.95)";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(px, py, 5.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        } else if (pearl.kind === "stale") {
-          // Cracked gray bubble: prior test went stale after an edit!
-          ctx.fillStyle = "rgba(148, 163, 184, 0.65)";
-          ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(px, py, 5.4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.strokeStyle = "#334155";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(px - 3, py - 3.5);
-          ctx.lineTo(px + 0.5, py - 0.5);
-          ctx.lineTo(px - 1.5, py + 1.5);
-          ctx.lineTo(px + 3, py + 3.5);
-          ctx.stroke();
-        } else if (pearl.kind === "subagent") {
-          // Dashed ghost halo: subagent PASS awaiting root verification
-          ctx.setLineDash([2.5, 2]);
-          ctx.fillStyle = "rgba(56, 189, 248, 0.32)";
-          ctx.strokeStyle = "rgba(186, 230, 253, 0.95)";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(px, py, 5.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        } else if (pearl.kind === "ambiguous") {
-          // Amber jagged plastic shard (masked shell / 0 tests)
-          ctx.fillStyle = "rgba(251, 191, 36, 0.90)";
-          ctx.strokeStyle = "#78350f";
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(px, py - 5.5);
-          ctx.lineTo(px + 5, py);
-          ctx.lineTo(px, py + 5.5);
-          ctx.lineTo(px - 5, py);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        } else {
-          // Failed crimson spark
-          ctx.fillStyle = "rgba(239, 68, 68, 0.94)";
-          ctx.strokeStyle = "#fecaca";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+        const pg = ctx.createRadialGradient(px - 1.0, py - 1.0, 0.3, px, py, 3.4);
+        pg.addColorStop(0, "rgba(255, 255, 255, 0.94)");
+        pg.addColorStop(0.55, fillMap[pearl.kind] ?? "rgba(203, 213, 225, 0.75)");
+        pg.addColorStop(1, "rgba(255, 255, 255, 0.22)");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
         ctx.restore();
       });
     }
 
     if (snapshot.empathyMode) {
       ctx.save();
-      ctx.translate(cx + 18 - this.interiorLagX * 0.4, bodyCy - 12);
+      ctx.translate(cx + 22 - this.interiorLagX * 0.4, bodyCy - 16);
       ctx.rotate(-0.35);
-      ctx.fillStyle = "rgba(254, 215, 170, 0.92)";
-      ctx.strokeStyle = "rgba(194, 65, 12, 0.65)";
-      ctx.lineWidth = 1.3;
+      ctx.fillStyle = "rgba(254, 215, 170, 0.88)";
+      ctx.strokeStyle = "rgba(194, 65, 12, 0.55)";
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.roundRect(-12, -5, 24, 10, 4);
+      ctx.roundRect(-10, -4, 20, 8, 3.5);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-      ctx.fillRect(-4, -4, 8, 8);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillRect(-3, -3, 6, 6);
       ctx.restore();
     }
 
+    // Belly Clipboard Sugar-Drops: cute pastel candy beads along lower skirt (no opaque white label over mouth!)
     this.lastCapsuleRects = [];
     if (v2.bellyItems && v2.bellyItems.length > 0 && this.stealthMelt < 0.3) {
-      v2.bellyItems.slice(0, 3).forEach((item, idx) => {
-        const offset = (idx - (v2.bellyItems.length - 1) / 2) * 32;
-        const bx = cx + offset - this.interiorLagX * 0.45 + Math.sin(t * 2.0 + idx) * 2.5;
-        const by = bodyCy + 17 - this.interiorLagY * 0.3 + Math.cos(t * 2.4 + idx) * 2.5;
-        const w = 28;
-        const h = 16;
-        this.lastCapsuleRects.push({ id: item.id, label: item.label, x: bx - w / 2, y: by - h / 2, w, h });
+      const items = v2.bellyItems.slice(0, 3);
+      items.forEach((item, idx) => {
+        const slotOffset = (idx - (items.length - 1) / 2) * 18;
+        const bx = cx + slotOffset - this.interiorLagX * 0.35 + Math.sin(t * 2.0 + idx) * 1.4;
+        const by = groundY - 9 - this.interiorLagY * 0.2 + Math.cos(t * 2.4 + idx) * 1.2;
+        const hitW = 20;
+        const hitH = 14;
+        this.lastCapsuleRects.push({ id: item.id, label: item.label, x: bx - hitW / 2, y: by - hitH / 2, w: hitW, h: hitH });
         ctx.save();
         ctx.translate(bx, by);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-        ctx.strokeStyle = rgba(p.rimStroke, 0.85);
-        ctx.lineWidth = 1.5;
+        const w = 11;
+        const h = 7.5;
+        const cg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+        cg.addColorStop(0, "rgba(255, 255, 255, 0.90)");
+        cg.addColorStop(0.5, rgba(p.topTint, 0.72));
+        cg.addColorStop(1, rgba(p.midBody, 0.82));
+        ctx.fillStyle = cg;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
-        ctx.roundRect(-w / 2, -h / 2, w, h, 6);
+        ctx.roundRect(-w / 2, -h / 2, w, h, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#064e3b";
-        ctx.font = "bold 7.5px monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(item.label.slice(0, 5), 0, 0.5);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.beginPath();
+        ctx.arc(-2.5, -1.2, 1.1, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       });
     } else if (snapshot.digestingLabel) {
-      const fxDig = cx + Math.sin(t * 3.2) * 12;
-      const fyDig = bodyCy + 12 + Math.cos(t * 4.5) * 5;
+      const fxDig = cx + Math.sin(t * 3.2) * 8;
+      const fyDig = groundY - 12 + Math.cos(t * 4.5) * 2.5;
       ctx.save();
       ctx.translate(fxDig, fyDig);
-      ctx.rotate(Math.sin(t * 2.5) * 0.25);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-      ctx.strokeStyle = rgba(p.rimStroke, 0.8);
-      ctx.lineWidth = 1.6;
+      ctx.rotate(Math.sin(t * 2.5) * 0.22);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.strokeStyle = rgba(p.rimStroke, 0.72);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(-10, -12, 20, 24, 3);
+      ctx.roundRect(-7, -8, 14, 16, 3);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#15803d";
-      ctx.fillRect(-6, -5, 12, 2);
-      ctx.fillRect(-6, 0, 9, 2);
-      ctx.fillRect(-6, 5, 10, 2);
+      ctx.fillStyle = "rgba(21, 128, 61, 0.75)";
+      ctx.fillRect(-4, -3, 8, 1.5);
+      ctx.fillRect(-4, 0.5, 6, 1.5);
+      ctx.fillRect(-4, 4, 7, 1.5);
       ctx.restore();
     }
 
@@ -1317,6 +1288,24 @@ export class SoftBodySlimeEngine {
     }
 
     if (this.stealthMelt < 0.65) {
+      // Anti-degradation Memory Crystal orbits outside the upper-right shoulder so blush & cheeks stay spotless
+      if (v2.memoryCrystal) {
+        ctx.save();
+        const mx = cx + baseRx * 0.86 + Math.sin(t * 2.1) * 1.5;
+        const my = bodyCy - baseRy * 0.66 + Math.cos(t * 2.6) * 2.2;
+        ctx.fillStyle = "rgba(196, 181, 253, 0.84)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 4.8);
+        ctx.lineTo(mx + 3.8, my);
+        ctx.lineTo(mx, my + 4.8);
+        ctx.lineTo(mx - 3.8, my);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.globalAlpha = 1 - this.stealthMelt * 1.4;
       const fx = cx + (soul?.mood === "POUTING" ? soul.poutLookDir * 20 : this.faceLagX);

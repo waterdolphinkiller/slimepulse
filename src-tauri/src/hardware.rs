@@ -73,6 +73,111 @@ fn probe_gpu_percent(nvidia_available: bool) -> Option<f32> {
     }
 }
 
+/// Zero-dependency cross-platform battery level + AC status probe.
+/// On Windows, calls Win32 `GetSystemPowerStatus` directly (zero child processes).
+#[allow(dead_code)]
+fn parse_pmset_battery(text: &str) -> Option<(f32, bool)> {
+    let pct_idx = text.find('%')?;
+    let prefix = &text[..pct_idx];
+    let digits: String = prefix
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect();
+    let pct = digits.parse::<f32>().ok()?.clamp(0.0, 100.0);
+    let lower = text.to_lowercase();
+    let charging = lower.contains("ac power")
+        || (lower.contains("charging") && !lower.contains("discharging"))
+        || lower.contains("charged");
+    Some((pct, charging))
+}
+
+fn probe_battery_status() -> (Option<f32>, Option<bool>) {
+    #[cfg(target_os = "windows")]
+    {
+        #[repr(C)]
+        struct SystemPowerStatus {
+            ac_line_status: u8,
+            battery_flag: u8,
+            battery_life_percent: u8,
+            system_status_flag: u8,
+            battery_life_time: u32,
+            battery_full_life_time: u32,
+        }
+        extern "system" {
+            fn GetSystemPowerStatus(lp_system_power_status: *mut SystemPowerStatus) -> i32;
+        }
+        let mut status = SystemPowerStatus {
+            ac_line_status: 255,
+            battery_flag: 0,
+            battery_life_percent: 255,
+            system_status_flag: 0,
+            battery_life_time: 0,
+            battery_full_life_time: 0,
+        };
+        let ok = unsafe { GetSystemPowerStatus(&mut status as *mut SystemPowerStatus) };
+        if ok != 0 && (status.battery_flag & 128) == 0 && status.battery_life_percent <= 100 {
+            let charging = if status.ac_line_status == 1 {
+                Some(true)
+            } else if status.ac_line_status == 0 {
+                Some(false)
+            } else {
+                None
+            };
+            return (Some(status.battery_life_percent as f32), charging);
+        }
+        return (None, None);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(output) = quiet_command("pmset").args(["-g", "batt"]).output() {
+            if output.status.success() {
+                let text = String::from_utf8_lossy(&output.stdout);
+                if let Some((pct, chg)) = parse_pmset_battery(&text) {
+                    return (Some(pct), Some(chg));
+                }
+            }
+        }
+        return (None, None);
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Ok(entries) = std::fs::read_dir("/sys/class/power_supply") {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with("BAT") {
+                    let cap = std::fs::read_to_string(entry.path().join("capacity"))
+                        .ok()
+                        .and_then(|s| s.trim().parse::<f32>().ok());
+                    let chg = std::fs::read_to_string(entry.path().join("status"))
+                        .ok()
+                        .map(|s| !s.trim().eq_ignore_ascii_case("Discharging"));
+                    if let Some(c) = cap {
+                        return (Some(c.clamp(0.0, 100.0)), chg);
+                    }
+                }
+            }
+        }
+        (None, None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_pmset_battery;
+
+    #[test]
+    fn parses_pmset_battery_sample() {
+        let sample = "Now drawing from 'Battery Power'\n -InternalBattery-0\t72%; discharging; 3:10 remaining";
+        assert_eq!(parse_pmset_battery(sample), Some((72.0, false)));
+        let ac = "Now drawing from 'AC Power'\n -InternalBattery-0\t19%; charging; 1:20 remaining";
+        assert_eq!(parse_pmset_battery(ac), Some((19.0, true)));
+    }
+}
+
 /// Auto-Stealth Meeting & Screen-Share Detector (zero new dependencies, reuses `sysinfo`).
 /// Distinguishes dedicated recording/screen-share processes (always trigger) from tray-resident
 /// conferencing apps like Zoom / Microsoft Teams / Loom (only trigger when actively encoding
@@ -124,6 +229,7 @@ pub async fn start_hardware_monitor(app: AppHandle) {
     let mut smoothed_cpu: f32 = 0.0;
     let mut tick: u32 = 0;
     let mut last_gpu: Option<f32> = None;
+    let mut last_battery: (Option<f32>, Option<bool>) = (None, None);
     let mut meeting_stealth = false;
     let mut stealth_hold_checks: u8 = 0;
 
@@ -142,9 +248,10 @@ pub async fn start_hardware_monitor(app: AppHandle) {
         let used_mem = sys.used_memory() as f32;
         let memory_percent = (used_mem / total_mem) * 100.0;
 
-        // Throttle GPU subprocess probing (~25s) so hybrid laptops do not constantly wake discrete GPUs.
+        // Throttle GPU & battery polling (~25s) so hybrid laptops do not constantly wake discrete GPUs.
         if tick % 14 == 0 {
             last_gpu = probe_gpu_percent(nvidia_available);
+            last_battery = probe_battery_status();
         }
 
         if tick % 3 == 0 {
@@ -164,6 +271,8 @@ pub async fn start_hardware_monitor(app: AppHandle) {
             memory_percent: (memory_percent * 10.0).round() / 10.0,
             gpu_percent: last_gpu,
             meeting_stealth,
+            battery_percent: last_battery.0,
+            is_charging: last_battery.1,
         };
 
         let _ = app.emit("slimepulse://hardware-metrics", metrics);

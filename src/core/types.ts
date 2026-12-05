@@ -81,6 +81,8 @@ export interface HardwareMetrics {
   memoryPercent: number;
   gpuPercent: number | null;
   meetingStealth?: boolean;
+  batteryPercent?: number | null;
+  isCharging?: boolean | null;
 }
 
 export interface PawTapEvent {

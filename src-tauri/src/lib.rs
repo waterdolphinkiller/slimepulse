@@ -55,6 +55,10 @@ pub struct HardwareMetrics {
     pub memory_percent: f32,
     pub gpu_percent: Option<f32>,
     pub meeting_stealth: bool,
+    #[serde(default)]
+    pub battery_percent: Option<f32>,
+    #[serde(default)]
+    pub is_charging: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -19,6 +19,7 @@ import {
   DoomLoopDetector,
   MutationTracker,
   computeSlimeMutation,
+  pickSlimeMemo,
   scrubSecrets,
   type WeeklyHabitSnapshot,
 } from "./core/slimeIntelligence.ts";
@@ -152,6 +153,17 @@ async function bootstrap(): Promise<void> {
   let nightMode: NightMode = "auto";
   let absorbedColor: [number, number, number] | null = null;
   let bassEnabled = false;
+  let focusStartedAt = 0;
+  let focusEndsAt = 0;
+  let hoveredBellyLabel: string | null = null;
+  let lastBatteryPct: number | null = null;
+  let lowBatteryWarned = false;
+  let wasDischargingLow = false;
+
+  const currentFocusProgress = () => {
+    if (focusEndsAt <= focusStartedAt || focusEndsAt <= Date.now()) return 0;
+    return Math.max(0.06, Math.min(1, (Date.now() - focusStartedAt) / (focusEndsAt - focusStartedAt)));
+  };
 
   const syncV2Overlay = (bassLevel = 0) => {
     const evoSnap = evolution.getSnapshot();
@@ -177,6 +189,7 @@ async function bootstrap(): Promise<void> {
       evidenceActive: evSnap.activeSessions,
       evidencePearls: evSnap.pearls,
       memoryCrystal: evSnap.memoryCrystal,
+      focusProgress: currentFocusProgress(),
     });
     loadBadgeEl.dataset.evidence = evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
     localStorage.setItem(TOKEN_KEY, JSON.stringify(tokSnap));
@@ -237,6 +250,7 @@ async function bootstrap(): Promise<void> {
           { id: "split-merge", icon: "✂️", text: b.split },
           { id: "fling-wall", icon: "💥", text: b.fling },
           { id: "toggle-bass", icon: "🎵", text: b.bass, state: bassEnabled ? t.stateOn : t.stateOff },
+          { id: "toggle-focus", icon: "⏱️", text: b.focus, state: focusEndsAt > Date.now() ? t.stateOn : t.stateOff },
         ],
       },
       { id: "night-glow", icon: "🌙", text: b.night, state: night },
@@ -336,6 +350,18 @@ async function bootstrap(): Promise<void> {
 
   // Auto-refresh late-night bioluminescent mode every minute even when idle
   window.setInterval(() => syncV2Overlay(), 60_000);
+  window.setInterval(() => {
+    if (focusEndsAt <= 0) return;
+    if (Date.now() >= focusEndsAt) {
+      focusEndsAt = 0;
+      focusStartedAt = 0;
+      evolution.awardXp(30);
+      renderer.triggerMergeGlow();
+      if (soundAllowed()) audio.playBubblePop();
+      say(tr().say.focusDone, 7500);
+    }
+    syncV2Overlay();
+  }, 15_000);
   window.setInterval(() => syncTrayTooltip(), 60_000);
 
   let lastClickThrough = false;
@@ -566,23 +592,75 @@ async function bootstrap(): Promise<void> {
         syncV2Overlay();
         syncTrayTooltip();
       }
+      if (typeof metrics.batteryPercent === "number") {
+        lastBatteryPct = Math.round(metrics.batteryPercent);
+        const loc = resolveLocale(config.locale);
+        if (metrics.isCharging === false && metrics.batteryPercent <= 20) {
+          wasDischargingLow = true;
+          if (!lowBatteryWarned) {
+            lowBatteryWarned = true;
+            say(
+              loc === "zh"
+                ? `🪫 电量仅剩 ${lastBatteryPct}%，再不插电史莱姆要瘫成小饼啦～`
+                : loc === "ja"
+                  ? `🪫 バッテリー残り ${lastBatteryPct}%… 充電しないとぺちゃんこになっちゃう`
+                  : `🪫 Battery ${lastBatteryPct}% — plug me in before I melt flat~`,
+              6500
+            );
+          }
+        } else if (metrics.isCharging === true && wasDischargingLow) {
+          wasDischargingLow = false;
+          lowBatteryWarned = false;
+          renderer.triggerMergeGlow();
+          say(
+            loc === "zh"
+              ? "⚡ 充上电啦！史莱姆原地满血回弹 ✨"
+              : loc === "ja"
+                ? "⚡ 充電開始！ぷるんと復活 ✨"
+                : "⚡ Plugged in! Back to bouncy crystal jelly!",
+            4000
+          );
+        } else if (metrics.batteryPercent >= 30) {
+          lowBatteryWarned = false;
+        }
+      }
       const evo = evolution.getSnapshot();
       const evSnap = evidenceEngine.getSnapshot();
-      loadBadgeEl.dataset.evidence = evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
-      loadBadgeEl.textContent = formatPetPillText(
-        evSnap,
-        resolveLocale(config.locale),
-        metrics.cpuPercent,
-        metrics.gpuPercent,
-        evo.level,
-        window.innerWidth || PET_STAGE_PX
-      );
+      const loc = resolveLocale(config.locale);
+      loadBadgeEl.dataset.evidence = hoveredBellyLabel ? "green" : evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
+      loadBadgeEl.textContent = hoveredBellyLabel
+        ? `🍬 ${hoveredBellyLabel}`
+        : formatPetPillText(
+            evSnap,
+            loc,
+            metrics.cpuPercent,
+            metrics.gpuPercent,
+            evo.level,
+            window.innerWidth || PET_STAGE_PX
+          );
     },
     onPawTap: (tap) => {
       markActive();
       fsm.handlePawTap(tap.paw);
       care.recordInput(Date.now(), true);
       renderer.spawnTypingRipple(tap.paw);
+      const milestone = mutations.recordKeyTap();
+      const mutNow = mutations.getSnapshot();
+      if (milestone || (mutNow.todayTaps ?? 0) % 25 === 0) {
+        try { localStorage.setItem(MUTATION_KEY, JSON.stringify(mutNow)); } catch { /* ignore */ }
+      }
+      if (milestone) {
+        const loc = resolveLocale(config.locale);
+        renderer.triggerMergeGlow();
+        say(
+          loc === "zh"
+            ? `🎹 今日连击突破 ${milestone.toLocaleString()} 下！和史莱姆同频敲击 ✨`
+            : loc === "ja"
+              ? `🎹 今日 ${milestone.toLocaleString()} タップ達成！スライムとシンクロ ✨`
+              : `🎹 ${milestone.toLocaleString()} taps today! Typing with jelly rhythm ✨`,
+          4200
+        );
+      }
     },
     onToggleMute: () => {
       config.enableSoundEffects = !config.enableSoundEffects;
@@ -598,6 +676,12 @@ async function bootstrap(): Promise<void> {
       // pos is in window pixels; the slime is drawn on the 280×280 stage, scaled by the size setting.
       const p = toStage(pos.x, pos.y);
       renderer.setCursorLook(p.x, p.y);
+      const bellyHit = renderer.hitTestBellyCapsule(p.x, p.y);
+      const nextHoverLabel = bellyHit ? bellyHit.label : null;
+      if (nextHoverLabel !== hoveredBellyLabel) {
+        hoveredBellyLabel = nextHoverLabel;
+        if (hoveredBellyLabel) loadBadgeEl.textContent = `🍬 ${hoveredBellyLabel}`;
+      }
       if (lastCursorX > -500 && renderer.isPointOnSlime(p.x, p.y)) {
         const dx = p.x - lastCursorX;
         soul.recordCursorSwipe(dx, Math.abs(dx));
@@ -699,6 +783,21 @@ async function bootstrap(): Promise<void> {
     }
   });
   window.addEventListener("mouseup", () => fsm.setDragging(false));
+
+  canvas.addEventListener("dblclick", (e) => {
+    if (menu.isOpen || menuBusy) return;
+    const p = toStage(e.clientX, e.clientY);
+    if (renderer.hitTestBellyCapsule(p.x, p.y) || renderer.hitTestMiniSession(p.x, p.y)) return;
+    markActive();
+    renderer.spawnTypingRipple(Math.random() > 0.5 ? "left" : "right");
+    if (soundAllowed()) audio.playSquish(false);
+    const loc = resolveLocale(config.locale);
+    const memo = pickSlimeMemo(loc, {
+      todayTaps: mutations.getSnapshot().todayTaps,
+      batteryPercent: lastBatteryPct,
+    });
+    say(memo, 4200);
+  });
 
   canvas.addEventListener("contextmenu", (e) => {
     e.preventDefault();
@@ -815,6 +914,7 @@ async function bootstrap(): Promise<void> {
       evolution: evolution.getSnapshot(),
       tokens: tokenTracker.getSnapshot(),
       bellyCount: bellyShelf.list().length,
+      todayTaps: mutations.getSnapshot().todayTaps,
       lazy: lazyStats.getSnapshot(),
       mutation: computeSlimeMutation(mutations.getSnapshot(), lazyStats.getSnapshot()),
     };
@@ -907,6 +1007,17 @@ async function bootstrap(): Promise<void> {
       bassEnabled = !bassEnabled;
       if (!bassEnabled) renderer.setV2Overlay({ bassLevel: 0 });
       say(bassEnabled ? t.say.bassOn : t.say.bassOff, 2400);
+    } else if (action === "toggle-focus") {
+      if (focusEndsAt > Date.now()) {
+        focusStartedAt = 0;
+        focusEndsAt = 0;
+        say(t.say.focusStop, 2400);
+      } else {
+        focusStartedAt = Date.now();
+        focusEndsAt = focusStartedAt + 25 * 60_000;
+        say(t.say.focusStart, 3600);
+      }
+      syncV2Overlay();
     } else if (action === "night-glow") {
       nightMode = nextNightMode(nightMode);
       syncV2Overlay();

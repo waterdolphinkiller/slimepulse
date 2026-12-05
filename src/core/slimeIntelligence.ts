@@ -327,6 +327,8 @@ export interface WeeklyHabitSnapshot {
   peakDayCostUsd: number;
   languages: CodeLanguage[];
   sniperPasses?: number;
+  todayTaps?: number;
+  tapDateKey?: string;
 }
 
 export class MutationTracker {
@@ -346,6 +348,8 @@ export class MutationTracker {
       peakDayCostUsd: sameWeek ? Math.max(0, Number(initial?.peakDayCostUsd) || 0) : 0,
       languages: sameWeek && Array.isArray(initial?.languages) ? [...new Set(initial.languages)] : [],
       sniperPasses: sameWeek ? Math.max(0, Number(initial?.sniperPasses) || 0) : 0,
+      todayTaps: Math.max(0, Number(initial?.todayTaps) || 0),
+      tapDateKey: typeof initial?.tapDateKey === "string" ? initial.tapDateKey : localDayKey(now),
     };
   }
 
@@ -363,8 +367,26 @@ export class MutationTracker {
         peakDayCostUsd: 0,
         languages: [],
         sniperPasses: 0,
+        todayTaps: this.state.todayTaps ?? 0,
+        tapDateKey: this.state.tapDateKey ?? localDayKey(now),
       };
     }
+  }
+
+  /** Zero-keylogging daily tap counter; returns a milestone threshold when freshly crossed. */
+  public recordKeyTap(now = new Date()): number | null {
+    const day = localDayKey(now);
+    if (this.state.tapDateKey !== day) {
+      this.state.tapDateKey = day;
+      this.state.todayTaps = 0;
+    }
+    const prev = this.state.todayTaps ?? 0;
+    const next = prev + 1;
+    this.state.todayTaps = next;
+    for (const m of [500, 1000, 2500, 5000, 10000]) {
+      if (prev < m && next === m) return m;
+    }
+    return null;
   }
 
   public recordActivity(opts: {
@@ -494,4 +516,40 @@ export function computeSlimeMutation(
     accent: "#4ade80",
     prism: false,
   };
+}
+
+function localDayKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Playful fortune-cookie notelets triggered when double-clicking a chill slime. */
+export function pickSlimeMemo(
+  locale: "en" | "zh" | "ja",
+  ctx: { todayTaps?: number; batteryPercent?: number | null; hour?: number } = {}
+): string {
+  const hr = ctx.hour ?? new Date().getHours();
+  const taps = ctx.todayTaps ?? 0;
+  const zhNotes = [
+    "绿灯的时候不要乱动，连呼吸都要轻轻的～ ✨",
+    "史莱姆含水量 92%，你的专注力也该补杯水啦 💧",
+    "如果刚才没报错，说明这就是今天的完美手感 🍮",
+    "我把你的密钥都吞进胃里洗干净啦，放心写代码！",
+    taps >= 100 ? `今天陪你敲了 ${taps.toLocaleString()} 下键盘啦，手感真脆～ 🎹` : "双指搓搓我、甩我去撞墙或者切个口味试试？🫧",
+    hr >= 22 || hr < 5 ? "夜深了，史莱姆开启微光水母模式陪着你 ✨" : "刚想偷懒？四色测谎核在盯着每一句“Done!”呢 🤨",
+  ];
+  const jaNotes = [
+    "グリーン判定の瞬間は息をひそめてそっとプッシュ… ✨",
+    "スライムの92%は水！キミも一口お水をどうぞ 💧",
+    taps >= 100 ? `今日もう ${taps.toLocaleString()} タップ！リズム最高 🎹` : "ダブルクリックありがと！たまには壁にペタッてしてみてね 🫧",
+    hr >= 22 || hr < 5 ? "夜ふかしタイムはくらげ発光モードでお供します ✨" : "「完了！」の前に4色Truth Coreがそっと見守ってるよ 🤨",
+  ];
+  const enNotes = [
+    "0 errors. Don't breathe. Push gently. ✨",
+    "92% water, 8% pure spring-mass intuition. Hydrate soon! 💧",
+    "Today's vibe: silky smooth fresh matcha jelly 🍮",
+    taps >= 100 ? `${taps.toLocaleString()} key taps together today — Bongo-slime rhythm! 🎹` : "Try double-teasing my belly or absorbing a screen hex color! 🎨",
+    hr >= 22 || hr < 5 ? "Midnight bioluminescent jellyfish mode: chilling beside you ✨" : "Four-color Truth Core watching every confident 'All tests pass!' 🤨",
+  ];
+  const pool = locale === "zh" ? zhNotes : locale === "ja" ? jaNotes : enNotes;
+  return pool[Math.floor(Math.random() * pool.length)];
 }

@@ -16,6 +16,7 @@ export interface LocaleStrings {
     split: BubbleText;
     fling: BubbleText;
     bass: BubbleText;
+    focus: BubbleText;
     night: BubbleText;
     card: BubbleText;
     connect: BubbleText;
@@ -35,6 +36,9 @@ export interface LocaleStrings {
     fling: string;
     bassOn: string;
     bassOff: string;
+    focusStart: string;
+    focusStop: string;
+    focusDone: string;
     nightAuto: string;
     nightOn: string;
     nightOff: string;
@@ -65,6 +69,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       split: { label: "Split and merge", hint: "Boing" },
       fling: { label: "Fling to the wall", hint: "Splat, then slide down" },
       bass: { label: "Beat wobble", hint: "Wobbles to a steady beat (it doesn't listen to music)" },
+      focus: { label: "Focus 25m", hint: "Fills the lower belly like a calm water timer" },
       night: { label: "Night glow", hint: "Auto glows from 23:00 to 06:00" },
       card: { label: "Weekly card", hint: "Saves a PNG to Downloads" },
       connect: { label: "Connect agents", hint: "Claude Code, Codex, Gemini, Cursor" },
@@ -83,6 +88,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       fling: "Splat! Sliding down...",
       bassOn: "Beat wobble on",
       bassOff: "Beat wobble off",
+      focusStart: "⏱️ 25m Focus water timer started!",
+      focusStop: "Focus timer paused",
+      focusDone: "🫧 25m Focus Complete! Stretch & sip some water ✨",
       nightAuto: "Night glow: auto (23:00 to 06:00)",
       nightOn: "Night glow on",
       nightOff: "Night glow off",
@@ -111,6 +119,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       split: { label: "分裂再合体", hint: "啵嘤" },
       fling: { label: "甩到墙上", hint: "啪叽，然后滑下来" },
       bass: { label: "节拍抖抖", hint: "跟着固定节拍抖（不会听音乐）" },
+      focus: { label: "专注水杯 25m", hint: "果冻底部液位慢升，满杯提醒起身" },
       night: { label: "夜光", hint: "自动：23:00 到 06:00 发光" },
       card: { label: "导出周卡", hint: "PNG 存到“下载”文件夹" },
       connect: { label: "连接助手", hint: "Claude Code、Codex、Gemini、Cursor" },
@@ -129,6 +138,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       fling: "啪叽！慢慢滑下来…",
       bassOn: "节拍抖抖：开",
       bassOff: "节拍抖抖：关",
+      focusStart: "⏱️ 25 分钟专注水杯计时开始！",
+      focusStop: "专注水杯已暂停",
+      focusDone: "🫧 25 分钟专注完成！喝口水伸个懒腰吧 ✨",
       nightAuto: "夜光：自动（23:00 到 06:00）",
       nightOn: "夜光：开",
       nightOff: "夜光：关",
@@ -157,6 +169,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       split: { label: "分裂して合体", hint: "ぼよん" },
       fling: { label: "壁にペタッ", hint: "ペタッとして、すべり落ちる" },
       bass: { label: "ビートでぷるぷる", hint: "一定のビートで揺れます（音楽は聞きません）" },
+      focus: { label: "集中タイマー 25m", hint: "ゼリーの下部に水位がゆるく溜まります" },
       night: { label: "夜光", hint: "自動：23:00〜06:00 に光る" },
       card: { label: "週間カード", hint: "PNG をダウンロードに保存" },
       connect: { label: "エージェント連携", hint: "Claude Code・Codex・Gemini・Cursor" },
@@ -175,6 +188,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       fling: "ペタッ！すべり落ちる…",
       bassOn: "ビートでぷるぷる：オン",
       bassOff: "ビートでぷるぷる：オフ",
+      focusStart: "⏱️ 25分の集中タイマーをスタート！",
+      focusStop: "集中タイマーを止めました",
+      focusDone: "🫧 25分の集中おつかれさま！一息いれよう ✨",
       nightAuto: "夜光：自動（23:00〜06:00）",
       nightOn: "夜光：オン",
       nightOff: "夜光：オフ",
