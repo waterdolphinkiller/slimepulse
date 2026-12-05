@@ -14,6 +14,14 @@ Your agent just announced *"All 48 tests pass! Everything is verified."*—right
   <a href="./README_ZH.md">中文说明</a>
 </p>
 
+<div align="center">
+
+[![Listed in Awesome MCP Servers](https://sagargupta.online/awesome-mcp-servers/badge.svg)](https://github.com/Sagargupta16/awesome-mcp-servers)
+&nbsp;
+[![TensorBlock Awesome MCP Servers](https://img.shields.io/badge/Listed%20in-TensorBlock%20Awesome%20MCP%20Servers-10B981?style=flat-square&logo=github)](https://github.com/TensorBlock/awesome-mcp-servers)
+
+</div>
+
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/">
     <img width="768" height="432" alt="SlimePulse 3D slime desktop pet and visual lie-detector for Claude Code, Codex, and Cursor" src="https://github.com/user-attachments/assets/05715e3f-7c74-4c66-9eea-b15fc6b98e4a" />
