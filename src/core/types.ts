@@ -29,12 +29,33 @@ export interface SlimeDNA {
   bubbleDensity: number; // 3..14
 }
 
+export type EvidenceConclusion = "green" | "amber" | "gray" | "red";
+export type EvidenceOutcome = "OBSERVED" | "MUTATED" | "VERIFIED_PASS" | "FAILED" | "AMBIGUOUS" | "STALE";
+
+export interface EvidencePayload {
+  actionKind?: string;
+  outcome?: EvidenceOutcome | string;
+  conclusion?: EvidenceConclusion | string;
+  mutationEpoch?: number;
+  staleAfterEdit?: boolean;
+  unresolvedFailures?: number;
+  maskedStatus?: boolean;
+  partialRead?: boolean;
+  subagent?: boolean;
+  subagentUnverified?: boolean;
+  passedCount?: number | null;
+  coveragePercent?: number | null;
+  targetHmac?: string;
+  issues?: string[];
+}
+
 export interface SessionRecord {
   id: string;
   projectName: string;
   state: PetState;
   label: string | null;
   toolName?: string | null;
+  evidenceConclusion?: EvidenceConclusion;
   updatedAt: number;
   expiresAt: number;
 }
@@ -52,6 +73,7 @@ export interface AgentEventPayload {
   costUsd?: number;
   subagentDelta?: number;
   durationMs?: number;
+  evidence?: EvidencePayload;
 }
 
 export interface HardwareMetrics {

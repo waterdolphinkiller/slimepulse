@@ -49,10 +49,11 @@ export interface AgentStatus {
   lazyBlock: boolean;
   mcp: boolean;
   stale: string[];
+  lastHeartbeatAt?: string | null;
 }
 
 export function emptyStatus(agent: AgentId): AgentStatus {
-  return { agent, file: "", exists: false, events: false, guard: false, lazy: false, lazyBlock: false, mcp: false, stale: [] };
+  return { agent, file: "", exists: false, events: false, guard: false, lazy: false, lazyBlock: false, mcp: false, stale: [], lastHeartbeatAt: null };
 }
 
 /** Claude Code's reactions use the desktop app's own curl hooks; everything else runs on Node.js. */
@@ -114,6 +115,7 @@ export function toStatus(agent: AgentId, reply: InstallerReply): AgentStatus {
     lazyBlock: r.lazyBlock === true,
     mcp: r.mcp === true,
     stale: Array.isArray(r.stale) ? r.stale.filter((s): s is string => typeof s === "string") : [],
+    lastHeartbeatAt: typeof r.lastHeartbeatAt === "string" ? r.lastHeartbeatAt : null,
   };
 }
 

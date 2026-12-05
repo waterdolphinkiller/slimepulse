@@ -9,6 +9,12 @@ import { SLIME_PALETTES } from "./core/slimeEngine.ts";
 import { fill, getStrings, resolveLocale } from "./core/i18n.ts";
 import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
 import {
+  EvidenceEngine,
+  buildChallengePrompt,
+  buildCompactCheckpoint,
+  formatCoreStatusBadge,
+} from "./core/evidenceEngine.ts";
+import {
   ContextFogTracker,
   DoomLoopDetector,
   MutationTracker,
@@ -126,13 +132,14 @@ async function bootstrap(): Promise<void> {
   const bellyShelf = new SlimeBellyShelf(loadArray<BellyItem>(BELLY_KEY));
   const evolution = new SlimeEvolutionEngine(loadObject(EVO_KEY, {}));
   const lazyStats = new LazyStats(loadObject<Partial<LazyStatsSnapshot>>(LAZY_KEY, {}));
+  const evidenceEngine = new EvidenceEngine();
   const contextFog = new ContextFogTracker();
   const doomLoop = new DoomLoopDetector();
   const mutations = new MutationTracker(loadObject<Partial<WeeklyHabitSnapshot>>(MUTATION_KEY, {}));
   const soul = new SlimeLivingSoul();
   let prevErrorsBeforeDone = 0;
   let doomLoopUntil = 0;
-  let pendingActionBubble: { kind: "compact" | "doom"; copyText: string; hint?: string; expiresAt: number } | null = null;
+  let pendingActionBubble: { kind: "compact" | "doom" | "challenge"; copyText: string; hint?: string; expiresAt: number } | null = null;
 
   let meetingStealthActive = false;
   const isStealthMuted = () => config.autoMeetingStealth && meetingStealthActive;
@@ -147,6 +154,7 @@ async function bootstrap(): Promise<void> {
     const evoSnap = evolution.getSnapshot();
     const tokSnap = tokenTracker.getSnapshot();
     const mutSnap = mutations.getSnapshot();
+    const evSnap = evidenceEngine.getSnapshot();
     const badge = computeSlimeMutation(mutSnap, lazyStats.getSnapshot());
     const nightGlow = nightGlowOn(nightMode, config.autoNightGlow, isLateNightNow());
     renderer.setV2Overlay({
@@ -162,7 +170,12 @@ async function bootstrap(): Promise<void> {
       contextTurbidity: contextFog.getState().turbidity,
       doomLoopActive: Date.now() < doomLoopUntil,
       prismIridescence: badge.prism,
+      evidenceConclusion: evSnap.conclusion,
+      evidenceActive: evSnap.activeSessions,
+      evidencePearls: evSnap.pearls,
+      memoryCrystal: evSnap.memoryCrystal,
     });
+    loadBadgeEl.dataset.evidence = evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
     localStorage.setItem(TOKEN_KEY, JSON.stringify(tokSnap));
     localStorage.setItem(BELLY_KEY, JSON.stringify(bellyShelf.list()));
     localStorage.setItem(EVO_KEY, JSON.stringify(evoSnap));
@@ -358,8 +371,10 @@ async function bootstrap(): Promise<void> {
       const loc = resolveLocale(config.locale);
       say(
         act.kind === "compact"
-          ? (loc === "zh" ? "已复制 /compact，切回终端贴上即可！" : loc === "ja" ? "/compact をコピーしました！" : "Copied /compact — paste it in your terminal!")
-          : (loc === "zh" ? "已复制破局提示词，快去叫停死循环！" : loc === "ja" ? "打開プロンプトをコピーしました！" : "Break-out prompt copied!"),
+          ? (loc === "zh" ? "已复制 /compact（含抗降智检查点），切回终端贴上即可！" : loc === "ja" ? "/compact をコピーしました！" : "Copied /compact (with checkpoint) — paste it in your terminal!")
+          : act.kind === "challenge"
+            ? (loc === "zh" ? "已复制测谎打回指令，切回终端要求 AI 补齐证据！" : loc === "ja" ? "再検証プロンプトをコピーしました！" : "Challenge prompt copied — paste to demand real proof!")
+            : (loc === "zh" ? "已复制破局提示词，快去叫停死循环！" : loc === "ja" ? "打開プロンプトをコピーしました！" : "Break-out prompt copied!"),
         3200
       );
       if (soundAllowed()) audio.playDetoxShimmer();
@@ -393,9 +408,14 @@ async function bootstrap(): Promise<void> {
       markActive();
       // Lazy catcher: "lazy:<codes>|blocked" from hooks/lazy-check.mjs → a bubble in the user's language.
       let payload = incoming;
+      const evSnap = evidenceEngine.recordEvent(incoming);
+      const loc = resolveLocale(config.locale);
       const lazy = fsm.normalizeState(String(incoming.state ?? "")) === "LAZY_SUSPECT" ? parseLazyLabel(incoming.label) : null;
       if (lazy) {
-        payload = { ...incoming, label: lazyBubbleText(lazy, resolveLocale(config.locale)) };
+        const challenge = buildChallengePrompt(lazy.codes, evSnap, loc);
+        pendingActionBubble = { kind: "challenge", copyText: challenge, hint: incoming.projectName, expiresAt: Date.now() + 12_000 };
+        const copyTag = loc === "zh" ? " [点我复制质问]" : loc === "ja" ? " [クリックでコピー]" : " [Click → Copy]";
+        payload = { ...incoming, label: lazyBubbleText(lazy, loc) + copyTag };
         try {
           localStorage.setItem(LAZY_KEY, JSON.stringify(lazyStats.record(lazy)));
         } catch {
@@ -412,15 +432,23 @@ async function bootstrap(): Promise<void> {
         burpAlert = res.burpAlert;
       }
 
-      const loc = resolveLocale(config.locale);
       if (payload.contextTokens && payload.contextTokens > 0) {
         const fog = contextFog.recordContext(payload.contextTokens, payload.sessionId ?? payload.projectName ?? "default", loc);
         if (fog.clearedNotice) {
-          fsm.showBubble(fog.clearedNotice, 5200);
+          const keptDebt = evidenceEngine.markContextCompacted();
+          const debtSuffix = keptDebt
+            ? (loc === "zh" ? "（保留了未结证据结晶 💎）" : " (kept debt crystal 💎)")
+            : "";
+          fsm.showBubble(fog.clearedNotice + debtSuffix, 5200);
           renderer.triggerMergeGlow();
           if (soundAllowed()) audio.playDetoxShimmer();
         } else if (fog.fogNudge) {
-          pendingActionBubble = { kind: "compact", copyText: "/compact", hint: payload.projectName, expiresAt: Date.now() + 14_000 };
+          pendingActionBubble = {
+            kind: "compact",
+            copyText: buildCompactCheckpoint(evSnap, loc),
+            hint: payload.projectName,
+            expiresAt: Date.now() + 14_000,
+          };
           fsm.showBubble(fog.fogNudge, 14_000);
         }
       }
@@ -508,7 +536,8 @@ async function bootstrap(): Promise<void> {
       }
       const gpuText = metrics.gpuPercent !== null ? ` · GPU ${Math.round(metrics.gpuPercent)}%` : "";
       const evo = evolution.getSnapshot();
-      loadBadgeEl.textContent = `CPU ${Math.round(metrics.cpuPercent)}%${gpuText} · Lv.${evo.level} · ${tokenTracker.formatAgentBreakdown()}`;
+      const evPill = formatCoreStatusBadge(evidenceEngine.getSnapshot(), resolveLocale(config.locale));
+      loadBadgeEl.textContent = `${evPill} · CPU ${Math.round(metrics.cpuPercent)}%${gpuText} · Lv.${evo.level}`;
     },
     onPawTap: (tap) => {
       markActive();

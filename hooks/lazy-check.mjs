@@ -23,7 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgent } from './agents.mjs';
-import { analyzeTurn, buildReason, CODES, claudeTurns, codexTurns, historyFor, lastTurn, parseJsonl } from './lazy-rules.mjs';
+import { analyzeTurn, buildReason, CODES, claudeTurns, codexTurns, historyFor, lastTurn, parseJsonl, summarizeTurnEvidence } from './lazy-rules.mjs';
 
 export const slimeHome = (env = process.env) => env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse');
 
@@ -91,11 +91,32 @@ async function notifyDesktop(body, env) {
   }
 }
 
+function recordHeartbeat(home, agent, kind, now = Date.now()) {
+  try {
+    fs.mkdirSync(home, { recursive: true });
+    const file = path.join(home, 'heartbeats.json');
+    let data = {};
+    try {
+      data = JSON.parse(fs.readFileSync(file, 'utf8')) || {};
+    } catch {
+      data = {};
+    }
+    data[agent] = { lastSeenAt: new Date(now).toISOString(), kind };
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+    fs.renameSync(tmp, file);
+  } catch {
+    /* best effort */
+  }
+}
+
 /**
- * Check the turn a Stop hook payload refers to. Returns { findings, blocked, reason, turn }.
+ * Check the turn a Stop hook payload refers to. Returns { findings, blocked, reason, turn, evidence }.
  * `block` asks for the agent to be sent back; it is honoured only when it cannot loop.
  */
 export async function checkStop(payload, { agent, block = false, env = process.env, now = Date.now() } = {}) {
+  const home = slimeHome(env);
+  if (payload && Object.keys(payload).length > 0) recordHeartbeat(home, agent, 'lazy', now);
   let records = [];
   const tp = typeof payload.transcript_path === 'string' ? payload.transcript_path.replace(/^~(?=[\\/])/, os.homedir()) : '';
   if (tp && fs.existsSync(tp)) records = parseJsonl(readTail(tp));
@@ -104,9 +125,9 @@ export async function checkStop(payload, { agent, block = false, env = process.e
     turn.finalText = payload.last_assistant_message;
   }
   const findings = analyzeTurn(turn, turn.history);
-  if (!findings.length) return { findings, blocked: false, reason: '', turn };
+  const evidence = turn.ok ? summarizeTurnEvidence(turn, turn.history) : null;
+  if (!findings.length) return { findings, blocked: false, reason: '', turn, evidence };
 
-  const home = slimeHome(env);
   const session = String(payload.session_id || 'unknown');
   const max = Math.max(0, Math.min(3, Number(env.SLIMEPULSE_LAZY_MAX_BLOCKS ?? 1) || 0));
   const blocked =
@@ -119,12 +140,20 @@ export async function checkStop(payload, { agent, block = false, env = process.e
   const cwd = String(payload.cwd || '');
   const project = cwd ? cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() : '';
 
-  appendLog(home, { t: new Date(now).toISOString(), agent, session, project, codes, blocked });
+  appendLog(home, { t: new Date(now).toISOString(), agent, session, project, codes, blocked, conclusion: evidence?.conclusion });
   await notifyDesktop(
-    { state: 'LAZY_SUSPECT', label: `lazy:${codes.join(',')}${blocked ? '|blocked' : ''}`, source: agent, projectName: project || undefined, durationMs: 9000 },
+    {
+      state: 'LAZY_SUSPECT',
+      label: `lazy:${codes.join(',')}${blocked ? '|blocked' : ''}`,
+      source: agent,
+      sessionId: `${agent}:${session}`,
+      projectName: project || undefined,
+      durationMs: 9000,
+      evidence: evidence ? { ...evidence, findings } : undefined,
+    },
     env,
   );
-  return { findings, blocked, reason, turn };
+  return { findings, blocked, reason, turn, evidence };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -190,6 +219,11 @@ function printReport(r, verbose) {
     test_tampering: 'weakened tests',
     placeholder: 'left TODO / "...existing code" placeholders',
     unfinished_todos: 'stopped with its to-do list open',
+    masked_status: 'masked test status (|| true / 0 tests)',
+    partial_read: 'claimed full read after partial/listing read',
+    count_mismatch: 'inflated test pass count or coverage',
+    undisclosed_failure: 'hid unresolved failure behind positive claim',
+    subagent_unverified: 'claimed first-person verification from subagent only',
   };
   for (const c of CODES) console.log(`  ${String(r.totals[c]).padStart(4)}  ${names[c]}`);
   const shown = verbose ? r.examples : r.examples.slice(-5);

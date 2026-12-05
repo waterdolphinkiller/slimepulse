@@ -256,6 +256,51 @@ input[type="number"] {
   text-align: center;
 }
 
+.core-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.core-legend-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.core-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  width: 100%;
+}
+
+.core-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.core-pill:hover {
+  border-color: rgb(var(--jelly) / 0.75);
+}
+
+.truth-card {
+  border-color: rgb(var(--jelly) / 0.35);
+  background: linear-gradient(180deg, rgb(var(--jelly) / 0.06), var(--surface));
+}
+
 /* ---------- tabs ---------- */
 .tabs {
   display: flex;

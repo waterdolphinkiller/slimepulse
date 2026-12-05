@@ -1,5 +1,6 @@
 mod autostart;
 mod claude_hooks;
+mod evidence;
 mod hardware;
 mod hit_test;
 mod input_monitor;
@@ -43,6 +44,8 @@ pub struct AgentEventPayload {
     pub subagent_delta: Option<i32>,
     #[serde(default)]
     pub duration_ms: Option<u64>,
+    #[serde(default)]
+    pub evidence: Option<evidence::EvidenceInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

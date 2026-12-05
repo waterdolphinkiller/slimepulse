@@ -155,7 +155,13 @@ await runTest("E2E Integration: Live HTTP webhook + MCP Server (set_state, notif
     const list = await mcp.handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     assert.deepEqual(
       list.result.tools.map((t) => t.name),
-      ["slimepulse_set_state", "slimepulse_notify", "slimepulse_report_usage"]
+      [
+        "slimepulse_set_state",
+        "slimepulse_notify",
+        "slimepulse_report_usage",
+        "slimepulse_record_evidence",
+        "slimepulse_verify_claim",
+      ]
     );
 
     const callState = await mcp.handleJsonRpc({

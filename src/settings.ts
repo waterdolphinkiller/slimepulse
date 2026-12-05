@@ -10,6 +10,7 @@ import { DEFAULT_CONFIG, type AppConfig, type PetState, type SlimeAccessory, typ
 import { invokeSafe, isTauriEnv, listenAppEvent, writeClipboardText } from "./bridge/tauriBridge.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION } from "./core/petSize.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
+import { EvidenceEngine } from "./core/evidenceEngine.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
 import { decodeDna, encodeDna } from "./core/dnaCode.ts";
@@ -234,6 +235,7 @@ try {
 }
 // The jar is a preview: it never dozes off, so flavour and hat changes stay visible.
 const fsm = new PetStateMachine(cfg.highLoadThreshold, Number.POSITIVE_INFINITY);
+const labEvidence = new EvidenceEngine();
 let lastFrame = performance.now();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -272,10 +274,37 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-demo]")) {
   btn.addEventListener("click", () => {
     const state = btn.dataset.demo as PetState;
     fsm.dismissApproval();
-    const label = state === "TASK_DONE" ? t.demoDoneSay : state === "NEED_APPROVAL" ? t.demoAlertSay : undefined;
+    const label =
+      state === "TASK_DONE"
+        ? t.demoDoneSay
+        : state === "NEED_APPROVAL"
+          ? t.demoAlertSay
+          : state === "LAZY_SUSPECT"
+            ? t.demoSuspectSay
+            : undefined;
+    if (state === "LAZY_SUSPECT") {
+      const ev = labEvidence.setDemoState("amber");
+      renderer?.setV2Overlay({ evidenceConclusion: ev.conclusion, evidenceActive: ev.activeSessions, evidencePearls: ev.pearls });
+    }
     fsm.handleAgentEvent({ state, label, durationMs: 3500 });
     window.clearTimeout(demoTimer);
     if (state === "NEED_APPROVAL") demoTimer = window.setTimeout(() => fsm.dismissApproval(), 3500);
+  });
+}
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-core]")) {
+  btn.addEventListener("click", () => {
+    const core = btn.dataset.core as "green" | "gray" | "amber" | "red";
+    const ev = labEvidence.setDemoState(core);
+    renderer?.setV2Overlay({ evidenceConclusion: ev.conclusion, evidenceActive: ev.activeSessions, evidencePearls: ev.pearls });
+    const sayMap = {
+      green: t.coreGreenSay,
+      gray: t.coreGraySay,
+      amber: t.coreAmberSay,
+      red: t.coreRedSay,
+    };
+    fsm.dismissApproval();
+    fsm.showBubble(sayMap[core], 4200);
   });
 }
 
@@ -683,6 +712,17 @@ function renderCard(agent: AgentId): void {
   const note = cardNotes.get(agent) ?? (status.stale.length ? { text: t.stale, kind: "warn" as const } : null);
   const backup = backups.get(agent);
   const found = detected.get(agent);
+  let heartbeatNode: HTMLElement | null = null;
+  if (level !== "none") {
+    if (status.lastHeartbeatAt) {
+      const parsedMs = /^\d+$/.test(status.lastHeartbeatAt) ? Number(status.lastHeartbeatAt) * 1000 : Date.parse(status.lastHeartbeatAt);
+      const mins = Number.isFinite(parsedMs) ? Math.max(0, Math.round((Date.now() - parsedMs) / 60_000)) : 0;
+      const ago = mins < 1 ? "<1m" : mins < 60 ? `${mins}m` : `${Math.round(mins / 60)}h`;
+      heartbeatNode = h("p", { class: "note ok" }, `💓 ${fill(t.heartbeatLive, { ago })}`);
+    } else {
+      heartbeatNode = h("p", { class: "note" }, `○ ${t.heartbeatNone}`);
+    }
+  }
   const card = h(
     "article",
     { class: `agent${isBusy ? " busy" : ""}`, "data-agent": agent, "data-level": level, "aria-busy": isBusy ? "true" : undefined },
@@ -695,6 +735,7 @@ function renderCard(agent: AgentId): void {
     ),
     feats,
     actions.childElementCount ? actions : null,
+    heartbeatNode,
     note ? h("p", { class: `note ${note.kind}`, role: "status" }, note.text) : null,
     status.file ? h("p", { class: "file" }, `${t.configFile}: `, h("code", {}, status.file)) : null,
     backup ? h("p", { class: "file" }, `${t.backupFile}: `, h("code", {}, backup)) : null,

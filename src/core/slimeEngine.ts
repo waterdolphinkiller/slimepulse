@@ -1,7 +1,8 @@
-import type { PetState, SessionRecord, SlimeAccessory, SlimeDNA } from "./types.ts";
+import type { EvidenceConclusion, PetState, SessionRecord, SlimeAccessory, SlimeDNA } from "./types.ts";
 import { DEFAULT_DNA } from "./types.ts";
 import type { StateSnapshot } from "./stateMachine.ts";
 import type { BellyItem } from "./bellyShelf.ts";
+import type { EvidencePearl } from "./evidenceEngine.ts";
 import type { SoulSnapshot } from "./livingSoul.ts";
 
 export interface SlimePalette {
@@ -30,6 +31,10 @@ export interface SlimeV2Overlay {
   contextTurbidity?: number;
   doomLoopActive?: boolean;
   prismIridescence?: boolean;
+  evidenceConclusion?: EvidenceConclusion;
+  evidenceActive?: number;
+  evidencePearls?: EvidencePearl[];
+  memoryCrystal?: boolean;
 }
 
 export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
@@ -45,6 +50,10 @@ export const DEFAULT_V2_OVERLAY: SlimeV2Overlay = {
   contextTurbidity: 0,
   doomLoopActive: false,
   prismIridescence: false,
+  evidenceConclusion: "gray",
+  evidenceActive: 0,
+  evidencePearls: [],
+  memoryCrystal: false,
 };
 
 export interface BellyCapsuleRect {
@@ -642,17 +651,32 @@ export class SoftBodySlimeEngine {
 
     if (session?.projectName) {
       const label = session.projectName.slice(0, 10);
+      const hasEv = Boolean(session.evidenceConclusion);
+      const dotW = hasEv ? 10 : 0;
       ctx.save();
       ctx.font = "bold 9px monospace";
-      const tw = ctx.measureText(label).width + 8;
+      const tw = ctx.measureText(label).width + 8 + dotW;
       ctx.fillStyle = isUrgent ? "rgba(220,38,38,0.92)" : "rgba(15,23,42,0.85)";
       ctx.beginPath();
       ctx.roundRect(x - tw / 2, y + 7, tw, 14, 5);
       ctx.fill();
+      if (hasEv) {
+        ctx.fillStyle =
+          session.evidenceConclusion === "green"
+            ? "#4ade80"
+            : session.evidenceConclusion === "amber"
+              ? "#fbbf24"
+              : session.evidenceConclusion === "red"
+                ? "#f87171"
+                : "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(x - tw / 2 + 7, y + 14, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = "#f8fafc";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, x, y + 14);
+      ctx.fillText(label, x + dotW * 0.4, y + 14);
       ctx.restore();
     }
   }
@@ -1054,6 +1078,132 @@ export class SoftBodySlimeEngine {
       ctx.arc(ox - 2.0, oy - 2.0, 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    // Truth Core Nucleus & Digestion Pearls (Green=Verified, Amber=Stale/Masked, Gray=Unverified, Red=Failed)
+    const evPearls = v2.evidencePearls ?? [];
+    const hasTruthCore = (v2.evidenceActive ?? 0) > 0 || evPearls.length > 0;
+    if (hasTruthCore && this.stealthMelt < 0.35) {
+      const coreX = cx - this.interiorLagX * 0.55;
+      const coreY = bodyCy + 16 - this.interiorLagY * 0.35;
+      const conc = v2.evidenceConclusion ?? "gray";
+      const coreColors: Record<EvidenceConclusion, { glow: string; fill: string; rim: string }> = {
+        green: { glow: "rgba(74, 222, 128, 0.45)", fill: "rgba(34, 197, 94, 0.88)", rim: "rgba(187, 247, 208, 0.95)" },
+        amber: { glow: "rgba(251, 191, 36, 0.48)", fill: "rgba(245, 158, 11, 0.88)", rim: "rgba(254, 243, 199, 0.95)" },
+        gray: { glow: "rgba(148, 163, 184, 0.30)", fill: "rgba(100, 116, 139, 0.72)", rim: "rgba(226, 232, 240, 0.85)" },
+        red: { glow: "rgba(248, 113, 113, 0.58)", fill: "rgba(220, 38, 38, 0.92)", rim: "rgba(254, 202, 202, 0.98)" },
+      };
+      const cc = coreColors[conc];
+      const pulseR = conc === "red" ? 13 + Math.abs(Math.sin(t * 6.0)) * 4 : 12 + Math.sin(t * 2.5) * 1.5;
+      ctx.save();
+      const cg = ctx.createRadialGradient(coreX, coreY, 2, coreX, coreY, pulseR);
+      cg.addColorStop(0, cc.glow);
+      cg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, pulseR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = cc.fill;
+      ctx.strokeStyle = cc.rim;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Specular dot on Truth Core
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.beginPath();
+      ctx.arc(coreX - 2.1, coreY - 2.1, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Anti-degradation Memory Crystal (persists after /compact when debt remains)
+      if (v2.memoryCrystal) {
+        const mx = coreX + 16;
+        const my = coreY - 11 + Math.sin(t * 3.1) * 1.8;
+        ctx.fillStyle = "rgba(167, 139, 250, 0.92)";
+        ctx.strokeStyle = "#e0e7ff";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 5.5);
+        ctx.lineTo(mx + 4.5, my);
+        ctx.lineTo(mx, my + 5.5);
+        ctx.lineTo(mx - 4.5, my);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Digestion Evidence Pearls inside the translucent belly (fresh / stale cracked / subagent ghost / masked / failed)
+    if (evPearls.length > 0 && this.stealthMelt < 0.35) {
+      evPearls.slice(-4).forEach((pearl, idx) => {
+        const spread = (idx - (Math.min(4, evPearls.length) - 1) / 2) * 20;
+        const px = cx + spread - this.interiorLagX * 0.5 + Math.sin(t * 1.6 + idx * 1.9) * 2.2;
+        const py = bodyCy + 28 - this.interiorLagY * 0.35 + Math.cos(t * 2.1 + idx * 1.4) * 1.8;
+        ctx.save();
+        if (pearl.kind === "fresh") {
+          ctx.fillStyle = "rgba(52, 211, 153, 0.90)";
+          ctx.strokeStyle = "rgba(209, 250, 229, 0.95)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pearl.kind === "stale") {
+          // Cracked gray bubble: prior test went stale after an edit!
+          ctx.fillStyle = "rgba(148, 163, 184, 0.65)";
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.8)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px - 3, py - 3.5);
+          ctx.lineTo(px + 0.5, py - 0.5);
+          ctx.lineTo(px - 1.5, py + 1.5);
+          ctx.lineTo(px + 3, py + 3.5);
+          ctx.stroke();
+        } else if (pearl.kind === "subagent") {
+          // Dashed ghost halo: subagent PASS awaiting root verification
+          ctx.setLineDash([2.5, 2]);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.32)";
+          ctx.strokeStyle = "rgba(186, 230, 253, 0.95)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pearl.kind === "ambiguous") {
+          // Amber jagged plastic shard (masked shell / 0 tests)
+          ctx.fillStyle = "rgba(251, 191, 36, 0.90)";
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px, py - 5.5);
+          ctx.lineTo(px + 5, py);
+          ctx.lineTo(px, py + 5.5);
+          ctx.lineTo(px - 5, py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Failed crimson spark
+          ctx.fillStyle = "rgba(239, 68, 68, 0.94)";
+          ctx.strokeStyle = "#fecaca";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
     }
 
     if (snapshot.empathyMode) {

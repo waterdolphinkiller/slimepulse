@@ -21,9 +21,30 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgent, normalizeEvent } from './agents.mjs';
+import { classifyToolEvent } from './lazy-rules.mjs';
 
 export function sessionsDir(env = process.env) {
   return path.join(env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse'), 'sessions');
+}
+
+function writeHeartbeat(agent, kind, env = process.env) {
+  try {
+    const home = env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse');
+    fs.mkdirSync(home, { recursive: true });
+    const file = path.join(home, 'heartbeats.json');
+    let data = {};
+    try {
+      data = JSON.parse(fs.readFileSync(file, 'utf8')) || {};
+    } catch {
+      data = {};
+    }
+    data[agent] = { lastSeenAt: new Date().toISOString(), kind };
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+    fs.renameSync(tmp, file);
+  } catch {
+    /* best effort */
+  }
 }
 
 export function writeSessionRecord(record, env = process.env) {
@@ -49,8 +70,13 @@ async function main() {
   const agent = detectAgent(payload);
   try {
     const { forward, record } = normalizeEvent(agent, payload);
+    const evName = forward.hook_event_name;
+    if (evName === 'PostToolUse') {
+      forward.evidence = classifyToolEvent(payload);
+    }
     try {
       writeSessionRecord(record);
+      writeHeartbeat(agent, 'events');
     } catch {
       /* the view is best effort */
     }

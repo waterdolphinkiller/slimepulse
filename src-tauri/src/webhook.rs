@@ -1,3 +1,4 @@
+use crate::evidence::{self, EvidenceInfo};
 use crate::AgentEventPayload;
 use axum::{
     extract::State,
@@ -44,6 +45,18 @@ struct ClaudeHookPayload {
     notification_type: Option<String>,
     #[serde(default)]
     message: Option<String>,
+    #[serde(default)]
+    agent: Option<String>,
+    #[serde(default)]
+    exit_code: Option<i32>,
+    #[serde(default)]
+    is_error: Option<bool>,
+    #[serde(default)]
+    tool_response: Option<Value>,
+    #[serde(default)]
+    tool_output: Option<Value>,
+    #[serde(default)]
+    evidence: Option<EvidenceInfo>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -114,6 +127,9 @@ async fn handle_generic_event(
     State(state): State<AppState>,
     Json(payload): Json<AgentEventPayload>,
 ) -> StatusCode {
+    if let Some(src) = payload.source.as_deref() {
+        evidence::record_heartbeat(src, "event");
+    }
     if let Err(err) = state.app.emit("slimepulse://agent-event", payload) {
         warn!("Failed to emit agent event: {err}");
         return StatusCode::INTERNAL_SERVER_ERROR;
@@ -139,6 +155,7 @@ async fn handle_usage(
         cost_usd: Some(payload.cost_usd),
         subagent_delta: None,
         duration_ms: Some(3_000),
+        evidence: None,
     };
     if let Err(err) = state.app.emit("slimepulse://agent-event", mapped) {
         warn!("Failed to emit usage event: {err}");
@@ -230,10 +247,45 @@ async fn handle_claude_hook(
         }
     };
 
+    let session_key = session_id.clone().unwrap_or_else(|| "default".into());
+    let output_text = payload
+        .tool_output
+        .as_ref()
+        .or(payload.tool_response.as_ref())
+        .and_then(|v| {
+            v.as_str().map(|s| s.to_string()).or_else(|| {
+                v.get("output")
+                    .or_else(|| v.get("stdout"))
+                    .or_else(|| v.get("text"))
+                    .and_then(|s| s.as_str())
+                    .map(|s| s.to_string())
+            })
+        });
+    let explicit_fail = payload.is_error.unwrap_or(false)
+        || payload
+            .tool_response
+            .as_ref()
+            .and_then(|v| v.get("success").and_then(|b| b.as_bool()))
+            .map(|b| !b)
+            .unwrap_or(false);
+    let source_agent = payload.agent.clone().unwrap_or_else(|| "claude-code".into());
+    evidence::record_heartbeat(&source_agent, "hook");
+    let evidence_info = evidence::global_tracker().record_hook(
+        &session_key,
+        &event_name,
+        tool_name.as_deref(),
+        if command_text.is_empty() { None } else { Some(command_text) },
+        payload.file_path.as_deref().or(nested_file_path.as_deref()),
+        output_text.as_deref(),
+        payload.exit_code,
+        explicit_fail,
+        payload.evidence,
+    );
+
     let mapped = AgentEventPayload {
         state: st.into(),
         label,
-        source: Some("claude-code".into()),
+        source: Some(source_agent),
         session_id,
         project_name,
         tool_name,
@@ -243,6 +295,7 @@ async fn handle_claude_hook(
         cost_usd: payload.cost_usd,
         subagent_delta: delta,
         duration_ms: dur,
+        evidence: Some(evidence_info),
     };
 
     if let Err(err) = state.app.emit("slimepulse://agent-event", mapped) {

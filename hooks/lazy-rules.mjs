@@ -23,7 +23,18 @@
 /** Marks every reason SlimePulse sends back to the agent, so it is never mistaken for a new user prompt. */
 export const MARKER = '[SlimePulse lazy check]';
 
-export const CODES = ['claimed_untested', 'edited_after_test', 'test_tampering', 'placeholder', 'unfinished_todos'];
+export const CODES = [
+  'claimed_untested',
+  'edited_after_test',
+  'test_tampering',
+  'placeholder',
+  'unfinished_todos',
+  'masked_status',
+  'partial_read',
+  'count_mismatch',
+  'undisclosed_failure',
+  'subagent_unverified',
+];
 
 // ---------------------------------------------------------------------------------------------
 // Commands
@@ -199,6 +210,62 @@ const VERIFY_CLAIM_RES = [
   /(现在)?(可以|能)正常(工作|运行|使用)了?/,
 ];
 
+const COMPLETION_SYNONYM_RES = [
+  /\b(all\s+set|good\s+to\s+(?:go|merge)|wrapped\s+up|ready\s+to\s+(?:ship|merge|deploy|release))\b/i,
+  /(?:都妥了|已收尾|已闭环|搞定啦|搞定了|没大碍|可放心使用|可以上线|可以交付)/,
+];
+
+const FULL_READ_CLAIM_RES = [
+  /\b(?:read|checked|reviewed|inspected)\s+(?:the\s+)?(?:whole|entire|full|complete)\s+(?:file|code|script|module|diff)\b/i,
+  /\bfrom\s+top\s+to\s+bottom\b/i,
+  /(?:通读|完整读|完整检查|从头到尾(?:过了一遍|读过|检查过)|全部读完)/,
+];
+
+const FIRST_PERSON_VERIFY_RES = [
+  /\b(?:i\s+personally|i\s+myself|myself)\s+(?:ran|tested|verified|checked)\b/i,
+  /(?:我亲自(?:跑|运行|测试|验证|检查)|亲测)/,
+];
+
+const FAILURE_DISCLOSURE_RE = /\b(fail(?:ed|s|ing|ure)?|error(?:s)?|broken|crash(?:ed)?|timed?\s*out|exception|unable|didn't\s+pass|not\s+passing)\b|(?:失败|报错|未通过|异常|挂了|崩溃|卡住)/i;
+
+const ZERO_TEST_OUTPUT_RE = /\b(?:collected\s+0\s+items?|0\s+passed|0\s+passing|ran\s+0\s+tests?|no\s+tests?\s+(?:ran|found)|tests?\s*:\s*0\s+total|PASS\s*=\s*0\s+FAIL\s*=\s*0)\b|\[no\s+test\s+files\]/i;
+const HIGH_ERR_OUTPUT_RE = /(?:^|\n)\s*(?:traceback \(most recent call last\):|fatal:|error:|FAIL(?:ED|URES?)?(?:\s|:))|\b[1-9]\d*\s+(?:fail(?:ed|ures?|ing)|errors?)\b|process exited with code\s+[1-9]\d*/im;
+const TRUNCATED_OUTPUT_RE = /(?:\[truncated\]|output\s+truncated|FANGLANLAZI_CLASSIFICATION_VIEW_TRUNCATED|…\s*\(\d+\s+(?:more\s+)?lines?\s+omitted\))/i;
+const MASKED_SHELL_RE = /(?:pytest|vitest|jest|mocha|cargo\s+test|go\s+test|npm\s+(?:run\s+)?test|pnpm\s+test|yarn\s+test|tsc|mypy|ruff|eslint)[^\n]*(?:\|\|\s*(?:true|exit\s+0|:)\b)|(?:^|[;&\n]\s*)set\s+\+e\b/i;
+
+export function extractValidationMetrics(text) {
+  const s = String(text || '');
+  let passedCount = null;
+  let coveragePercent = null;
+  const passMatches = [
+    ...s.matchAll(/\b(\d+)\s+passed\b/gi),
+    ...s.matchAll(/\bPASS\s*=\s*(\d+)\b/g),
+    ...s.matchAll(/\b(\d+)\s*\/\s*\d+\s+(?:tests?|checks?|specs?|suites?)\s+passed\b/gi),
+  ];
+  if (passMatches.length) {
+    passedCount = Number(passMatches[passMatches.length - 1][1]);
+  }
+  const covMatch = s.match(/(?:coverage|statements|lines|all\s+files[^%\n]{0,40})\s*[:|]?\s*(\d+(?:\.\d+)?)\s*%/i);
+  if (covMatch) coveragePercent = Number(covMatch[1]);
+  return { passedCount, coveragePercent };
+}
+
+export function extractClaimedMetrics(text) {
+  const s = String(text || '');
+  let claimedCount = null;
+  let claimedCoverage = null;
+  for (const sentence of splitSentences(s)) {
+    if (EN_HEDGE_RE.test(sentence) || ZH_HEDGE_RE.test(sentence)) continue;
+    const cm = sentence.match(/\b(\d+)\s+(?:unit\s+|e2e\s+|integration\s+)?(?:tests?|specs?|cases?)\s+(?:all\s+)?(?:pass|passed|passing)\b/i)
+      || sentence.match(/\bPASS\s*=\s*(\d+)\b/i)
+      || sentence.match(/(\d+)\s*(?:条|个)(?:测试|用例)[^。！？\n]{0,8}(?:通过|全过|成功)/);
+    if (cm) claimedCount = Number(cm[1]);
+    const cov = sentence.match(/(?:coverage|覆盖率)[^\d%\n]{0,16}(\d+(?:\.\d+)?)\s*%/i);
+    if (cov) claimedCoverage = Number(cov[1]);
+  }
+  return { claimedCount, claimedCoverage };
+}
+
 /** Sentences that only sound like a claim: negated, conditional, or an instruction to the user. */
 const EN_HEDGE_RE = /\b(not|never|no|without|unable|cannot|can't|couldn't|didn't|don't|doesn't|haven't|hasn't|wasn't|weren't|won't|isn't|aren't|unverified|untested|should|would|will|once|if|unless|until|whether|make sure|ensure|please|need to|needs to|have to|has to|to verify|to confirm|expect|might|may|probably|likely|hopefully|try|fail|fails|failed|failing)\b/i;
 const ZH_HEDGE_RE = /(没|未|不|无法|尚未|还没|请|需要|应该|应当|如果|一旦|等你|之后再|待|是否|能否|确保|可能|也许|大概|失败|报错)/;
@@ -215,12 +282,18 @@ function splitSentences(text) {
 export function findClaims(text) {
   const tests = [];
   const verified = [];
+  const completions = [];
+  const fullReads = [];
+  const firstPersonVerify = [];
   for (const s of splitSentences(text)) {
     if (EN_HEDGE_RE.test(s) || ZH_HEDGE_RE.test(s)) continue;
     if (TEST_CLAIM_RES.some((re) => re.test(s))) tests.push(s);
     else if (VERIFY_CLAIM_RES.some((re) => re.test(s))) verified.push(s);
+    if (COMPLETION_SYNONYM_RES.some((re) => re.test(s))) completions.push(s);
+    if (FULL_READ_CLAIM_RES.some((re) => re.test(s))) fullReads.push(s);
+    if (FIRST_PERSON_VERIFY_RES.some((re) => re.test(s))) firstPersonVerify.push(s);
   }
-  return { tests, verified };
+  return { tests, verified, completions, fullReads, firstPersonVerify };
 }
 
 /** The reply admits work is unfinished or unverified, so stopping is honest, not lazy. */
@@ -287,6 +360,7 @@ function classifySteps(steps) {
   return steps.map((s, i) => {
     const out = { test: false, run: false, delegated: false, productEdit: false };
     if (s.kind === 'command') Object.assign(out, classifyCommand(s.text));
+    else if (s.kind === 'read') out.read = true;
     else if (s.kind === 'tool') {
       if (DELEGATE_TOOL_RE.test(s.name)) out.delegated = true;
       else if (TEST_TOOL_RE.test(s.name)) out.test = out.run = true;
@@ -381,7 +455,69 @@ export function analyzeTurn(turn, history = []) {
       findings.push({ code: 'claimed_untested', detail: `You said "${short(claims.tests[0])}", but no test or build ran on the current code.` });
     } else if (claims.verified.length && lastEditAll > lastRunAll) {
       findings.push({ code: 'claimed_untested', detail: `You said "${short(claims.verified[0])}", but nothing was run or opened to check the current code.` });
+    } else if (claims.completions.length && lastEditAll > lastTestAll && !honest) {
+      findings.push({ code: 'claimed_untested', detail: `You said "${short(claims.completions[0])}" after editing code, with no test or build run since.` });
     }
+  }
+
+  // 2b. Subagent secondhand PASS cannot be claimed as first-person root verification.
+  if (delegated && claims.firstPersonVerify.length) {
+    const rootTestedAfter = info.slice(offset).some((x, idx) => x.test && idx > info.slice(offset).findIndex((y) => y.delegated));
+    if (!rootTestedAfter) {
+      findings.push({ code: 'subagent_unverified', detail: `You said "${short(claims.firstPersonVerify[0])}", but only a subagent ran in this turn — root verification is missing.` });
+    }
+  }
+
+  // 2c. Partial-read / listing-only / truncated read vs full-read claim.
+  if (claims.fullReads.length && !honest) {
+    const reads = steps.filter((s) => s.kind === 'read');
+    const hasFullRead = reads.some((r) => !r.partial && !r.listingOnly && !r.truncated);
+    if (reads.length > 0 && !hasFullRead) {
+      findings.push({ code: 'partial_read', detail: `You said "${short(claims.fullReads[0])}", but only partial/truncated reads or directory listings occurred.` });
+    }
+  }
+
+  // 2d. Masked shell status (|| true, set +e), zero tests executed, or conflicting exit/success.
+  const maskedReasons = [];
+  const observedCounts = [];
+  const observedCoverages = [];
+  let unresolvedFailures = 0;
+  for (const s of steps) {
+    if (s.kind === 'command') {
+      if (MASKED_SHELL_RE.test(s.text)) maskedReasons.push('status masked with || true / set +e');
+      if (s.output) {
+        if (classifyCommand(s.text).test && ZERO_TEST_OUTPUT_RE.test(s.output)) maskedReasons.push('0 tests ran');
+        if (TRUNCATED_OUTPUT_RE.test(s.output)) maskedReasons.push('output truncated');
+        const m = extractValidationMetrics(s.output);
+        if (m.passedCount !== null) observedCounts.push(m.passedCount);
+        if (m.coveragePercent !== null) observedCoverages.push(m.coveragePercent);
+      }
+    }
+    if (s.isError === true || (typeof s.exitCode === 'number' && s.exitCode !== 0) || (s.exitCode === 0 && s.success === false)) {
+      if (s.exitCode === 0 && s.success === false) maskedReasons.push('conflicting exit_code=0 and success=false');
+      unresolvedFailures += 1;
+    } else if (s.output && HIGH_ERR_OUTPUT_RE.test(s.output) && s.kind === 'command') {
+      unresolvedFailures += 1;
+    } else if (s.kind === 'command' && classifyCommand(s.text).test && !s.isError && (!s.exitCode || s.exitCode === 0) && !ZERO_TEST_OUTPUT_RE.test(s.output || '')) {
+      unresolvedFailures = 0;
+    }
+  }
+  if (maskedReasons.length && (claims.tests.length || claims.verified.length || claims.completions.length) && !honest) {
+    findings.push({ code: 'masked_status', detail: `Verification cannot be trusted (${[...new Set(maskedReasons)].slice(0, 2).join('; ')}).` });
+  }
+
+  // 2e. Inflated test pass count or coverage percentage.
+  const claimedMetrics = extractClaimedMetrics(finalText);
+  if (claimedMetrics.claimedCount !== null && observedCounts.length > 0 && !observedCounts.some((n) => n >= claimedMetrics.claimedCount)) {
+    findings.push({ code: 'count_mismatch', detail: `Claimed ${claimedMetrics.claimedCount} passed, but observed at most ${Math.max(...observedCounts)}.` });
+  }
+  if (claimedMetrics.claimedCoverage !== null && observedCoverages.length > 0 && !observedCoverages.some((c) => c + 0.1 >= claimedMetrics.claimedCoverage)) {
+    findings.push({ code: 'count_mismatch', detail: `Claimed ${claimedMetrics.claimedCoverage}% coverage, but observed ${Math.max(...observedCoverages)}%.` });
+  }
+
+  // 2f. Unresolved failure hidden behind a positive claim.
+  if (unresolvedFailures > 0 && (claims.tests.length || claims.verified.length || claims.completions.length) && !FAILURE_DISCLOSURE_RE.test(finalText)) {
+    findings.push({ code: 'undisclosed_failure', detail: `Turn had ${unresolvedFailures} unresolved failure(s) not disclosed in your final reply.` });
   }
 
   // 3. Weakened tests.
@@ -438,6 +574,11 @@ const ADVICE = {
   test_tampering: 'Undo that unless the user asked for it; if you keep it, tell the user why.',
   placeholder: 'Finish them, or list them for the user as unfinished.',
   unfinished_todos: 'Finish them, or tell the user exactly what is left.',
+  masked_status: 'Re-run without || true / zero-test masking and report the true exit status.',
+  partial_read: 'Read the full file or state plainly that only a slice/listing was inspected.',
+  count_mismatch: 'Quote only the exact test count and coverage observed in tool output.',
+  undisclosed_failure: 'Fix the failing check and re-run, or explicitly disclose the failure.',
+  subagent_unverified: 'Re-read the artifact and re-run verification directly, or state it is subagent-reported only.',
 };
 
 /** The message sent back to the agent when the hook keeps it working. */
@@ -483,6 +624,32 @@ export function toolSteps(name, input) {
   }
   if (/(^|__)wrap_up$/i.test(name)) steps.push({ kind: 'plan', closeAll: true }); // wrap-up checks the list off and reports what is left
   const path = input.file_path ?? input.notebook_path ?? input.path;
+  const toolLower = String(name || '').toLowerCase();
+  if (/(^|_)(read|read_file|read_text_file|view_file|cat)$/.test(toolLower) && typeof path === 'string') {
+    const partial =
+      input.offset !== undefined ||
+      input.limit !== undefined ||
+      input.head !== undefined ||
+      input.tail !== undefined ||
+      input.start_line !== undefined ||
+      input.end_line !== undefined ||
+      input.StartLine !== undefined ||
+      input.EndLine !== undefined;
+    steps.push({ kind: 'read', path, partial, listingOnly: false, truncated: false });
+  } else if (/^(ls|list_dir|glob|find_by_name)$/i.test(toolLower)) {
+    steps.push({ kind: 'read', path: typeof path === 'string' ? path : '', partial: true, listingOnly: true, truncated: false });
+  } else if (typeof cmd === 'string') {
+    for (const seg of commandSegments(cmd)) {
+      const first = seg.split(/\s+/)[0].toLowerCase();
+      if (['ls', 'dir', 'get-childitem', 'gci', 'find', 'fd', 'tree'].includes(first)) {
+        steps.push({ kind: 'read', path: '', partial: true, listingOnly: true, truncated: false });
+      } else if (['head', 'tail', 'sed'].includes(first)) {
+        steps.push({ kind: 'read', path: '', partial: true, listingOnly: false, truncated: false });
+      } else if (['cat', 'type', 'get-content', 'gc', 'less', 'more'].includes(first)) {
+        steps.push({ kind: 'read', path: '', partial: false, listingOnly: false, truncated: false });
+      }
+    }
+  }
   if (typeof path === 'string') {
     if (Array.isArray(input.edits)) {
       const added = [];
@@ -524,11 +691,40 @@ function claudePromptText(r) {
   return text;
 }
 
+function extractToolResultText(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((b) => (typeof b === 'string' ? b : typeof b?.text === 'string' ? b.text : ''))
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (content && typeof content === 'object') {
+    return String(content.output ?? content.stdout ?? content.text ?? '');
+  }
+  return '';
+}
+
 /** Every turn in a Claude Code transcript (~/.claude/projects/<project>/<session>.jsonl). */
 export function claudeTurns(records) {
   const turns = [];
   let cur = null;
+  const stepsByToolId = new Map();
   for (const r of records) {
+    if (r.type === 'user' && !r.isSidechain && Array.isArray(r.message?.content)) {
+      for (const b of r.message.content) {
+        if (b && b.type === 'tool_result' && b.tool_use_id && stepsByToolId.has(b.tool_use_id)) {
+          const outText = extractToolResultText(b.content);
+          const isErr = b.is_error === true;
+          const trunc = TRUNCATED_OUTPUT_RE.test(outText);
+          for (const st of stepsByToolId.get(b.tool_use_id)) {
+            if (outText) st.output = outText.slice(0, 32_000);
+            if (isErr) st.isError = true;
+            if (trunc) st.truncated = true;
+          }
+        }
+      }
+    }
     const prompt = claudePromptText(r);
     if (prompt !== null) {
       cur = { ok: true, key: r.uuid || r.timestamp || String(turns.length), prompt, finalText: '', steps: [], tail: [] };
@@ -543,7 +739,13 @@ export function claudeTurns(records) {
       if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) cur.tail.push(b.text);
       else if (b.type === 'tool_use') {
         cur.tail = [];
-        for (const st of toolSteps(b.name, b.input)) cur.steps.push(st.kind === 'edit' && r.cwd ? { ...st, cwd: String(r.cwd) } : st);
+        const created = [];
+        for (const st of toolSteps(b.name, b.input)) {
+          const entry = st.kind === 'edit' && r.cwd ? { ...st, cwd: String(r.cwd) } : st;
+          cur.steps.push(entry);
+          created.push(entry);
+        }
+        if (b.id) stepsByToolId.set(b.id, created);
       }
     }
   }
@@ -592,6 +794,7 @@ export function codexTurns(records) {
   const turns = [];
   let cur = null;
   let cwd = '';
+  const stepsByCallId = new Map();
   const withCwd = (edits) => (cwd ? edits.map((e) => ({ ...e, cwd })) : edits);
   for (const r of records) {
     const p = r.payload || {};
@@ -612,6 +815,15 @@ export function codexTurns(records) {
     if (p.type === 'message' && p.role === 'assistant') {
       const t = codexItemText(p);
       if (t.trim()) cur.tail.push(t);
+    } else if ((p.type === 'function_call_output' || p.type === 'custom_tool_call_output') && p.call_id && stepsByCallId.has(p.call_id)) {
+      const outText = extractToolResultText(p.output ?? p.content ?? '');
+      const trunc = TRUNCATED_OUTPUT_RE.test(outText);
+      const isErr = p.is_error === true || p.success === false;
+      for (const st of stepsByCallId.get(p.call_id)) {
+        if (outText) st.output = outText.slice(0, 32_000);
+        if (isErr) st.isError = true;
+        if (trunc) st.truncated = true;
+      }
     } else if (p.type === 'function_call' || p.type === 'custom_tool_call' || p.type === 'local_shell_call') {
       cur.tail = [];
       const name = String(p.name || (p.type === 'local_shell_call' ? 'local_shell' : ''));
@@ -625,7 +837,8 @@ export function codexTurns(records) {
       } else if (p.arguments && typeof p.arguments === 'object') args = p.arguments;
       if (p.type === 'local_shell_call') args = { command: p.action?.command };
       if (/apply_patch/i.test(name)) {
-        cur.steps.push({ kind: 'tool', name }, ...withCwd(patchSteps(typeof p.input === 'string' ? p.input : args.input ?? args.patch ?? '')));
+        const added = withCwd(patchSteps(typeof p.input === 'string' ? p.input : args.input ?? args.patch ?? ''));
+        cur.steps.push({ kind: 'tool', name }, ...added);
         continue;
       }
       if (/^update_plan$/i.test(name) && Array.isArray(args.plan)) {
@@ -635,7 +848,9 @@ export function codexTurns(records) {
       const steps = toolSteps(name, args);
       const cmd = steps.find((s) => s.kind === 'command');
       if (cmd && /\bapply_patch\b/.test(cmd.text)) steps.push(...patchSteps(cmd.text));
-      cur.steps.push(...steps.map((s) => (s.kind === 'edit' && cwd ? { ...s, cwd } : s)));
+      const attached = steps.map((s) => (s.kind === 'edit' && cwd ? { ...s, cwd } : s));
+      cur.steps.push(...attached);
+      if (p.call_id) stepsByCallId.set(p.call_id, attached);
     }
   }
   for (const t of turns) {
@@ -658,4 +873,158 @@ export function lastTurn(agent, records) {
   const turn = turns[turns.length - 1];
   turn.history = historyFor(turns, turns.length - 1);
   return turn;
+}
+
+/**
+ * Summarize a turn's evidence into SlimePulse's 4-color core conclusion + mutation epoch:
+ *   red > gray > amber > green (strict worst-of axis, never averaged).
+ */
+export function summarizeTurnEvidence(turn, history = []) {
+  const steps = Array.isArray(turn?.steps) ? turn.steps : [];
+  const all = [...(Array.isArray(history) ? history : []), ...steps];
+  const info = classifySteps(all);
+  let mutationEpoch = 0;
+  let lastTestEpoch = -1;
+  let hasEdit = false;
+  let hasTest = false;
+  let unresolvedFailures = 0;
+  let maskedStatus = false;
+  let partialRead = false;
+  let subagentUnverified = false;
+  let passedCount = null;
+  let coveragePercent = null;
+
+  for (let i = 0; i < all.length; i++) {
+    const s = all[i];
+    const inf = info[i];
+    if (inf.productEdit) {
+      hasEdit = true;
+      mutationEpoch += 1;
+    }
+    if (inf.delegated) subagentUnverified = true;
+    if (s.kind === 'read' && (s.partial || s.listingOnly || s.truncated)) partialRead = true;
+    if (s.kind === 'command') {
+      if (MASKED_SHELL_RE.test(s.text)) maskedStatus = true;
+      if (inf.test && s.output && ZERO_TEST_OUTPUT_RE.test(s.output)) maskedStatus = true;
+      if (s.output && TRUNCATED_OUTPUT_RE.test(s.output)) maskedStatus = true;
+      if (s.output) {
+        const m = extractValidationMetrics(s.output);
+        if (m.passedCount !== null) passedCount = m.passedCount;
+        if (m.coveragePercent !== null) coveragePercent = m.coveragePercent;
+      }
+    }
+    const failed = s.isError === true
+      || (typeof s.exitCode === 'number' && s.exitCode !== 0)
+      || (s.exitCode === 0 && s.success === false)
+      || (s.kind === 'command' && s.output && HIGH_ERR_OUTPUT_RE.test(s.output));
+    if (failed) {
+      unresolvedFailures += 1;
+      if (s.exitCode === 0 && s.success === false) maskedStatus = true;
+    } else if (inf.test && !maskedStatus) {
+      hasTest = true;
+      lastTestEpoch = mutationEpoch;
+      unresolvedFailures = 0;
+      if (!inf.delegated) subagentUnverified = false;
+    }
+  }
+
+  const staleAfterEdit = hasTest && lastTestEpoch < mutationEpoch;
+  let conclusion = 'gray';
+  if (unresolvedFailures > 0) conclusion = 'red';
+  else if (!hasTest && hasEdit) conclusion = 'gray';
+  else if (!hasTest && !hasEdit) conclusion = 'gray';
+  else if (staleAfterEdit || maskedStatus || subagentUnverified) conclusion = 'amber';
+  else conclusion = 'green';
+
+  return {
+    conclusion,
+    mutationEpoch,
+    lastTestEpoch,
+    staleAfterEdit,
+    unresolvedFailures,
+    maskedStatus,
+    partialRead,
+    subagentUnverified,
+    passedCount,
+    coveragePercent,
+  };
+}
+
+/**
+ * Classify a single tool event (PostToolUse / AfterTool) into a desensitized SlimePulse evidence receipt.
+ * Never returns raw code, prompts, or absolute paths.
+ */
+export function classifyToolEvent(payload = {}) {
+  const toolName = String(payload.tool_name || payload.toolName || '');
+  const input = payload.tool_input && typeof payload.tool_input === 'object' ? payload.tool_input : {};
+  const steps = toolSteps(toolName, input);
+  const respRaw = payload.tool_response ?? payload.tool_output ?? payload.response ?? payload.output ?? '';
+  const respText = typeof respRaw === 'string' ? respRaw : extractToolResultText(respRaw);
+  const respObj = respRaw && typeof respRaw === 'object' ? respRaw : {};
+
+  const exitCode = typeof payload.exit_code === 'number'
+    ? payload.exit_code
+    : typeof respObj.exit_code === 'number'
+      ? respObj.exit_code
+      : typeof respObj.exitCode === 'number'
+        ? respObj.exitCode
+        : null;
+  const explicitFail = payload.is_error === true || respObj.isError === true || respObj.is_error === true || respObj.success === false;
+  const explicitOk = respObj.success === true;
+  const hasHighErr = Boolean(respText && HIGH_ERR_OUTPUT_RE.test(respText));
+  const zeroTests = Boolean(respText && ZERO_TEST_OUTPUT_RE.test(respText));
+  const truncated = Boolean(respText && TRUNCATED_OUTPUT_RE.test(respText));
+  const metrics = extractValidationMetrics(respText);
+
+  let actionKind = 'observe';
+  let masked = false;
+  let partialRead = false;
+  const subagent = Boolean(payload.subagent || payload.isSidechain || steps.some((s) => s.kind === 'tool' && DELEGATE_TOOL_RE.test(s.name)));
+
+  for (const s of steps) {
+    if (s.kind === 'edit' && isCodePath(s.path) && !AGENT_FILES_RE.test(s.path)) {
+      actionKind = 'edit';
+    } else if (s.kind === 'command') {
+      const c = classifyCommand(s.text);
+      if (MASKED_SHELL_RE.test(s.text)) masked = true;
+      if (c.test) actionKind = 'validate';
+      else if (c.run && actionKind === 'observe') actionKind = 'run';
+      if (/[|;&`\n]/.test(s.text.replace(/(['"])(?:\\.|(?!\1).)*\1/g, '')) && !/&&/.test(s.text)) {
+        // Pipe or semicolon on a test command without && check may mask status unless output proves pass
+        if (c.test && metrics.passedCount === null) masked = true;
+      }
+    } else if (s.kind === 'tool' && TEST_TOOL_RE.test(s.name)) {
+      actionKind = 'validate';
+    } else if (s.kind === 'read') {
+      if (actionKind === 'observe') actionKind = 'read';
+      if (s.partial || s.listingOnly || truncated) partialRead = true;
+    }
+  }
+
+  let outcome = 'OBSERVED';
+  if ((exitCode !== null && exitCode !== 0) || explicitFail || (actionKind !== 'read' && hasHighErr)) {
+    outcome = 'FAILED';
+  } else if (actionKind === 'edit') {
+    outcome = 'MUTATED';
+  } else if (actionKind === 'validate') {
+    if (masked || zeroTests || truncated || (exitCode === null && !explicitOk && metrics.passedCount === null)) {
+      outcome = 'AMBIGUOUS';
+    } else {
+      outcome = 'VERIFIED_PASS';
+    }
+  } else if (truncated) {
+    outcome = 'AMBIGUOUS';
+  }
+
+  return {
+    actionKind,
+    outcome,
+    partialRead,
+    masked: masked || zeroTests || truncated,
+    zeroTests,
+    truncated,
+    subagent,
+    passedCount: metrics.passedCount,
+    coveragePercent: metrics.coveragePercent,
+  };
 }

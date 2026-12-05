@@ -36,7 +36,17 @@
           <button type="button" class="chip" data-demo="AI_THINKING">🤔 <span data-t="demoThink">Think</span></button>
           <button type="button" class="chip" data-demo="TASK_DONE">🎉 <span data-t="demoDone">Done</span></button>
           <button type="button" class="chip" data-demo="NEED_APPROVAL">⚠️ <span data-t="demoAlert">Alert</span></button>
+          <button type="button" class="chip" data-demo="LAZY_SUSPECT">🤨 <span data-t="demoSuspect">Suspect</span></button>
           <button type="button" class="chip" id="demo-care">💬 <span data-t="demoNag">Nag</span></button>
+        </div>
+        <div class="core-legend" role="group" aria-label="Truth core preview">
+          <span class="core-legend-title" data-t="coreLegendTitle">4-Color Truth Core</span>
+          <div class="core-pills">
+            <button type="button" class="core-pill green" data-core="green">🟢 <span data-t="coreGreen">Verified</span></button>
+            <button type="button" class="core-pill gray" data-core="gray">⚪ <span data-t="coreGray">Unverified</span></button>
+            <button type="button" class="core-pill amber" data-core="amber">🟡 <span data-t="coreAmber">Stale</span></button>
+            <button type="button" class="core-pill red" data-core="red">🔴 <span data-t="coreRed">Failed</span></button>
+          </div>
         </div>
         <p class="hint jar-hint" data-t="jarHint">Changes show on your desktop slime right away.</p>
       </aside>
@@ -111,6 +121,10 @@
         <!-- Connect -->
         <section class="panel" role="tabpanel" id="panel-connect" aria-labelledby="tab-connect" hidden>
           <p class="intro" data-t="connectIntro">Connect your coding agents.</p>
+          <div class="card truth-card">
+            <h3 data-t="truthCardTitle">Visual Lie-Detector &amp; Evidence Core</h3>
+            <p class="hint" data-t="truthCardHint"></p>
+          </div>
           <div class="status-row">
             <span id="hook-status" class="pill"><span class="dot" aria-hidden="true"></span><span class="txt"></span></span>
             <span id="node-status" class="pill" hidden><span class="dot" aria-hidden="true"></span><span class="txt"></span><a id="node-get" href="https://nodejs.org/" target="_blank" rel="noopener" data-t="nodeGet" hidden>Get Node.js</a></span>

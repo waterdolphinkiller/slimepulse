@@ -88,6 +88,19 @@ export function hookCommands(settings) {
  * What SlimePulse has in one agent's config. `stale` lists hook scripts the config points at
  * that no longer exist (SlimePulse moved or was uninstalled): reconnecting fixes them.
  */
+function readHeartbeat(agent, env = process.env) {
+  try {
+    const home = env.SLIMEPULSE_HOME || path.join(env.HOME || env.USERPROFILE || os.homedir(), '.slimepulse');
+    const file = path.join(home, 'heartbeats.json');
+    if (!fs.existsSync(file)) return null;
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const entry = data?.[agent] || (agent === 'claude' ? data?.['claude-code'] : null);
+    return typeof entry?.lastSeenAt === 'string' ? entry.lastSeenAt : null;
+  } catch {
+    return null;
+  }
+}
+
 export function status(agent, opts = {}) {
   const file = configPath(agent, opts);
   const settings = readSettings(file);
@@ -109,6 +122,7 @@ export function status(agent, opts = {}) {
     lazyBlock: Boolean(lazyCommand && lazyCommand.includes('--block')),
     mcp: Boolean(mcp),
     stale: [...new Set(referenced.filter((p) => !fs.existsSync(p)))],
+    lastHeartbeatAt: readHeartbeat(agent, opts.env),
     mcpScript: MCP_SCRIPT,
   };
 }

@@ -47,6 +47,8 @@ uniform vec4  uBody;        // world-space body centre.xy, radius x, radius y (a
 uniform vec3  uFloor;       // uv-space floor shadow centre.xy, shadow scale (shrinks while hopping)
 uniform float uTurbidity;   // 0..1 Context Fog cloudiness when context window nears full
 uniform float uPrism;       // 0..1 Polyglot Prism iridescent Fresnel rim
+uniform vec3  uCoreColor;   // Normalized 0..1 Truth Core Nucleus glow RGB (Green/Amber/Gray/Red)
+uniform float uCorePulse;   // 0..1 Truth Core intensity & pulse (0 = idle/off, >0 = visible inner nucleus)
 
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -231,6 +233,15 @@ void main() {
   // 3D Internal Champagne Micro-Bubbles
   jellyCol = renderInternalBubbles(pos.xy, jellyCol, uTime);
 
+  // 3D Volumetric Truth Core Nucleus (Green=Verified, Amber=Stale/Masked, Gray=Unverified, Red=Failed)
+  if (uCorePulse > 0.01) {
+    vec2 coreOrigin = uUseBody > 0.5 ? vec2(uBody.x, uBody.y - uBody.w * 0.14) : vec2(0.0, -0.22);
+    float coreDist = length(pos.xy - coreOrigin);
+    float coreGlow = exp(-coreDist * coreDist * 14.0) * uCorePulse;
+    float coreInner = smoothstep(0.15, 0.02, coreDist) * uCorePulse;
+    jellyCol = mix(jellyCol, uCoreColor, clamp(coreGlow * 0.58 + coreInner * 0.42, 0.0, 0.85));
+  }
+
   // Context Fog turbidity: as context window fills, soft milky mist swirls inside the jelly.
   if (uTurbidity > 0.01) {
     float fogSwirl = 0.5 + 0.5 * sin(pos.x * 6.5 + uTime * 1.3) * cos(pos.y * 5.8 - uTime * 1.1);
@@ -305,7 +316,7 @@ export class WebGLSlimeShader {
       "uTime", "uRes", "uColorMid", "uColorSss", "uAlpha", "uFatness",
       "uSquash", "uSplitX", "uPoke", "uMelt", "uBass", "uNightGlow",
       "uShowGrid", "uWallSide", "uWallY", "uUseBody", "uBody", "uFloor",
-      "uTurbidity", "uPrism",
+      "uTurbidity", "uPrism", "uCoreColor", "uCorePulse",
     ];
     for (const n of names) {
       this.uniforms[n] = gl.getUniformLocation(prog, n);
@@ -399,6 +410,28 @@ export class WebGLSlimeShader {
     gl.uniform1f(this.uniforms.uWallY, params.wallYNorm);
     gl.uniform1f(this.uniforms.uTurbidity, params.overlay.contextTurbidity ?? 0.0);
     gl.uniform1f(this.uniforms.uPrism, params.overlay.prismIridescence ? 1.0 : 0.0);
+    const conc = params.overlay.evidenceConclusion;
+    const activeSessions = params.overlay.evidenceActive ?? 0;
+    const hasCore = activeSessions > 0 || (params.overlay.evidencePearls?.length ?? 0) > 0;
+    let coreRgb: [number, number, number] = [0.58, 0.64, 0.72]; // gray
+    let corePulse = 0.0;
+    if (hasCore) {
+      if (conc === "green") {
+        coreRgb = [0.20, 0.92, 0.55];
+        corePulse = 0.72 + 0.12 * Math.sin((params.nowMs / 1000) * 2.4);
+      } else if (conc === "amber") {
+        coreRgb = [0.98, 0.74, 0.18];
+        corePulse = 0.78 + 0.18 * Math.sin((params.nowMs / 1000) * 4.5);
+      } else if (conc === "red") {
+        coreRgb = [0.96, 0.22, 0.26];
+        corePulse = 0.85 + 0.25 * Math.abs(Math.sin((params.nowMs / 1000) * 6.0));
+      } else {
+        coreRgb = [0.64, 0.70, 0.78];
+        corePulse = 0.55;
+      }
+    }
+    gl.uniform3f(this.uniforms.uCoreColor, coreRgb[0], coreRgb[1], coreRgb[2]);
+    gl.uniform1f(this.uniforms.uCorePulse, corePulse);
 
     if (params.body) {
       const s = bodyToShaderSpace(params.body);

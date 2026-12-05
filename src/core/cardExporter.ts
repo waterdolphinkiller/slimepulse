@@ -138,7 +138,7 @@ export function renderSlimeCardDataUrl(
   ];
   if (stats.lazy) {
     const { caught, sentBack } = stats.lazy;
-    metrics.push(["LAZY CATCHES", caught ? `${caught} this week · ${sentBack} sent back` : "0 this week · every \"done\" checked out"]);
+    metrics.push(["TRUTH GUARD · CATCHES", caught ? `${caught} caught this week · ${sentBack} sent back` : "0 caught · all \"done\" claims backed by proof"]);
   }
   // Five rows fit above the footer when they are a little tighter.
   const five = metrics.length > 4;

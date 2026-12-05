@@ -1,3 +1,4 @@
+use crate::evidence::{self, EvidenceInfo};
 use crate::AgentEventPayload;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -189,6 +190,11 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                     let mut latest_context: u64 = 0;
                     let mut sum_cost: f64 = 0.0;
                     let mut latest_file: Option<String> = None;
+                    let mut latest_evidence: Option<EvidenceInfo> = None;
+                    let session_key = file
+                        .file_stem()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_else(|| agent_name.to_string());
 
                     for line in slice.lines() {
                         if let Some((toks, ctx_toks, cost, fp)) = parse_usage_line(line) {
@@ -201,18 +207,35 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                                 latest_file = fp;
                             }
                         }
+                        if let Ok(val) = serde_json::from_str::<Value>(line) {
+                            let lower_line = line.to_lowercase();
+                            if lower_line.contains("\"apply_patch\"") || lower_line.contains("\"edit\"") || lower_line.contains("\"write\"") {
+                                latest_evidence = Some(evidence::global_tracker().record_passive_edit(&session_key));
+                            } else if let Some(cmd) = val
+                                .get("payload")
+                                .and_then(|p| p.get("arguments"))
+                                .and_then(|v| v.as_str())
+                            {
+                                if evidence::is_test_command(cmd) {
+                                    latest_evidence = Some(evidence::global_tracker().record_passive_test(
+                                        &session_key,
+                                        evidence::is_masked_shell(cmd),
+                                        false,
+                                        None,
+                                    ));
+                                }
+                            }
+                        }
                     }
 
-                    if sum_tokens > 0 || sum_cost > 0.0 || latest_file.is_some() {
+                    if sum_tokens > 0 || sum_cost > 0.0 || latest_file.is_some() || latest_evidence.is_some() {
                         let _ = app.emit(
                             "slimepulse://agent-event",
                             AgentEventPayload {
                                 state: "AI_WORKING".into(),
                                 label: None,
                                 source: Some(format!("log-watcher:{agent_name}")),
-                                session_id: file
-                                    .file_stem()
-                                    .map(|s| s.to_string_lossy().to_string()),
+                                session_id: Some(session_key),
                                 project_name: Some(agent_name.into()),
                                 tool_name: None,
                                 file_path: latest_file,
@@ -225,6 +248,7 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                                 },
                                 subagent_delta: None,
                                 duration_ms: Some(3_500),
+                                evidence: latest_evidence,
                             },
                         );
                     }

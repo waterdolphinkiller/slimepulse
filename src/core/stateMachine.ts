@@ -121,12 +121,18 @@ export class PetStateMachine {
           next === "NEED_APPROVAL"
             ? Number.MAX_SAFE_INTEGER
             : event.durationMs ?? (next === "TASK_DONE" || next === "TASK_ERROR" ? 6000 : 45_000);
+        const evConc = event.evidence?.conclusion;
+        const normalizedConc =
+          evConc === "green" || evConc === "amber" || evConc === "gray" || evConc === "red"
+            ? evConc
+            : undefined;
         this.sessions.set(event.sessionId, {
           id: event.sessionId,
           projectName: event.projectName || event.sessionId,
           state: next,
           label: event.label ?? null,
           toolName: event.toolName ?? null,
+          evidenceConclusion: normalizedConc ?? this.sessions.get(event.sessionId)?.evidenceConclusion,
           updatedAt: now,
           expiresAt: ttl === Number.MAX_SAFE_INTEGER ? ttl : now + ttl,
         });

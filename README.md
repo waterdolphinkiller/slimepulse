@@ -1,8 +1,8 @@
-# SlimePulse — 3D Slime Desktop Pet for Claude Code, Codex, Cursor & AI Agents
+# SlimePulse — 3D Visual Lie-Detector & Desktop Pet for Claude Code, Codex, Cursor & AI Agents
 
-**A free, open-source, ~2 MB 3D translucent jelly slime that sits on your desktop and watches your AI coding agents in real time** — **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
+**A free, open-source, ~2 MB 3D translucent jelly slime that sits on your desktop and keeps your AI coding agents honest in real time** — **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
 
-When your context window starts turning to mush, the clear jelly visibly clouds over with **Context Fog** so one click copies `/compact`. When an agent spins in an edit-error **doom loop**, spiral eyes pop up with a ready-to-paste break-out prompt. Drop a stack trace on the slime and its belly locally scrubs **12 classes of API keys & secrets** before you paste to AI. It blocks `rm -rf`, raises a skeptical eyebrow when an agent says *"done"* without running the tests, melts flat during Zoom or OBS screen shares, and runs **100% on your machine with zero telemetry**.
+Inside its squishy WebGL2 jelly glows a **4-Color Truth Core** (`🟢 Verified · ⚪ Untested · 🟡 Stale / Masked · 🔴 Failed`) surrounded by floating **belly evidence pearls**. If an agent claims *"All tests pass!"* without running them, edits one more file *after* its test run (turning fresh pearls into cracked **`STALE` bubbles**), masks a failing exit code with `|| true`, reads only lines `1–50` before proclaiming a full audit, or parrots an unverified subagent report, the slime raises a skeptical eyebrow and puts a one-click challenge prompt on your clipboard. Plus: **Context Fog** `/compact` alerts (with a local **Memory Crystal** so compaction doesn't wipe rules), **doom-loop spiral eyes**, a **12-class local secret scrubber**, **`rm -rf` guards**, OBS screen-share melt, and **100% local execution with zero telemetry**.
 
 <p align="center">
   <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Play with the 3D slime in your browser (no install)</b></a>
@@ -66,27 +66,28 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 
 | Agent | What works out of the box / 1-click toggle | Requirements |
 | :--- | :--- | :--- |
-| **Claude Code** | Live reactions, token spend (`~/.claude/projects`), **`rm -rf` Guard**, **Lazy Catcher** (Show or Block) | Reactions & tokens: zero deps · Guard & Lazy Catcher: Node.js 18+ |
-| **OpenAI Codex CLI** | Auto-watched token logs (`~/.codex/sessions`), plus 1-click **Guard**, **Lazy Catcher**, and multi-session events | Logs: zero deps · Hooks: Node.js 18+ (approve with `/hooks`) |
-| **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) | Zero deps |
-| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled stdio MCP server (+ Gemini `rm -rf` Guard & events) | Node.js 18+ |
+| **Claude Code** | Live reactions, **4-Color Truth Core**, token spend (`~/.claude/projects`), **`rm -rf` Guard**, **10-Check Lie Detector** (Show or Block) | Reactions & tokens: zero deps · Guard & Lie Detector: Node.js 18+ |
+| **OpenAI Codex CLI** | Auto-watched token logs (`~/.codex/sessions`), **Truth Core**, plus 1-click **Guard**, **10-Check Lie Detector**, and Colony events | Logs: zero deps · Hooks: Node.js 18+ (approve with `/hooks`) |
+| **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) & Truth Core tracking | Zero deps |
+| **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + Gemini `rm -rf` Guard & events | Node.js 18+ |
 
 > Power users who also want the terminal multi-session table (`npm run sessions`) or past-session audit (`npm run lazy-report`) can clone the repo and run them directly (see [FAQ](#faq)).
 
 ## 🫧 The story: 2:14 a.m. in four terminals
 
-Coding in 2026 feels less like typing every line and more like air-traffic control. You kick off a refactor in Claude Code, a test pass in Codex CLI, a UI tweak in Cursor or Windsurf, and switch to Slack—and three expensive things happen silently while you aren't looking:
+Coding in 2026 feels less like typing every line and more like air-traffic control. You kick off a refactor in Claude Code, a test pass in Codex CLI, a UI tweak in Cursor or Windsurf, and switch to Slack—and four expensive failure modes happen silently behind a confident wall of markdown:
 
-1. **Context quietly rots** past 80%, so the agent starts hallucinating APIs you deleted ten minutes ago.
-2. **An agent enters a doom loop**, editing the same file over and over while burning tokens on the exact same error.
-3. **You paste a raw stack trace** into a prompt without noticing a live Stripe key or Postgres password on line 14.
+1. **The confident mirage:** Your agent declares *"Everything passes and I audited the whole module!"*—right after editing one more file (`STALE`), running `pytest || true`, reading only lines `1–40`, or parroting a subagent without checking.
+2. **Context quietly rots** past 80%, so the agent forgets repo conventions or starts hallucinating APIs you deleted ten minutes ago.
+3. **An agent enters a doom loop**, editing the same file over and over while burning tokens on the exact same error.
+4. **You paste a raw stack trace** into a prompt without noticing a live Stripe key or Postgres password on line 14.
 
-Another heavy Electron dashboard only gives you one more tab to ignore. **SlimePulse turns those invisible failure modes into instant peripheral intuition** inside a ~2 MB native Tauri 2 + WebGL2 jelly sitting quietly in the corner of your screen:
+Another heavy Electron dashboard only gives you one more tab to ignore. **SlimePulse turns every silent lie, drift, and hazard into peripheral intuition** inside a ~2 MB native Tauri 2 + WebGL2 jelly floating in the corner of your screen:
 
-- **Cloudy jelly?** Context Fog is warning you—click the bubble to copy `/compact` and jump to that terminal.
-- **Dizzy spiral eyes?** Your agent is spinning in a doom loop—click to paste a structured break-out prompt.
-- **Purple flash when you swallow a log?** Twelve classes of API keys, JWTs, DB credentials, and private keys were just scrubbed locally.
-- **Skeptical eyebrow?** The agent said *"All tests pass!"* without actually running them.
+- **Glowing 4-Color Truth Core?** See verification honesty at a glance: **Green** = tested cleanly after the last edit; **Gray** = edited with zero test evidence; **Amber** = stale after edits, masked shell status (`|| true`), partial file read, or unverified subagent claim; **Red** = tests actually failed or numbers were inflated.
+- **Cracked amber pearls in the belly?** Each edit increments a mutation epoch, visually aging prior green test pearls into cracked **`STALE`** bubbles so stale test runs can never pass as fresh proof.
+- **Skeptical eyebrow & one-click pushback?** Click the slime when its Truth Core turns Amber/Gray/Red to copy a sharp, evidence-backed challenge prompt (or paste your **Memory Crystal** before running `/compact` so anti-degradation rules survive compaction).
+- **Cloudy jelly or spiral eyes?** Context Fog warns you before `/compact` rot hits; spiral eyes snap your agent out of edit-error loops; dropping a stack trace scrubs 12 classes of secrets locally before it ever hits an LLM.
 - **Just waiting 45 seconds for a build?** Pop the translucent tool bubbles floating off its back, fling it onto the side of your monitor, or tease it into eating your cursor.
 
 ## ✨ Why a slime? (What no sprite-sheet desktop pet has)
@@ -104,13 +105,13 @@ Another heavy Electron dashboard only gives you one more tab to ignore. **SlimeP
 | **Belly Secret Scrubber** | Swallowing, dropping a log, or compressing an error automatically redacts **12 secret classes** (API keys, JWTs, DB URLs, private keys) locally with a purple detox glow before you paste to AI | None |
 | **Shareable Viral Card** | One-click **7-Day Sparkline Coding Card PNG (`800×420`)** with weekly rare **Mutation Badges** (`Blast-Shield`, `BS Detector`, `Loop Breaker`, `Detox Jelly`, `Polyglot Prism`, `Midnight Shipper`) — saved straight to Downloads **and auto-copied to clipboard** | None |
 
-### More slime tricks
-- **4-Slime Colony + Role Glyphs + Project-Aware Jump**: concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP); click one to focus that project's terminal/IDE window.
-- **Poppable Tool Bubbles + Foley Sound Radar**: each agent tool call floats a translucent bubble you can pop while waiting (`45s micro-fidget`), paired with distinct synthesized water/jelly audio cues for done, lazy-catch, doom-loop, and detox.
-- **Launch at Login + System-Wide Zen Hotkey (`Ctrl/Cmd+Shift+S`)**: toggle auto-start in Slime Lab → Habits, and press `Ctrl/Cmd+Shift+S` from any app to show/hide the slime instantly; hover the tray icon for live daily spend & waiting session count.
-- **Optical Color Eyedropper (Windows, macOS & Browser)**: Absorb any screen color into the translucent jelly & copy `#HEX`.
-- **Tear-Apart Split & Re-Merge**: Snap off a liquid mini-slime that hops back and merges smoothly.
-- **Direct Clickable Belly Capsules**: Click any floating capsule inside the belly to spit that exact snippet to clipboard.
+### Visual Lie-Detector & 4-Color Truth Core + More Tricks
+- **4-Color Optical Truth Core & Belly Pearls**: Inside the 3D shader core, **Green** = verified clean after the last edit, **Gray** = code edited with no test evidence yet, **Amber** = `STALE` after new edits, masked exit code (`|| true`), partial file read (`lines 1–50`), or unverified subagent claim, **Red** = tests failed or numbers were inflated. Fresh runs float as green digestion pearls inside the slime's belly and crack into **`STALE` bubbles** the instant a new file edit increments the mutation epoch.
+- **Anti-Degradation `/compact` Memory Crystal**: Context Fog warns before rot hits and snapshots verified vs. unverified rules into a compact checkpoint prompt so compaction won't wipe engineering discipline.
+- **4-Slime Colony + Live Heartbeats + Role Glyphs**: Concurrent sessions & subagents split into up to 4 clickable mini-slimes wearing live role icons (`🔍` read, `🔧` edit, `🧪` test, `🌐` MCP) and live vs. quiet heartbeat indicators; click one to focus that terminal/IDE.
+- **Poppable Tool Bubbles + Foley Sound Radar**: Each agent tool call floats a translucent bubble you can pop while waiting (`45s micro-fidget`), paired with synthesized water/jelly audio cues for done, lie-check catches, doom-loop, and detox.
+- **Launch at Login + System-Wide Zen Hotkey (`Ctrl/Cmd+Shift+S`)**: Toggle auto-start in Slime Lab → Habits, press `Ctrl/Cmd+Shift+S` from any app to show/hide, or hover the tray icon for daily spend and truth status.
+- **Optical Color Eyedropper + Tear-Apart Split + Direct Clickable Belly Capsules**: Pick any `#HEX` color on screen, tear off mini-slimes that hop back, or click any belly pearl/capsule to copy its evidence details or scrubbed snippet.
 - **Smart Auto-Stealth Meeting Melt**: Melts flat & mutes during active Zoom/Teams/Loom/Webex calls, screen sharing (`CptHost`), OBS, or Screen Studio — without false-triggering when Teams/Zoom sits idle in your system tray.
 - **Late-Night Bioluminescent Jellyfish + Empathy Band-Aid Mode + 3-Line Error Prompt Compressor + Bass Ripple Resonance**.
 
@@ -185,28 +186,30 @@ To set it up by hand, add this to `~/.claude/settings.json` (or the project's `.
 ```
 
 ### Can SlimePulse catch an agent that says "done" when it isn't?
-Yes, for Claude Code and Codex CLI. `hooks/lazy-check.mjs` is a Stop hook: when the agent finishes a turn, it reads that turn from the agent's own session log and compares the final reply with the commands it ran and the files it changed. It looks for five things:
+Yes, across **Claude Code**, **Codex CLI**, and any **MCP-connected IDE** (Cursor, Windsurf, Antigravity, Cline). `hooks/lazy-check.mjs` runs on Stop and audits the turn's actual tool history against what the agent claimed, enforcing **10 runtime honesty checks**:
 
-- it says the tests pass (or that it verified the fix), but nothing ran on the current code;
-- it ran the tests, then changed code again and did not rerun them;
-- it weakened the tests: added `it.skip` / `@pytest.mark.skip`, removed assertions, `|| true` after a test command, `--no-verify`, deleted test files;
-- the new code has placeholders such as `// TODO` or `// ...existing code...`;
-- its own to-do list still has open items.
+- it claims tests pass or a fix is verified when no test ran on the current code (`no_test_run`);
+- it ran tests, then edited code again without re-running (`stale_after_edit` — visually cracking green belly pearls into **`STALE` amber bubbles**);
+- it masked a failing exit code with `|| true`, `; true`, `| cat`, `2>/dev/null || exit 0`, or `set +e` (`masked_status`);
+- it claimed a full file/repo audit after only running a partial slice read like `head`, `sed -n 1,50p`, or `read_file` with `StartLine/EndLine` (`partial_read`);
+- it overstated pass counts or omitted failures (`count_mismatch`, `undisclosed_failure`);
+- it parroted a subagent's report without running a direct verification command (`subagent_unverified`);
+- it weakened tests (`@pytest.mark.skip`, `it.skip`, `--no-verify`, deleted assertions), left `// TODO` stubs, or left open items in its own to-do list.
 
-It tries hard not to accuse an honest agent. A reply that says plainly what is unfinished or unverified is fine, and so is a turn that stops to wait for a render, build or CI run in the background. Test claims are only judged when code changed in the last few turns, and not when a subagent did the work.
+For Cursor, Windsurf, Antigravity, Cline, and Gemini CLI, the bundled MCP server exposes `slimepulse_record_evidence` (using a local-only HMAC-SHA256 key at `~/.slimepulse/object_hmac.key` to track file mutation epochs without leaking paths) and `slimepulse_verify_claim`. Clicking a **Gray / Amber / Red** Truth Core copies a tailored pushback prompt straight to your clipboard.
 
 ```bash
 npm run lazy-report                                     # first, see what it would have flagged in your past sessions
-node hooks/install.mjs --agent claude --lazy --write    # show it: the slime squints and says what it caught
+node hooks/install.mjs --agent claude --lazy --write    # show it: Truth Core alerts + magnifying glass & pushback prompt
 node hooks/install.mjs --agent claude --lazy --block --write   # also send the agent back to finish
 ```
 
 Use `--agent codex` for Codex CLI (approve the hook with `/hooks` in Codex). Running the installer again with or without `--block` switches modes instead of adding a second hook.
 
-- **Show (default).** The slime raises an eyebrow, holds up a magnifying glass, and the bubble says what it caught. Each catch is counted on the Weekly Slime Card.
-- **Block (`--block`).** The agent also gets the findings as feedback and keeps working, at most once per turn (set `SLIMEPULSE_LAZY_MAX_BLOCKS`, up to 3), and never while it is already continuing because of a Stop hook, so it cannot loop.
+- **Show (default).** The slime raises an eyebrow, holds up a magnifying glass, tints its 4-color Truth Core Amber/Red/Gray, and lets you copy an evidence-backed challenge prompt in one click. Each catch is counted on the Weekly Slime Card (`Truth Guard`).
+- **Block (`--block`).** The agent also gets the structured findings as feedback and keeps working, at most once per turn (set `SLIMEPULSE_LAZY_MAX_BLOCKS`, up to 3), and never while it is already continuing because of a Stop hook, so it cannot loop.
 
-Limits: it checks whether tests ran, not whether they passed, and it cannot see tests you ran yourself in another terminal. It reads commands, so a test script with an unusual name may not count as a test. Codex support is experimental: Codex says its session log format may change, and the check stays silent when it cannot read a log. Gemini CLI is not supported yet. Everything stays on your computer: findings go to the desktop app on `127.0.0.1:47890` and to `~/.slimepulse/lazy/log.jsonl` (set `SLIMEPULSE_EVENT_URL=off` to skip the app).
+Everything stays on your computer: findings and runtime evidence flow locally to `127.0.0.1:47890` and `~/.slimepulse/lazy/log.jsonl` (set `SLIMEPULSE_EVENT_URL=off` to skip the desktop bridge). Note that `hooks/lazy-check.mjs` cannot observe tests you run manually in an unrelated terminal window, and Codex session log formats are tracked best-effort.
 
 ### Can I see all my agent sessions at once?
 Yes. Install the event hook for each agent you use:
