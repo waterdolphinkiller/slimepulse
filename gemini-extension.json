@@ -1,0 +1,11 @@
+{
+  "name": "slimepulse",
+  "version": "6.3.0",
+  "description": "3D WebGL2 desktop companion & visual lie-detector for Gemini CLI with BeforeTool rm -rf guard and 5-tool stdio MCP server.",
+  "mcpServers": {
+    "slimepulse": {
+      "command": "node",
+      "args": ["${extensionPath}${/}mcp-server${/}index.mjs"]
+    }
+  }
+}
