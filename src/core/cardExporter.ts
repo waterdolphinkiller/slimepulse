@@ -135,7 +135,7 @@ export function renderSlimeCardDataUrl(
     ["SLIME LEVEL", `Lv.${stats.evolution.level}  (${stats.evolution.xp} XP · ${stats.evolution.commits} commits)`],
     ["7D SPEND · TODAY", `7D $${weekCost.toFixed(2)} (${fmtTok(weekTokens)}) · Today $${stats.tokens.todayCostUsd.toFixed(2)}`],
     ["LANGUAGE TINT", stats.evolution.activeLanguage.toUpperCase()],
-    ["BELLY & DNA", `${stats.bellyCount}/3 capsules · ${stats.dna.flavor} + ${stats.dna.accessory}${stats.todayTaps && stats.todayTaps >= 100 ? ` · 🎹 ${stats.todayTaps.toLocaleString()}` : ""}`],
+    ["BELLY & DNA", `${stats.bellyCount}/3 capsules · ${stats.dna.flavor} + ${stats.dna.accessory}${stats.todayTaps && stats.todayTaps >= 100 ? ` · 🫧 ${stats.todayTaps.toLocaleString()} ripples` : ""}`],
   ];
   if (stats.lazy) {
     const { caught, sentBack } = stats.lazy;

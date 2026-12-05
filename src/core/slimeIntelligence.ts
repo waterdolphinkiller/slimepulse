@@ -534,20 +534,20 @@ export function pickSlimeMemo(
     "史莱姆含水量 92%，你的专注力也该补杯水啦 💧",
     "如果刚才没报错，说明这就是今天的完美手感 🍮",
     "我把你的密钥都吞进胃里洗干净啦，放心写代码！",
-    taps >= 100 ? `今天陪你敲了 ${taps.toLocaleString()} 下键盘啦，手感真脆～ 🎹` : "双指搓搓我、甩我去撞墙或者切个口味试试？🫧",
+    taps >= 100 ? `今天被你的键盘震波晃了 ${taps.toLocaleString()} 次，Q 弹到冒泡啦～ 🫧` : "双指搓搓我、甩我去撞墙或者切个口味试试？🫧",
     hr >= 22 || hr < 5 ? "夜深了，史莱姆开启微光水母模式陪着你 ✨" : "刚想偷懒？四色测谎核在盯着每一句“Done!”呢 🤨",
   ];
   const jaNotes = [
     "グリーン判定の瞬間は息をひそめてそっとプッシュ… ✨",
     "スライムの92%は水！キミも一口お水をどうぞ 💧",
-    taps >= 100 ? `今日もう ${taps.toLocaleString()} タップ！リズム最高 🎹` : "ダブルクリックありがと！たまには壁にペタッてしてみてね 🫧",
+    taps >= 100 ? `今日 ${taps.toLocaleString()} 回のタイプ波動でぷるぷる揺れてます 🫧` : "ダブルクリックありがと！たまには壁にペタッてしてみてね 🫧",
     hr >= 22 || hr < 5 ? "夜ふかしタイムはくらげ発光モードでお供します ✨" : "「完了！」の前に4色Truth Coreがそっと見守ってるよ 🤨",
   ];
   const enNotes = [
     "0 errors. Don't breathe. Push gently. ✨",
     "92% water, 8% pure spring-mass intuition. Hydrate soon! 💧",
     "Today's vibe: silky smooth fresh matcha jelly 🍮",
-    taps >= 100 ? `${taps.toLocaleString()} key taps together today — Bongo-slime rhythm! 🎹` : "Try double-teasing my belly or absorbing a screen hex color! 🎨",
+    taps >= 100 ? `${taps.toLocaleString()} acoustic jelly ripples today — wobbling to your desk rhythm! 🫧` : "Try teasing my belly or absorbing a screen hex color! 🎨",
     hr >= 22 || hr < 5 ? "Midnight bioluminescent jellyfish mode: chilling beside you ✨" : "Four-color Truth Core watching every confident 'All tests pass!' 🤨",
   ];
   const pool = locale === "zh" ? zhNotes : locale === "ja" ? jaNotes : enNotes;

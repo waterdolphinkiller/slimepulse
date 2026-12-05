@@ -654,10 +654,10 @@ async function bootstrap(): Promise<void> {
         renderer.triggerMergeGlow();
         say(
           loc === "zh"
-            ? `🎹 今日连击突破 ${milestone.toLocaleString()} 下！和史莱姆同频敲击 ✨`
+            ? `🫧 共振突破 ${milestone.toLocaleString()} 波！你的敲击震波把果冻抖得 Q 弹透亮 ✨`
             : loc === "ja"
-              ? `🎹 今日 ${milestone.toLocaleString()} タップ達成！スライムとシンクロ ✨`
-              : `🎹 ${milestone.toLocaleString()} taps today! Typing with jelly rhythm ✨`,
+              ? `🫧 ${milestone.toLocaleString()} ビート共振！タイプ波動でゼリーがぷるぷる ✨`
+              : `🫧 ${milestone.toLocaleString()} acoustic ripples today! Wobbling to your rhythm ✨`,
           4200
         );
       }
