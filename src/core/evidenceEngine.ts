@@ -309,7 +309,7 @@ export class EvidenceEngine {
 
 export function formatCoreStatusBadge(snap: EvidenceSnapshot, locale: SupportedLocale): string {
   if (snap.activeSessions === 0) {
-    return locale === "zh" ? "⚪ 待命（暂无验证记录）" : locale === "ja" ? "⚪ 待機（検証記録なし）" : "⚪ Idle (no receipts)";
+    return locale === "zh" ? "⚪ 待命" : locale === "ja" ? "⚪ 待機" : "⚪ Idle";
   }
   const ep = snap.mutationEpoch > 0 ? ` · e${snap.mutationEpoch}` : "";
   if (snap.conclusion === "red") {
@@ -317,33 +317,79 @@ export function formatCoreStatusBadge(snap: EvidenceSnapshot, locale: SupportedL
       ? `🔴 红灯 · ${snap.unresolvedFailures}项未解失败${ep}`
       : locale === "ja"
         ? `🔴 赤信号 · 未解決エラー ${snap.unresolvedFailures}件${ep}`
-        : `🔴 Red · ${snap.unresolvedFailures} unresolved fail${ep}`;
+        : `🔴 Red · ${snap.unresolvedFailures} fail${ep}`;
   }
   if (snap.conclusion === "gray") {
     return locale === "zh"
-      ? `⚪ 灰灯 · 尚未实跑测试${ep}`
+      ? `⚪ 灰灯 · 未验证${ep}`
       : locale === "ja"
-        ? `⚪ 灰信号 · テスト未実行${ep}`
+        ? `⚪ 灰信号 · 未検証${ep}`
         : `⚪ Gray · Unverified${ep}`;
   }
   if (snap.conclusion === "amber") {
     const why = snap.staleAfterEdit
-      ? (locale === "zh" ? "改后未重测" : locale === "ja" ? "変更後未再テスト" : "Stale after edit")
+      ? (locale === "zh" ? "改后待重测" : locale === "ja" ? "変更後未検証" : "Stale")
       : snap.subagentUnverified
-        ? (locale === "zh" ? "子代理二手待核" : locale === "ja" ? "サブ結果未確認" : "Subagent unverified")
-        : (locale === "zh" ? "状态被遮蔽" : locale === "ja" ? "状態曖昧" : "Status masked");
+        ? (locale === "zh" ? "子代理待核" : locale === "ja" ? "要確認" : "Subagent")
+        : (locale === "zh" ? "状态存疑" : locale === "ja" ? "状態曖昧" : "Masked");
     return locale === "zh"
       ? `🟡 存疑 · ${why}${ep}`
       : locale === "ja"
         ? `🟡 要確認 · ${why}${ep}`
         : `🟡 Amber · ${why}${ep}`;
   }
-  const cnt = snap.passedCount !== null ? ` (${snap.passedCount} pass)` : "";
+  const cnt = snap.passedCount !== null ? ` (${snap.passedCount})` : "";
   return locale === "zh"
     ? `🟢 真绿灯${cnt}${ep}`
     : locale === "ja"
       ? `🟢 検証済${cnt}${ep}`
       : `🟢 Verified${cnt}${ep}`;
+}
+
+/**
+ * Formats a compact, width-aware HUD pill label that fits cleanly inside small desktop pet
+ * windows (down to 168px at 0.6x scale) without clipping text or pill edges. The leading
+ * optical Truth Core pearl orb is drawn natively in CSS via `[data-evidence]`.
+ */
+export function formatPetPillText(
+  snap: EvidenceSnapshot,
+  locale: SupportedLocale,
+  cpuPercent: number,
+  gpuPercent: number | null,
+  level: number,
+  stageWidth: number
+): string {
+  const cpu = `${Math.round(cpuPercent)}%`;
+  const gpu = gpuPercent !== null ? ` · GPU ${Math.round(gpuPercent)}%` : "";
+  let core: string;
+  if (snap.activeSessions === 0) {
+    core = locale === "zh" ? "待命" : locale === "ja" ? "待機" : "Idle";
+  } else if (snap.conclusion === "red") {
+    core = locale === "zh"
+      ? `红灯 ${snap.unresolvedFailures}`
+      : locale === "ja"
+        ? `赤 ${snap.unresolvedFailures}`
+        : `Fail ${snap.unresolvedFailures}`;
+  } else if (snap.conclusion === "gray") {
+    core = locale === "zh" ? "未测" : locale === "ja" ? "未検証" : "Untested";
+  } else if (snap.conclusion === "amber") {
+    core = snap.staleAfterEdit
+      ? (locale === "zh" ? "待重测" : locale === "ja" ? "再検証" : "Stale")
+      : snap.subagentUnverified
+        ? (locale === "zh" ? "待复核" : locale === "ja" ? "要確認" : "Subagent")
+        : (locale === "zh" ? "存疑" : locale === "ja" ? "曖昧" : "Masked");
+  } else {
+    const cnt = snap.passedCount !== null && stageWidth > 220 ? ` ${snap.passedCount}` : "";
+    core = locale === "zh" ? `已验${cnt}` : locale === "ja" ? `検証済${cnt}` : `Verified${cnt}`;
+  }
+
+  if (stageWidth <= 190) {
+    return `${core} · ${cpu} · Lv.${level}`;
+  }
+  if (stageWidth <= 245) {
+    return `${core} · CPU ${cpu} · Lv.${level}`;
+  }
+  return `${core} · CPU ${cpu}${gpu} · Lv.${level}`;
 }
 
 export function buildChallengePrompt(codes: string[], snap: EvidenceSnapshot, locale: SupportedLocale): string {

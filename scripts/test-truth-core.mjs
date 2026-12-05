@@ -203,6 +203,14 @@ await test("EvidenceEngine: worst-of axis, stale pearl degradation, compact chec
   assert.equal(eng.getSnapshot(t0 + 900).memoryCrystal, true);
   const cp = evMod.buildCompactCheckpoint(snap, "en");
   assert.ok(cp.includes("/compact") && cp.includes("unresolved_failures="));
+
+  // Width-aware pet HUD pill never emits verbose "(no receipts)" and adapts cleanly to narrow scales
+  const idleSmall = evMod.formatPetPillText(new evMod.EvidenceEngine().getSnapshot(t0), "en", 16, 42, 3, 168);
+  assert.equal(idleSmall, "Idle · 16% · Lv.3");
+  const idleDefault = evMod.formatPetPillText(new evMod.EvidenceEngine().getSnapshot(t0), "en", 16, 42, 3, 210);
+  assert.equal(idleDefault, "Idle · CPU 16% · Lv.3");
+  const fullWide = evMod.formatPetPillText(snap, "zh", 16, 42, 3, 280);
+  assert.ok(fullWide.includes("红灯") && fullWide.includes("GPU 42%"));
 });
 
 await test("LazyCatcher & StateMachine: new codes translated & session conclusion stored", () => {

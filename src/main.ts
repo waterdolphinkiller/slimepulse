@@ -12,7 +12,7 @@ import {
   EvidenceEngine,
   buildChallengePrompt,
   buildCompactCheckpoint,
-  formatCoreStatusBadge,
+  formatPetPillText,
 } from "./core/evidenceEngine.ts";
 import {
   ContextFogTracker,
@@ -29,7 +29,7 @@ import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { TokenStomachTracker } from "./core/tokenTracker.ts";
 import { DEFAULT_CONFIG, type AppConfig } from "./core/types.ts";
-import { clampPetScale, migratePetScale, PET_SCALE_VERSION, petWindowSize } from "./core/petSize.ts";
+import { clampPetScale, migratePetScale, PET_SCALE_VERSION, PET_STAGE_PX, petWindowSize } from "./core/petSize.ts";
 import { BubbleMenu, type MenuEntry } from "./ui/bubbleMenu.ts";
 import {
   emitAppEvent,
@@ -292,6 +292,8 @@ async function bootstrap(): Promise<void> {
     menu.setTexts(tr().menuHint, tr().bubbles.back);
     const pal = SLIME_PALETTES[config.dna.flavor] ?? SLIME_PALETTES["classic-green"];
     menu.setJelly(pal.midBody, pal.rimStroke);
+    document.documentElement.style.setProperty("--jelly", pal.midBody.join(", "));
+    document.documentElement.style.setProperty("--jelly-deep", pal.rimStroke.join(", "));
     // Scale the slime and shrink the window to fit it. On a size change in Settings the window
     // keeps the slime's feet where they were; at startup it keeps its restored position.
     const sc = clampPetScale(config.petScale);
@@ -534,10 +536,17 @@ async function bootstrap(): Promise<void> {
         syncV2Overlay();
         syncTrayTooltip();
       }
-      const gpuText = metrics.gpuPercent !== null ? ` · GPU ${Math.round(metrics.gpuPercent)}%` : "";
       const evo = evolution.getSnapshot();
-      const evPill = formatCoreStatusBadge(evidenceEngine.getSnapshot(), resolveLocale(config.locale));
-      loadBadgeEl.textContent = `${evPill} · CPU ${Math.round(metrics.cpuPercent)}%${gpuText} · Lv.${evo.level}`;
+      const evSnap = evidenceEngine.getSnapshot();
+      loadBadgeEl.dataset.evidence = evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
+      loadBadgeEl.textContent = formatPetPillText(
+        evSnap,
+        resolveLocale(config.locale),
+        metrics.cpuPercent,
+        metrics.gpuPercent,
+        evo.level,
+        window.innerWidth || PET_STAGE_PX
+      );
     },
     onPawTap: (tap) => {
       markActive();
@@ -569,7 +578,11 @@ async function bootstrap(): Promise<void> {
       // While the bubble ring is open the whole (bigger) window takes clicks: a click on empty
       // space closes the menu instead of reaching the app underneath.
       const overMenu = menu.isOpen || menuBusy;
-      const overBubble = !bubbleEl.classList.contains("hidden") && pos.y < bubbleEl.getBoundingClientRect().bottom + 4;
+      let overBubble = false;
+      if (!bubbleEl.classList.contains("hidden")) {
+        const bRect = bubbleEl.getBoundingClientRect();
+        overBubble = pos.y >= bRect.top - 4 && pos.y <= bRect.bottom + 8 && pos.x >= bRect.left - 6 && pos.x <= bRect.right + 6;
+      }
       const shouldIgnore = pos.insideWindow && !overMenu && !overBubble && !renderer.isPointOnSlime(p.x, p.y);
       if (shouldIgnore !== lastClickThrough) {
         lastClickThrough = shouldIgnore;
