@@ -5,7 +5,7 @@
 Your agent just announced *"All 48 tests pass! Everything is verified."*—right after editing one more file, sneaking `|| true` onto a failing command, reading lines `1–50` of a 900-line module, or repeating what a subagent claimed without checking. Inside SlimePulse's translucent 3D jelly glows a **4-Color Truth Core** (`🟢 Verified · ⚪ Untested · 🟡 Stale / Masked · 🔴 Failed`) surrounded by **belly evidence pearls**. The moment an edit invalidates a test run, green pearls visibly crack into **`STALE` amber bubbles**, the slime raises a skeptical eyebrow, and one click copies an evidence-backed pushback prompt—or `--block` sends the agent back to finish. Zero telemetry, zero Electron bloat, **100% local execution**.
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ Try the 3D Truth-Core Simulator Online (No Install)</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 3D Truth-Core Sandbox (No Install)</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ Download v6.4.0 (Win · macOS · Linux)</b></a>
   &nbsp;·&nbsp;

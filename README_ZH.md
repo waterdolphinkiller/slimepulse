@@ -3,9 +3,9 @@
 **一只免费开源、住在你桌面上的 3D 果冻史莱姆，实时陪着你的 AI 编程助手干活**：Claude Code、OpenAI Codex CLI、OpenCode、Gemini CLI、Cursor 都支持。史莱姆会追踪 Token 花费；Agent 想执行 `rm -rf` 时它会变红报警，Agent 没跑测试就说“做完了”时它会挑眉提醒，你共享屏幕时它会自动融化隐身。所有数据只留在你自己的电脑上。
 
 <p align="center">
-  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 在浏览器里玩 3D 史莱姆（免安装）</b></a>
+  <a href="https://waterdolphinkiller.github.io/slimepulse/"><b>▶ 在线体验 3D 测谎沙盒（免安装）</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ 下载 Windows / macOS / Linux 安装包</b></a>
+  <a href="https://github.com/waterdolphinkiller/slimepulse/releases/latest"><b>⬇ 下载 v6.4.0 (Win · macOS · Linux)</b></a>
   &nbsp;·&nbsp;
   <a href="./README.md">English</a>
 </p>
