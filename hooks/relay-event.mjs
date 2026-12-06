@@ -21,7 +21,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgent, normalizeEvent, shellCommand } from './agents.mjs';
-import { classifyToolEvent, detectGitAction, extractNormalizedFilePath, gitActionLabel } from './lazy-rules.mjs';
+import { classifyToolEvent, detectGitAction, extractNormalizedFilePath, gitActionLabel, scrubSecrets } from './lazy-rules.mjs';
+
+function scrubPayloadSecrets(val, depth = 0) {
+  if (depth > 5 || val === null || val === undefined) return val;
+  if (typeof val === 'string') return scrubSecrets(val).cleaned;
+  if (Array.isArray(val)) return val.map((item) => scrubPayloadSecrets(item, depth + 1));
+  if (typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) out[k] = scrubPayloadSecrets(v, depth + 1);
+    return out;
+  }
+  return val;
+}
 
 export function sessionsDir(env = process.env) {
   return path.join(env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse'), 'sessions');
@@ -86,8 +98,32 @@ export function buildRelayEnvelope(agent, payload = {}, prior = null) {
     record.filePath = normalizedFilePath;
   }
 
+  const incomingCost = Number(payload.cost_usd ?? payload.costUsd);
+  const priorCost = Number(prior?.sessionCostUsd || 0);
+  if (Number.isFinite(incomingCost) && incomingCost > 0) {
+    record.sessionCostUsd = Math.round((priorCost + incomingCost) * 10_000) / 10_000;
+  } else if (priorCost > 0) {
+    record.sessionCostUsd = priorCost;
+  }
+
   if (evName === 'UserPromptSubmit') {
     record.gitAction = null;
+  } else if (evName === 'PreToolUse') {
+    const preEv = classifyToolEvent(payload);
+    if (preEv.secretLeak || preEv.vibeShortcut) {
+      forward.evidence = preEv;
+      if (preEv.secretLeak) {
+        const cls = (preEv.secretClasses || []).slice(0, 2).join(', ') || 'credential';
+        forward.label = `Secret leak guard (${cls})`;
+        if (forward.tool_input !== undefined) forward.tool_input = scrubPayloadSecrets(forward.tool_input);
+        record.label = forward.label;
+      } else if (preEv.vibeShortcut) {
+        const cuts = (preEv.shortcutLabels || []).slice(0, 2).join(', ') || 'shortcut';
+        forward.label = `Vibe shortcut (${cuts})`;
+        record.label = forward.label;
+      }
+    }
+    if (prior?.gitAction) record.gitAction = prior.gitAction;
   } else if (evName === 'PostToolUse') {
     const evidence = classifyToolEvent(payload);
     forward.evidence = evidence;
@@ -95,7 +131,20 @@ export function buildRelayEnvelope(agent, payload = {}, prior = null) {
       || payload.is_error === true
       || (typeof payload.exit_code === 'number' && payload.exit_code !== 0);
     const gitAction = !failed && cmd ? detectGitAction(cmd) : null;
-    if (gitAction) {
+    if (evidence.secretLeak) {
+      const cls = (evidence.secretClasses || []).slice(0, 2).join(', ') || 'credential';
+      forward.label = `Secret leak detected (${cls})`;
+      if (forward.tool_input !== undefined) forward.tool_input = scrubPayloadSecrets(forward.tool_input);
+      if (forward.tool_output !== undefined) forward.tool_output = scrubPayloadSecrets(forward.tool_output);
+      if (forward.tool_response !== undefined) forward.tool_response = scrubPayloadSecrets(forward.tool_response);
+      record.label = forward.label;
+      record.secretLeak = true;
+    } else if (evidence.vibeShortcut) {
+      const cuts = (evidence.shortcutLabels || []).slice(0, 2).join(', ') || 'shortcut';
+      forward.label = `Vibe shortcut (${cuts})`;
+      record.label = forward.label;
+      record.vibeShortcut = true;
+    } else if (gitAction) {
       const gitLabel = gitActionLabel(gitAction);
       forward.gitAction = gitAction;
       forward.label = gitLabel;

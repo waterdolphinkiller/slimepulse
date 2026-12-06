@@ -13,6 +13,9 @@ fn creator_settings_path() -> Option<PathBuf> {
 }
 
 fn load_creator_mode_from(path: &Path) -> bool {
+    let _guard = crate::settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     let Ok(raw) = std::fs::read_to_string(path) else {
         return true;
     };
@@ -25,6 +28,9 @@ fn load_creator_mode_from(path: &Path) -> bool {
 }
 
 fn save_creator_mode_to(path: &Path, enabled: bool) -> Result<(), String> {
+    let _guard = crate::settings_io_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create settings directory: {e}"))?;
     }

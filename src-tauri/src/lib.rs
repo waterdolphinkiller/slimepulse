@@ -1,5 +1,6 @@
 mod autostart;
 mod claude_hooks;
+mod cost_cap;
 mod evidence;
 mod hardware;
 mod hit_test;
@@ -103,6 +104,12 @@ pub(crate) fn slime_home_dir() -> Option<PathBuf> {
         }
     }
     dirs::home_dir().map(|h| h.join(".slimepulse"))
+}
+
+static SETTINGS_IO_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+
+pub(crate) fn settings_io_lock() -> &'static Mutex<()> {
+    SETTINGS_IO_LOCK.get_or_init(|| Mutex::new(()))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -447,6 +454,118 @@ fn save_card_png(filename: String, base64_png: String) -> Result<String, String>
     Ok(target.display().to_string())
 }
 
+const MAX_CLIP_BYTES: usize = 8 * 1024 * 1024;
+const MAX_CLIP_BASE64_CHARS: usize = 11_200_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClipKind {
+    Gif,
+    Webm,
+}
+
+fn validate_clip_filename(raw: &str) -> Result<(String, ClipKind), String> {
+    if raw.is_empty() || raw.len() > 96 {
+        return Err("Clip filename must be between 1 and 96 characters".into());
+    }
+    if raw.starts_with('.') || raw.contains("..") {
+        return Err("Invalid clip filename".into());
+    }
+    if !raw
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    {
+        return Err("Clip filename may only contain a-z, A-Z, 0-9, '.', '_', and '-'".into());
+    }
+    let lower = raw.to_ascii_lowercase();
+    if lower.ends_with(".gif") && raw.len() > 4 {
+        Ok((raw.to_string(), ClipKind::Gif))
+    } else if lower.ends_with(".webm") && raw.len() > 5 {
+        Ok((raw.to_string(), ClipKind::Webm))
+    } else {
+        Err("Only .gif or .webm clip extensions are allowed".into())
+    }
+}
+
+fn strip_clip_data_url(input: &str, kind: ClipKind) -> Result<&str, String> {
+    let trimmed = input.trim();
+    if trimmed.get(..5).map(|p| p.eq_ignore_ascii_case("data:")).unwrap_or(false) {
+        let Some((meta, b64)) = trimmed.split_once(";base64,") else {
+            return Err("Invalid base64 data URL for clip".into());
+        };
+        let meta_lower = meta.to_ascii_lowercase();
+        let ok_mime = match kind {
+            ClipKind::Gif => meta_lower == "data:image/gif",
+            ClipKind::Webm => {
+                meta_lower == "data:video/webm" || meta_lower.starts_with("data:video/webm;")
+            }
+        };
+        if !ok_mime {
+            return Err("Data URL MIME type does not match clip extension".into());
+        }
+        Ok(b64)
+    } else {
+        Ok(trimmed)
+    }
+}
+
+fn decode_and_verify_clip(filename: &str, base64_data: &str) -> Result<(String, Vec<u8>), String> {
+    let (clean_name, kind) = validate_clip_filename(filename)?;
+    let encoded = strip_clip_data_url(base64_data, kind)?;
+    if encoded.is_empty() {
+        return Err("Clip payload is empty".into());
+    }
+    if encoded.len() > MAX_CLIP_BASE64_CHARS {
+        return Err("Clip payload exceeds maximum allowed base64 size".into());
+    }
+    let bytes = decode_base64(encoded)?;
+    if bytes.is_empty() || bytes.len() > MAX_CLIP_BYTES {
+        return Err("Decoded clip exceeds maximum allowed size (8 MiB)".into());
+    }
+    match kind {
+        ClipKind::Gif => {
+            if bytes.len() < 6 || (&bytes[..6] != b"GIF89a" && &bytes[..6] != b"GIF87a") {
+                return Err("Payload is not a valid GIF clip".into());
+            }
+        }
+        ClipKind::Webm => {
+            if bytes.len() < 4 || bytes[..4] != [0x1A, 0x45, 0xDF, 0xA3] {
+                return Err("Payload is not a valid WebM clip".into());
+            }
+        }
+    }
+    Ok((clean_name, bytes))
+}
+
+fn save_clip_to_dirs(
+    clean_name: &str,
+    bytes: &[u8],
+    desktop: Option<PathBuf>,
+    fallback: Option<PathBuf>,
+) -> Result<PathBuf, String> {
+    if let Some(dir) = desktop.filter(|d| d.is_dir()) {
+        let target = dir.join(clean_name);
+        if std::fs::write(&target, bytes).is_ok() {
+            return Ok(target);
+        }
+    }
+    let dir = fallback.ok_or_else(|| "Could not locate clip export directory".to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let target = dir.join(clean_name);
+    std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
+/// Saves a rendered 8-second `.gif` or `.webm` bust clip safely to the user's Desktop
+/// (falling back to `~/.slimepulse/exports/`), enforcing strict filename, MIME, magic-header,
+/// and 8 MiB payload limits without ever accepting caller-supplied directory paths.
+#[tauri::command]
+fn save_clip_file(filename: String, base64_data: String) -> Result<String, String> {
+    let (clean_name, bytes) = decode_and_verify_clip(&filename, &base64_data)?;
+    let fallback = slime_home_dir().map(|h| h.join("exports"));
+    let target = save_clip_to_dirs(&clean_name, &bytes, dirs::desktop_dir(), fallback)?;
+    Ok(target.display().to_string())
+}
+
 fn restore_window_position(app: &tauri::App) {
     let Some(win) = app.get_webview_window("main") else { return; };
     let Some(home) = dirs::home_dir() else { return; };
@@ -656,6 +775,40 @@ fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
 }
 
 static CREATOR_MENU_ITEM: OnceLock<Mutex<Option<CheckMenuItem<Wry>>>> = OnceLock::new();
+static COST_CAP_MENU_ITEM: OnceLock<Mutex<Option<MenuItem<Wry>>>> = OnceLock::new();
+
+pub(crate) fn update_cost_cap_tray(_app: &AppHandle, max_usd: f64, tripped_spend: Option<f64>) {
+    if let Some(lock) = COST_CAP_MENU_ITEM.get() {
+        if let Ok(guard) = lock.lock() {
+            if let Some(item) = guard.as_ref() {
+                let _ = item.set_text(cost_cap::format_tray_label(max_usd, tripped_spend));
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn get_cost_cap_usd() -> f64 {
+    cost_cap::effective_cap_usd().0
+}
+
+#[tauri::command]
+fn set_cost_cap_usd(app: AppHandle, max_usd: f64) -> Result<f64, String> {
+    let (effective, persisted, env_override) = cost_cap::set_persisted_cap_usd(max_usd)?;
+    update_cost_cap_tray(&app, effective, None);
+    let _ = app.emit(
+        "slimepulse://cost-cap",
+        cost_cap::CostCapEvent {
+            max_session_usd: effective,
+            persisted_max_usd: persisted,
+            env_override,
+            session_id: None,
+            session_cost_usd: 0.0,
+            exceeded: false,
+        },
+    );
+    Ok(effective)
+}
 
 fn apply_creator_mode(app: &AppHandle, enabled: bool) -> Result<bool, String> {
     let saved = hardware::set_creator_mode_persisted(enabled)?;
@@ -691,6 +844,7 @@ fn update_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let initial_creator_mode = hardware::init_creator_mode();
+    let initial_cost_cap = cost_cap::init_cost_cap();
     let show_item = MenuItem::with_id(app, "toggle_pet", "Zen Mode: Show / Hide Slime (Ctrl/Cmd+Shift+S)", true, None::<&str>)?;
     let creator_item = CheckMenuItem::with_id(
         app,
@@ -701,6 +855,14 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let _ = CREATOR_MENU_ITEM.set(Mutex::new(Some(creator_item.clone())));
+    let cost_cap_item = MenuItem::with_id(
+        app,
+        "cost_cap_status",
+        cost_cap::format_tray_label(initial_cost_cap, None),
+        true,
+        None::<&str>,
+    )?;
+    let _ = COST_CAP_MENU_ITEM.set(Mutex::new(Some(cost_cap_item.clone())));
     let mute_item = MenuItem::with_id(app, "toggle_mute", "Mute / Unmute Sound Effects", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Slime Lab (Settings)", true, None::<&str>)?;
     let hook_item = MenuItem::with_id(app, "install_hooks", "Connect Agents...", true, None::<&str>)?;
@@ -711,6 +873,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         &[
             &show_item,
             &creator_item,
+            &cost_cap_item,
             &mute_item,
             &settings_item,
             &hook_item,
@@ -732,6 +895,14 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             "toggle_creator_mode" => {
                 let next = !hardware::is_creator_mode();
                 let _ = apply_creator_mode(app, next);
+            }
+            "cost_cap_status" => {
+                if let Some(win) = app.get_webview_window("settings") {
+                    let _ = win.show();
+                    let _ = win.unminimize();
+                    let _ = win.set_focus();
+                }
+                let _ = app.emit("slimepulse://lab-tab", serde_json::json!({ "tab": "habits" }));
             }
             "toggle_mute" => { let _ = app.emit("slimepulse://toggle-mute", true); }
             "settings" => {
@@ -859,10 +1030,13 @@ pub fn run() {
             run_agent_installer,
             screen_color_at_cursor,
             save_card_png,
+            save_clip_file,
             get_autostart_enabled,
             set_autostart_enabled,
             get_creator_mode,
             set_creator_mode,
+            get_cost_cap_usd,
+            set_cost_cap_usd,
             update_tray_tooltip,
             save_window_position,
             install_claude_code_hooks,
@@ -875,4 +1049,63 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlimePulse");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_clip_validation_enforces_ext_charset_magic_and_size() {
+        assert_eq!(
+            validate_clip_filename("slimepulse-bust_01.gif"),
+            Ok(("slimepulse-bust_01.gif".to_string(), ClipKind::Gif))
+        );
+        assert_eq!(
+            validate_clip_filename("bust-clip.WEBM"),
+            Ok(("bust-clip.WEBM".to_string(), ClipKind::Webm))
+        );
+        assert!(validate_clip_filename("").is_err());
+        assert!(validate_clip_filename(".hidden.gif").is_err());
+        assert!(validate_clip_filename("../escape.gif").is_err());
+        assert!(validate_clip_filename("dir/clip.gif").is_err());
+        assert!(validate_clip_filename("dir\\clip.webm").is_err());
+        assert!(validate_clip_filename("clip.png").is_err());
+        assert!(validate_clip_filename("clip.exe").is_err());
+        assert!(validate_clip_filename(".gif").is_err());
+        assert!(validate_clip_filename("bad space.gif").is_err());
+
+        // Valid GIF89a payload (base64 of "GIF89a\x01\x00\x01\x00\x00\x00\x00;")
+        let gif_b64 = "data:image/gif;base64,R0lGODlhAQABAAAAAAA7";
+        let (gif_name, gif_bytes) = decode_and_verify_clip("bust.gif", gif_b64).unwrap();
+        assert_eq!(gif_name, "bust.gif");
+        assert_eq!(&gif_bytes[..6], b"GIF89a");
+
+        // Valid WebM EBML header (base64 of 0x1A 0x45 0xDF 0xA3 0x9F 0x42)
+        let webm_b64 = "data:video/webm;codecs=vp8;base64,GkXfo59C";
+        let (webm_name, webm_bytes) = decode_and_verify_clip("bust.webm", webm_b64).unwrap();
+        assert_eq!(webm_name, "bust.webm");
+        assert_eq!(&webm_bytes[..4], &[0x1A, 0x45, 0xDF, 0xA3]);
+
+        // Mismatched MIME or magic bytes rejected
+        assert!(decode_and_verify_clip("bust.gif", "data:image/png;base64,R0lGODlhAQABAAAAAAA7").is_err());
+        assert!(decode_and_verify_clip("bust.gif", "GkXfo59C").is_err());
+        assert!(decode_and_verify_clip("bust.webm", "R0lGODlhAQABAAAAAAA7").is_err());
+
+        // Writes to Desktop when present, else falls back to ~/.slimepulse/exports/
+        let base = std::env::temp_dir().join(format!("slimepulse-clip-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let desktop = base.join("Desktop");
+        let exports = base.join("exports");
+        let saved_fallback = save_clip_to_dirs("bust.gif", &gif_bytes, Some(desktop.clone()), Some(exports.clone())).unwrap();
+        assert_eq!(saved_fallback, exports.join("bust.gif"));
+        assert!(saved_fallback.exists());
+
+        std::fs::create_dir_all(&desktop).unwrap();
+        let saved_desktop = save_clip_to_dirs("bust.webm", &webm_bytes, Some(desktop.clone()), Some(exports)).unwrap();
+        assert_eq!(saved_desktop, desktop.join("bust.webm"));
+        assert!(saved_desktop.exists());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

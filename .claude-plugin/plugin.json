@@ -1,7 +1,7 @@
 {
   "name": "slimepulse",
-  "version": "6.4.1",
-  "description": "3D WebGL2 desktop pet & visual lie-detector for Claude Code with 4-color Truth Core, 12-check verification, file collision detection, dangerous-command guard, and 5-tool stdio MCP server.",
+  "version": "6.5.0",
+  "description": "3D WebGL2 desktop pet & visual lie-detector for Claude Code with 4-color Truth Core, hunk-only secret & vibe-shortcut firewall, cost circuit-breaker, file collision guard, BUSTED cards, and 5-tool stdio MCP server.",
   "author": {
     "name": "waterdolphinkiller",
     "url": "https://github.com/waterdolphinkiller"
@@ -14,6 +14,7 @@
     "desktop-pet",
     "truth-core",
     "guardrails",
+    "secret-scanner",
     "hooks",
     "mcp",
     "webgl2"

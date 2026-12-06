@@ -19,7 +19,7 @@ export interface ScrubResult {
   types: string[];
 }
 
-const SECRET_RULES: Array<{ name: string; pattern: RegExp; replacement: string }> = [
+export const SECRET_RULES: Array<{ name: string; pattern: RegExp; replacement: string }> = [
   {
     name: "PRIVATE_KEY",
     pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
@@ -96,6 +96,23 @@ export function scrubSecrets(raw: string): ScrubResult {
     });
   }
   return { cleaned, count, types: [...types] };
+}
+
+const VIBE_SUPPRESS_RE = /(?:\/\/|\/\*|#)\s*(?:@ts-ignore|@ts-nocheck|eslint-disable(?:-next-line)?|type:\s*ignore)\b|#\[allow\((?:warnings|unused|clippy::all)\)\]/i;
+const VIBE_EMPTY_CATCH_RE = /\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}|\bexcept(?:\s+[^:\n]+)?:\s*pass\b/;
+const VIBE_SKIP_RE = /\b(?:it|test|describe|suite)\.(?:skip|only|todo)\s*\(|@pytest\.mark\.(?:skip|skipif)\b/;
+
+/** Inspects newly added code lines for silent vibe-coding shortcuts (ignores string literals). */
+export function detectVibeShortcuts(addedLines: string[]): string[] {
+  const hits = new Set<string>();
+  for (const raw of addedLines) {
+    const line = String(raw ?? "");
+    const noStrings = line.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+    if (VIBE_SUPPRESS_RE.test(noStrings)) hits.add("suppress_pragma");
+    if (VIBE_EMPTY_CATCH_RE.test(noStrings)) hits.add("empty_catch");
+    if (VIBE_SKIP_RE.test(noStrings)) hits.add("skipped_test");
+  }
+  return [...hits];
 }
 
 // -----------------------------------------------------------------------------
@@ -323,6 +340,8 @@ export interface WeeklyHabitSnapshot {
   guardAlerts: number;
   doomLoopsCaught: number;
   secretsScrubbed: number;
+  vibeShortcuts?: number;
+  secretLeaks?: number;
   bubblesPopped: number;
   peakDayCostUsd: number;
   languages: CodeLanguage[];
@@ -344,6 +363,8 @@ export class MutationTracker {
       guardAlerts: sameWeek ? Math.max(0, Number(initial?.guardAlerts) || 0) : 0,
       doomLoopsCaught: sameWeek ? Math.max(0, Number(initial?.doomLoopsCaught) || 0) : 0,
       secretsScrubbed: sameWeek ? Math.max(0, Number(initial?.secretsScrubbed) || 0) : 0,
+      vibeShortcuts: sameWeek ? Math.max(0, Number(initial?.vibeShortcuts) || 0) : 0,
+      secretLeaks: sameWeek ? Math.max(0, Number(initial?.secretLeaks) || 0) : 0,
       bubblesPopped: sameWeek ? Math.max(0, Number(initial?.bubblesPopped) || 0) : 0,
       peakDayCostUsd: sameWeek ? Math.max(0, Number(initial?.peakDayCostUsd) || 0) : 0,
       languages: sameWeek && Array.isArray(initial?.languages) ? [...new Set(initial.languages)] : [],
@@ -363,6 +384,8 @@ export class MutationTracker {
         guardAlerts: 0,
         doomLoopsCaught: 0,
         secretsScrubbed: 0,
+        vibeShortcuts: 0,
+        secretLeaks: 0,
         bubblesPopped: 0,
         peakDayCostUsd: 0,
         languages: [],
@@ -396,6 +419,8 @@ export class MutationTracker {
     guardAlert?: boolean;
     doomLoop?: boolean;
     secretsScrubbed?: number;
+    vibeShortcut?: boolean;
+    secretLeak?: boolean;
     bubblePopped?: boolean;
     sniperPass?: boolean;
   }): WeeklyHabitSnapshot {
@@ -407,6 +432,8 @@ export class MutationTracker {
     if (opts.guardAlert) this.state.guardAlerts += 1;
     if (opts.doomLoop) this.state.doomLoopsCaught += 1;
     if (opts.secretsScrubbed && opts.secretsScrubbed > 0) this.state.secretsScrubbed += opts.secretsScrubbed;
+    if (opts.vibeShortcut) this.state.vibeShortcuts = (this.state.vibeShortcuts ?? 0) + 1;
+    if (opts.secretLeak) this.state.secretLeaks = (this.state.secretLeaks ?? 0) + 1;
     if (opts.bubblePopped) this.state.bubblesPopped += 1;
     if (opts.sniperPass) this.state.sniperPasses = (this.state.sniperPasses ?? 0) + 1;
     if (opts.dayCostUsd && opts.dayCostUsd > this.state.peakDayCostUsd) {
@@ -461,12 +488,13 @@ export function computeSlimeMutation(
       prism: hasPrism,
     };
   }
-  if (habits.secretsScrubbed >= 1) {
+  const detoxTotal = habits.secretsScrubbed + (habits.secretLeaks ?? 0);
+  if (detoxTotal >= 1) {
     return {
       id: "detox-jelly",
       icon: "🧽",
       title: "DETOX JELLY",
-      subtitle: `${habits.secretsScrubbed} secret${habits.secretsScrubbed > 1 ? "s" : ""} scrubbed`,
+      subtitle: `${detoxTotal} secret${detoxTotal > 1 ? "s" : ""} scrubbed`,
       accent: "#c084fc",
       prism: hasPrism,
     };

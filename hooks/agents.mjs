@@ -95,9 +95,23 @@ export function hookConfig(agent, kind, scriptPath, { block = false } = {}) {
     return { Stop: [{ hooks: [hook] }] }; // Stop hooks take no matcher
   }
   if (kind === 'guard') {
-    if (agent === 'gemini') return { BeforeTool: [{ matcher: 'run_shell_command', hooks: [{ name: 'slimepulse-guard', type: 'command', command: node, timeout: 10000 }] }] };
-    if (agent === 'codex') return { PreToolUse: [{ matcher: '^Bash$', hooks: [{ type: 'command', command: node, timeout: 10, statusMessage: 'SlimePulse guard' }] }] };
-    return { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: node, timeout: 10 }] }] };
+    if (agent === 'gemini') {
+      return {
+        BeforeTool: [
+          { matcher: 'run_shell_command', hooks: [{ name: 'slimepulse-guard', type: 'command', command: node, timeout: 10000 }] },
+          { matcher: 'write_file|replace|edit_file', hooks: [{ name: 'slimepulse-guard-edit', type: 'command', command: node, timeout: 10000 }] },
+        ],
+      };
+    }
+    if (agent === 'codex') {
+      return {
+        PreToolUse: [
+          { matcher: '^Bash$', hooks: [{ type: 'command', command: node, timeout: 10, statusMessage: 'SlimePulse guard' }] },
+          { matcher: '^(?:Write|Edit|MultiEdit|apply_patch)$', hooks: [{ type: 'command', command: node, timeout: 10, statusMessage: 'SlimePulse secret guard' }] },
+        ],
+      };
+    }
+    return { PreToolUse: [{ matcher: 'Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|apply_patch', hooks: [{ type: 'command', command: node, timeout: 10 }] }] };
   }
   const events = agent === 'gemini'
     ? ['SessionStart', 'BeforeAgent', 'BeforeTool', 'AfterTool', 'Notification', 'PreCompress', 'AfterAgent', 'SessionEnd']

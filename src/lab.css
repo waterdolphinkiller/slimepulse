@@ -514,6 +514,11 @@ fieldset.card legend + * {
   padding: 4px 8px;
 }
 
+.seg label.subdued {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 /* sliders */
 .sliders {
   gap: 14px;

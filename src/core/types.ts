@@ -32,6 +32,21 @@ export interface SlimeDNA {
 export type EvidenceConclusion = "green" | "amber" | "gray" | "red";
 export type EvidenceOutcome = "OBSERVED" | "MUTATED" | "VERIFIED_PASS" | "FAILED" | "AMBIGUOUS" | "STALE";
 
+export interface LazyDebtFlags {
+  staleAfterEdit?: boolean;
+  maskedStatus?: boolean;
+  partialRead?: boolean;
+  subagentUnverified?: boolean;
+  vibeShortcut?: boolean;
+  secretLeak?: boolean;
+  unresolvedFailures?: number;
+}
+
+export interface EvidenceFinding {
+  code: string;
+  detail?: string;
+}
+
 export interface EvidencePayload {
   actionKind?: string;
   outcome?: EvidenceOutcome | string;
@@ -43,10 +58,26 @@ export interface EvidencePayload {
   partialRead?: boolean;
   subagent?: boolean;
   subagentUnverified?: boolean;
+  vibeShortcut?: boolean;
+  secretLeak?: boolean;
+  vibeShortcutCount?: number;
+  secretLeakCount?: number;
+  ruleCounts?: Record<string, number>;
+  debtFlags?: LazyDebtFlags;
+  findings?: EvidenceFinding[];
   passedCount?: number | null;
   coveragePercent?: number | null;
   targetHmac?: string;
   issues?: string[];
+}
+
+export interface CostCapEvent {
+  maxSessionUsd: number;
+  persistedMaxUsd: number;
+  envOverride: boolean;
+  sessionId: string | null;
+  sessionCostUsd: number;
+  exceeded: boolean;
 }
 
 export interface SessionRecord {
@@ -113,6 +144,7 @@ export interface AppConfig {
   ecoMode: boolean; // 24 FPS battery-saver mode
   highLoadThreshold: number;
   budgetAlertUsd: number;
+  maxSessionUsd: number;
   autoMeetingStealth: boolean;
   creatorMode: boolean;
   autoNightGlow: boolean;
@@ -149,6 +181,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   ecoMode: false,
   highLoadThreshold: 75,
   budgetAlertUsd: 2.0,
+  maxSessionUsd: 0,
   autoMeetingStealth: true,
   creatorMode: true,
   autoNightGlow: true,

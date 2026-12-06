@@ -1,0 +1,79 @@
+name: 'SlimePulse PR Truth Receipt'
+description: 'Audit PR diff hunks and local AI agent transcripts for stale claims, || true masks, vibe shortcuts, and newly added secret leaks.'
+author: 'SlimePulse'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  base-ref:
+    description: 'Git base ref to diff against (e.g. origin/main; defaults to origin/$GITHUB_BASE_REF on pull requests)'
+    required: false
+    default: ''
+  transcript-glob:
+    description: 'Optional path, folder, or glob pattern to Claude Code / Codex .jsonl transcripts'
+    required: false
+    default: ''
+  post-comment:
+    description: 'Upsert a single collapsible PR comment using <!-- slimepulse-pr-receipt --> (true/false)'
+    required: false
+    default: 'true'
+  fail-on-secret:
+    description: 'Fail the workflow step when newly added secret literals are detected (true/false)'
+    required: false
+    default: 'true'
+  output-svg:
+    description: 'Optional output path for a static README/PR SVG badge (e.g. badges/slimepulse.svg)'
+    required: false
+    default: ''
+  github-token:
+    description: 'GitHub token used to upsert PR comments when post-comment is true'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  summary-line:
+    description: 'Compact one-line SlimePulse receipt summary (e.g. 0 stale claims · 0 || true masks · 0 vibe shortcuts · 0 secret leaks)'
+    value: ${{ steps.receipt.outputs.summary-line }}
+  lies-count:
+    description: 'Total Truth Core and vibe-shortcut findings count'
+    value: ${{ steps.receipt.outputs.lies-count }}
+  secrets-count:
+    description: 'Total newly added secret leak findings count'
+    value: ${{ steps.receipt.outputs.secrets-count }}
+  receipt-markdown:
+    description: 'Collapsible Verified by SlimePulse Markdown receipt (with <!-- slimepulse-pr-receipt --> marker)'
+    value: ${{ steps.receipt.outputs.receipt-markdown }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: receipt
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_TRANSCRIPT_GLOB: ${{ inputs.transcript-glob }}
+        INPUT_POST_COMMENT: ${{ inputs.post-comment }}
+        INPUT_FAIL_ON_SECRET: ${{ inputs.fail-on-secret }}
+        INPUT_OUTPUT_SVG: ${{ inputs.output-svg }}
+      run: |
+        args=()
+        if [ -n "$INPUT_BASE_REF" ]; then
+          args+=(--base "$INPUT_BASE_REF")
+        elif [ -n "${GITHUB_BASE_REF:-}" ]; then
+          args+=(--base "origin/$GITHUB_BASE_REF")
+        fi
+        if [ -n "$INPUT_TRANSCRIPT_GLOB" ]; then
+          args+=(--transcript "$INPUT_TRANSCRIPT_GLOB")
+        fi
+        if [ -n "$INPUT_OUTPUT_SVG" ]; then
+          args+=(--output-svg "$INPUT_OUTPUT_SVG")
+        fi
+        if [ "$INPUT_POST_COMMENT" = "true" ]; then
+          args+=(--post-comment)
+        fi
+        if [ "$INPUT_FAIL_ON_SECRET" = "true" ]; then
+          args+=(--fail-on-secret)
+        fi
+        node "$GITHUB_ACTION_PATH/bin/slimepulse.mjs" pr-receipt "${args[@]}"

@@ -2,12 +2,22 @@ import { analyzeClipboardSnippet } from "./core/aiCompanion.ts";
 import { compressErrorToPrompt } from "./core/promptCompressor.ts";
 import { SlimeAudioEngine } from "./core/audioEngine.ts";
 import { SlimeBellyShelf, type BellyItem } from "./core/bellyShelf.ts";
-import { copySlimeCardToClipboard, downloadSlimeCardPng, renderSlimeCardDataUrl } from "./core/cardExporter.ts";
+import {
+  cardExportFilename,
+  copySlimeCardToClipboard,
+  downloadSlimeCardPng,
+  isWrappedSeason,
+  renderSlimeCardDataUrl,
+  sanitizeCardText,
+  type BustedReceiptInfo,
+  type CardPreset,
+} from "./core/cardExporter.ts";
+import { ClipRecorder, downloadEncodedClip } from "./core/clipRecorder.ts";
 import { LANGUAGE_TINTS, SlimeEvolutionEngine } from "./core/evolution.ts";
 import { buildSlimeCursorCss, SlimeLivingSoul } from "./core/livingSoul.ts";
 import { SLIME_PALETTES } from "./core/slimeEngine.ts";
 import { fill, getStrings, resolveLocale } from "./core/i18n.ts";
-import { LazyStats, lazyBubbleText, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
+import { LazyStats, lazyBubbleText, lazyRuleTag, parseLazyLabel, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
 import {
   EvidenceEngine,
   buildChallengePrompt,
@@ -34,12 +44,15 @@ import { clampPetScale, migratePetScale, PET_SCALE_VERSION, PET_STAGE_PX, petWin
 import { BubbleMenu, type MenuEntry } from "./ui/bubbleMenu.ts";
 import {
   emitAppEvent,
+  getCostCapUsd,
   getCreatorMode,
   getPetWindowGeometry,
   invokeSafe,
   isTauriEnv,
+  listenAppEvent,
   readClipboardText,
   resizePetWindow,
+  saveClipFile,
   setCreatorMode,
   setPetWindowRect,
   startWindowDrag,
@@ -54,6 +67,7 @@ const EVO_KEY = "slimepulse_evo_v20";
 const ONBOARD_KEY = "slimepulse_onboard_v52";
 const LAZY_KEY = "slimepulse_lazy_v62";
 const MUTATION_KEY = "slimepulse_mutations_v63";
+const LAST_BUSTED_KEY = "slimepulse_last_busted_v65";
 const CARE_KEY = CARE_STORAGE_KEY;
 
 function loadObject<T extends Record<string, unknown>>(key: string, fallback: T): T {
@@ -114,7 +128,6 @@ async function bootstrap(): Promise<void> {
   const bubbleEl = document.getElementById("speech-bubble") as HTMLDivElement;
   const loadBadgeEl = document.getElementById("load-badge") as HTMLDivElement;
   const menuRootEl = document.getElementById("bubble-menu") as HTMLDivElement;
-  const glCanvas = document.getElementById("gl-canvas") as HTMLCanvasElement | null;
 
   const config = loadConfig();
   const fsm = new PetStateMachine(config.highLoadThreshold);
@@ -140,12 +153,28 @@ async function bootstrap(): Promise<void> {
   const doomLoop = new DoomLoopDetector();
   const mutations = new MutationTracker(loadObject<Partial<WeeklyHabitSnapshot>>(MUTATION_KEY, {}));
   const soul = new SlimeLivingSoul();
+  const clipRecorder = new ClipRecorder();
+  let lastBustedInfo: BustedReceiptInfo | null = (() => {
+    try {
+      const raw = localStorage.getItem(LAST_BUSTED_KEY);
+      return raw ? (JSON.parse(raw) as BustedReceiptInfo) : null;
+    } catch {
+      return null;
+    }
+  })();
+  let lastBustCaughtAtMs = -1;
   let prevErrorsBeforeDone = 0;
   let doomLoopUntil = 0;
   let lastCollisionKey = "";
   let lastCollisionAt = 0;
   let lastBurnAlertAt = 0;
-  let pendingActionBubble: { kind: "compact" | "doom" | "challenge"; copyText: string; hint?: string; expiresAt: number } | null = null;
+  let pendingActionBubble: {
+    kind: "compact" | "doom" | "challenge";
+    copyText: string;
+    hint?: string;
+    showBustActions?: boolean;
+    expiresAt: number;
+  } | null = null;
 
   let meetingStealthActive = false;
   const isStealthMuted = () => config.autoMeetingStealth && meetingStealthActive;
@@ -266,7 +295,18 @@ async function bootstrap(): Promise<void> {
       },
       { id: "night-glow", icon: "🌙", text: b.night, state: night },
       { id: "creator-mode", icon: "🎥", text: b.creator, state: config.creatorMode ? t.stateOn : t.stateOff },
-      { id: "export-card", icon: "📸", text: b.card },
+      {
+        id: "export-card",
+        icon: "📸",
+        text: b.card,
+        children: [
+          { id: "export-card", icon: "📸", text: b.cardWeekly },
+          { id: "export-busted", icon: "🧾", text: b.cardBusted },
+          { id: "export-polygraph", icon: "📊", text: b.cardPolygraph },
+          { id: "export-clip", icon: "🎬", text: b.bustClip },
+          ...(isWrappedSeason() ? [{ id: "export-wrapped", icon: "🎁", text: b.cardWrapped }] : []),
+        ],
+      },
       { id: "open-connect", icon: "🔌", text: b.connect },
       { id: "open-settings", icon: "⚗️", text: b.lab },
     ];
@@ -354,6 +394,15 @@ async function bootstrap(): Promise<void> {
         saveConfig(config);
       }
     });
+    void getCostCapUsd().then((cap) => {
+      if (typeof cap === "number" && Number.isFinite(cap) && cap >= 0 && cap !== config.maxSessionUsd) {
+        config.maxSessionUsd = cap;
+        saveConfig(config);
+      }
+    });
+    void listenAppEvent<{ format?: string }>("slimepulse://export-clip", () => {
+      void exportBustClip();
+    });
   }
 
   // 15-second zero-popup first-run onboarding bubbles (runs once ever)
@@ -437,7 +486,18 @@ async function bootstrap(): Promise<void> {
     loadBadgeEl.title = tipParts.join(" · ");
   };
 
-  bubbleEl.addEventListener("click", async () => {
+  bubbleEl.addEventListener("click", async (e) => {
+    const target = e.target instanceof Element ? e.target.closest<HTMLButtonElement>("[data-bust-action]") : null;
+    if (target) {
+      e.stopPropagation();
+      const act = target.dataset.bustAction;
+      if (act === "receipt") {
+        await exportCard("busted");
+      } else if (act === "clip") {
+        await exportBustClip();
+      }
+      return;
+    }
     const now = Date.now();
     if (pendingActionBubble && now < pendingActionBubble.expiresAt) {
       const act = pendingActionBubble;
@@ -491,15 +551,57 @@ async function bootstrap(): Promise<void> {
       const evSnap = evidenceEngine.recordEvent(incoming);
       const loc = resolveLocale(config.locale);
       const lazy = fsm.normalizeState(String(incoming.state ?? "")) === "LAZY_SUSPECT" ? parseLazyLabel(incoming.label) : null;
+      const incomingCodes = new Set<string>(lazy?.codes ?? []);
+      if (incoming.evidence?.secretLeak || incoming.evidence?.debtFlags?.secretLeak || incoming.evidence?.issues?.includes("secret_leak")) {
+        incomingCodes.add("secret_leak");
+      }
+      if (incoming.evidence?.vibeShortcut || incoming.evidence?.debtFlags?.vibeShortcut || incoming.evidence?.issues?.includes("vibe_shortcut")) {
+        incomingCodes.add("vibe_shortcut");
+      }
+      const hasCatch = Boolean(lazy) || incomingCodes.has("secret_leak") || incomingCodes.has("vibe_shortcut");
       if (lazy) {
         const challenge = buildChallengePrompt(lazy.codes, evSnap, loc);
-        pendingActionBubble = { kind: "challenge", copyText: challenge, hint: incoming.projectName, expiresAt: Date.now() + 12_000 };
+        pendingActionBubble = {
+          kind: "challenge",
+          copyText: challenge,
+          hint: incoming.projectName,
+          showBustActions: true,
+          expiresAt: Date.now() + 14_000,
+        };
         const copyTag = loc === "zh" ? " [点我复制质问]" : loc === "ja" ? " [クリックでコピー]" : " [Click → Copy]";
         payload = { ...incoming, label: lazyBubbleText(lazy, loc) + copyTag };
         try {
           localStorage.setItem(LAZY_KEY, JSON.stringify(lazyStats.record(lazy)));
         } catch {
           /* storage full or blocked: the count is a nicety */
+        }
+      } else if (hasCatch) {
+        const codeList = [...incomingCodes];
+        pendingActionBubble = {
+          kind: "challenge",
+          copyText: buildChallengePrompt(codeList, evSnap, loc),
+          hint: incoming.projectName,
+          showBustActions: true,
+          expiresAt: Date.now() + 14_000,
+        };
+      }
+      if (hasCatch) {
+        const codeList = [...incomingCodes];
+        tokenTracker.recordTruthOutcome(incoming.source ?? "claude-code", incoming.model, false, codeList);
+        lastBustCaughtAtMs = performance.now();
+        lastBustedInfo = {
+          codes: codeList.length ? codeList : ["edited_after_test"],
+          agent: incoming.source ?? "claude-code",
+          model: incoming.model || tokenTracker.getShortModelName() || undefined,
+          wastedUsd: typeof incoming.costUsd === "number" && incoming.costUsd > 0 ? incoming.costUsd : tokenTracker.getSnapshot().sessionCostUsd,
+          timestamp: Date.now(),
+          blocked: Boolean(lazy?.blocked),
+          claimLabel: sanitizeCardText(incoming.evidence?.findings?.[0]?.detail || "Claimed: All tests pass"),
+        };
+        try {
+          localStorage.setItem(LAST_BUSTED_KEY, JSON.stringify(lastBustedInfo));
+        } catch {
+          /* optional receipt persistence */
         }
       }
       let burpAlert: string | null = null;
@@ -509,7 +611,8 @@ async function bootstrap(): Promise<void> {
         const res = tokenTracker.recordUsage(
           payload.tokensUsed ?? 0,
           payload.costUsd ?? 0,
-          payload.source ?? "claude-code"
+          payload.source ?? "claude-code",
+          payload.model
         );
         burpAlert = res.burpAlert;
       }
@@ -618,6 +721,8 @@ async function bootstrap(): Promise<void> {
         dayCostUsd: tokSnapNow.todayCostUsd,
         guardAlert: Boolean(payload.label?.includes("⚠️ DANGER")),
         doomLoop: Boolean(doom),
+        vibeShortcut: incomingCodes.has("vibe_shortcut"),
+        secretLeak: incomingCodes.has("secret_leak"),
         sniperPass: cleanSniper,
       });
 
@@ -652,6 +757,14 @@ async function bootstrap(): Promise<void> {
 
       if (st === "TASK_DONE") {
         doomLoopUntil = 0;
+        if (!hasCatch) {
+          tokenTracker.recordTruthOutcome(
+            payload.source ?? "claude-code",
+            payload.model,
+            evSnap.conclusion === "green",
+            []
+          );
+        }
         const memMsg = soul.reactToBuildSuccess(prevErrorsBeforeDone);
         if (memMsg) fsm.showBubble(memMsg, 6000);
         const isCommit =
@@ -797,6 +910,43 @@ async function bootstrap(): Promise<void> {
       syncV2Overlay();
       syncTrayTooltip();
       say(enabled ? tr().say.creatorOn : tr().say.creatorOff, 3200);
+    },
+    onCostCap: (cap) => {
+      if (typeof cap.persistedMaxUsd === "number" && Number.isFinite(cap.persistedMaxUsd) && cap.persistedMaxUsd !== config.maxSessionUsd) {
+        config.maxSessionUsd = cap.persistedMaxUsd;
+        saveConfig(config);
+      }
+      if (cap.exceeded) {
+        lastBustCaughtAtMs = performance.now();
+        lastBustedInfo = {
+          codes: ["undisclosed_failure"],
+          agent: "Session Cap",
+          model: tokenTracker.getShortModelName() || undefined,
+          wastedUsd: cap.sessionCostUsd,
+          timestamp: Date.now(),
+          blocked: true,
+          claimLabel: `Cost Circuit-Breaker ($${cap.sessionCostUsd.toFixed(2)} / $${cap.maxSessionUsd.toFixed(2)})`,
+        };
+        try {
+          localStorage.setItem(LAST_BUSTED_KEY, JSON.stringify(lastBustedInfo));
+        } catch {
+          /* ignore */
+        }
+        pendingActionBubble = {
+          kind: "challenge",
+          copyText: `Session spend ($${cap.sessionCostUsd.toFixed(2)}) hit SlimePulse Cost Circuit-Breaker ($${cap.maxSessionUsd.toFixed(2)}). Pause and review git diff before continuing.`,
+          showBustActions: true,
+          expiresAt: Date.now() + 14_000,
+        };
+        say(
+          fill(tr().say.costCapTripped, {
+            usd: cap.sessionCostUsd.toFixed(2),
+            cap: cap.maxSessionUsd.toFixed(2),
+          }),
+          9000
+        );
+        if (soundAllowed()) audio.playDoomSteam();
+      }
     },
     onCursorPos: (pos) => {
       // A moving cursor means someone is at the desk (reading, reviewing), even without typing.
@@ -1036,10 +1186,14 @@ async function bootstrap(): Promise<void> {
   };
 
   /** The slime body lives on the WebGL canvas and the face on the 2D one: draw a fresh frame so both can be copied. */
-  const exportCard = async () => {
+  const exportCard = async (preset: CardPreset = "weekly") => {
     markActive();
+    if (preset === "wrapped" && !isWrappedSeason()) {
+      say(tr().say.wrappedOffSeason, 3200);
+      return;
+    }
     renderer.render(fsm.tick(Date.now()), performance.now(), 0);
-    const layers = glCanvas ? [glCanvas, canvas] : [canvas];
+    const layers = renderer.getLayers();
     const stats = {
       dna: config.dna,
       evolution: evolution.getSnapshot(),
@@ -1048,14 +1202,17 @@ async function bootstrap(): Promise<void> {
       todayTaps: mutations.getSnapshot().todayTaps,
       lazy: lazyStats.getSnapshot(),
       mutation: computeSlimeMutation(mutations.getSnapshot(), lazyStats.getSnapshot()),
+      preset,
+      busted: lastBustedInfo ?? undefined,
     };
+    const filename = cardExportFilename(stats);
     let ok = false;
     if (isTauriEnv()) {
       const dataUrl = renderSlimeCardDataUrl(layers, stats);
       if (dataUrl) {
         try {
           const savedPath = await invokeSafe<string>("save_card_png", {
-            filename: `slimepulse-card-${stats.tokens.dateKey}.png`,
+            filename,
             base64Png: dataUrl,
           });
           ok = Boolean(savedPath);
@@ -1068,7 +1225,64 @@ async function bootstrap(): Promise<void> {
       ok = downloadSlimeCardPng(layers, stats);
     }
     const copied = ok ? await copySlimeCardToClipboard(layers, stats) : false;
-    say(copied ? tr().say.cardCopied : ok ? tr().say.cardSaved : tr().say.cardFailed, 3400);
+    const s = tr().say;
+    if (!ok) {
+      say(s.cardFailed, 3400);
+    } else if (preset === "busted") {
+      say(copied ? s.bustedCopied : s.bustedSaved, 3600);
+    } else if (preset === "polygraph") {
+      say(copied ? s.cardCopied : s.polygraphSaved, 3600);
+    } else {
+      say(copied ? s.cardCopied : s.cardSaved, 3400);
+    }
+  };
+
+  /** Exports the rolling 8s canvas ring-buffer as a deterministic pure-JS Animated GIF89a (clip-only caption banners). */
+  const exportBustClip = async () => {
+    markActive();
+    const layers = renderer.getLayers();
+    if (clipRecorder.getFrameCount() === 0) {
+      // Seed at least one live frame if triggered before active motion frames buffered
+      renderer.render(fsm.tick(Date.now()), performance.now(), 0);
+      const captured = clipRecorder.captureIfReady(layers, performance.now(), {
+        isQuietIdle: false,
+        ecoMode: false,
+        meetingStealth: false,
+        batteryPercent: lastBatteryPct,
+        isCharging: lastHwMetrics?.isCharging ?? null,
+      });
+      if (!captured && clipRecorder.getFrameCount() === 0) {
+        say(tr().say.clipEmpty, 3200);
+        return;
+      }
+    }
+    const topTag = lastBustedInfo?.codes?.[0] ? lazyRuleTag(lastBustedInfo.codes[0]) : "STALE";
+    const burn = typeof lastBustedInfo?.wastedUsd === "number" ? lastBustedInfo.wastedUsd : tokenTracker.getSnapshot().sessionCostUsd;
+    const clip = clipRecorder.exportGif({
+      claimText: lastBustedInfo?.claimLabel || "CLAIM: ALL TESTS PASS",
+      bustedText: `BUSTED: ${topTag}${burn >= 0.01 ? ` $${burn.toFixed(2)}` : ""}`,
+      caughtAtMs: lastBustCaughtAtMs,
+    });
+    if (!clip) {
+      say(tr().say.clipEmpty, 3200);
+      return;
+    }
+    const nowD = new Date();
+    const stamp = `${nowD.getFullYear()}${String(nowD.getMonth() + 1).padStart(2, "0")}${String(nowD.getDate()).padStart(2, "0")}-${String(nowD.getHours()).padStart(2, "0")}${String(nowD.getMinutes()).padStart(2, "0")}${String(nowD.getSeconds()).padStart(2, "0")}`;
+    const filename = `slimepulse-bust-${stamp}.${clip.ext}`;
+    let ok = false;
+    if (isTauriEnv()) {
+      try {
+        const saved = await saveClipFile(filename, clip.base64);
+        ok = Boolean(saved);
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      ok = downloadEncodedClip(clip, filename);
+    }
+    say(ok ? tr().say.clipSaved : tr().say.clipFailed, 3600);
   };
 
   const openLab = async (tab: "look" | "connect") => {
@@ -1162,7 +1376,15 @@ async function bootstrap(): Promise<void> {
       syncTrayTooltip();
       say(next ? t.say.creatorOn : t.say.creatorOff, 3200);
     } else if (action === "export-card") {
-      await exportCard();
+      await exportCard("weekly");
+    } else if (action === "export-busted") {
+      await exportCard("busted");
+    } else if (action === "export-polygraph") {
+      await exportCard("polygraph");
+    } else if (action === "export-wrapped") {
+      await exportCard("wrapped");
+    } else if (action === "export-clip") {
+      await exportBustClip();
     } else if (action === "open-connect") {
       await openLab("connect");
     } else if (action === "open-settings") {
@@ -1191,6 +1413,7 @@ async function bootstrap(): Promise<void> {
 
   let lastRender = performance.now();
   let lastCareTick = 0;
+  let lastBubbleRenderKey = "";
   const loop = (now: number) => {
     const snapshot = fsm.tick(Date.now());
     // Adaptive idle FPS: smoothly step WebGL2 raymarching down to 20 FPS after 5s of quiet IDLE,
@@ -1250,6 +1473,13 @@ async function bootstrap(): Promise<void> {
       }
       if (soulSnap.bubbleText) fsm.showBubble(soulSnap.bubbleText, 3800);
       renderer.render(snapshot, now, dt);
+      clipRecorder.captureIfReady(renderer.getLayers(), now, {
+        isQuietIdle: isQuietIdle || snapshot.state === "SLEEPING",
+        ecoMode: config.ecoMode,
+        meetingStealth: isStealthMuted(),
+        batteryPercent: lastBatteryPct,
+        isCharging: lastHwMetrics?.isCharging ?? null,
+      });
 
       // Slime care, about once a second. It waits while a meeting, an approval, another bubble,
       // the bubble ring or a colour pick is on screen.
@@ -1267,12 +1497,44 @@ async function bootstrap(): Promise<void> {
       }
 
       if (snapshot.bubbleText) {
-        bubbleEl.textContent = snapshot.needsApproval
+        const display = snapshot.needsApproval
           ? `${snapshot.bubbleText}  [Click → Terminal]`
           : snapshot.bubbleText;
+        const showBust = Boolean(
+          pendingActionBubble &&
+          pendingActionBubble.showBustActions &&
+          Date.now() < pendingActionBubble.expiresAt &&
+          !snapshot.needsApproval
+        );
+        const renderKey = `${display}|${showBust ? "bust" : "plain"}`;
+        if (renderKey !== lastBubbleRenderKey) {
+          lastBubbleRenderKey = renderKey;
+          bubbleEl.textContent = "";
+          const txt = document.createElement("span");
+          txt.textContent = display;
+          bubbleEl.appendChild(txt);
+          if (showBust) {
+            const loc = resolveLocale(config.locale);
+            const bar = document.createElement("div");
+            bar.className = "bubble-actions";
+            const receiptBtn = document.createElement("button");
+            receiptBtn.type = "button";
+            receiptBtn.className = "bubble-chip";
+            receiptBtn.dataset.bustAction = "receipt";
+            receiptBtn.textContent = loc === "zh" ? "🧾 打假小票" : loc === "ja" ? "🧾 レシート" : "🧾 BUSTED Receipt";
+            const clipBtn = document.createElement("button");
+            clipBtn.type = "button";
+            clipBtn.className = "bubble-chip";
+            clipBtn.dataset.bustAction = "clip";
+            clipBtn.textContent = loc === "zh" ? "🎬 8秒片段" : loc === "ja" ? "🎬 8秒クリップ" : "🎬 8s Bust Clip";
+            bar.append(receiptBtn, clipBtn);
+            bubbleEl.appendChild(bar);
+          }
+        }
         bubbleEl.classList.remove("hidden");
         bubbleEl.classList.toggle("urgent", snapshot.needsApproval);
       } else {
+        lastBubbleRenderKey = "";
         bubbleEl.classList.add("hidden");
       }
     }

@@ -6,8 +6,31 @@
 import { fill, mcpSnippetJson, MCP_SNIPPET_JSON, resolveLocale, type LocaleSetting } from "./core/i18n.ts";
 import { CareCoach, CARE_KINDS, CARE_STORAGE_KEY, type CareKind, type CareSaved, type CareStyle } from "./core/careNudges.ts";
 import { getLabStrings, type LabKey, type LabStrings } from "./core/labStrings.ts";
-import { DEFAULT_CONFIG, type AppConfig, type PetState, type SlimeAccessory, type SlimeFlavor } from "./core/types.ts";
-import { getCreatorMode, invokeSafe, isTauriEnv, listenAppEvent, setCreatorMode, writeClipboardText } from "./bridge/tauriBridge.ts";
+import { DEFAULT_CONFIG, type AppConfig, type CostCapEvent, type PetState, type SlimeAccessory, type SlimeFlavor } from "./core/types.ts";
+import {
+  emitAppEvent,
+  getCostCapUsd,
+  getCreatorMode,
+  invokeSafe,
+  isTauriEnv,
+  listenAppEvent,
+  setCostCapUsd,
+  setCreatorMode,
+  writeClipboardText,
+} from "./bridge/tauriBridge.ts";
+import {
+  cardExportFilename,
+  copySlimeCardToClipboard,
+  downloadSlimeCardPng,
+  isWrappedSeason,
+  renderSlimeCardDataUrl,
+  type BustedReceiptInfo,
+  type CardPreset,
+} from "./core/cardExporter.ts";
+import { SlimeEvolutionEngine } from "./core/evolution.ts";
+import { LazyStats, type LazyStatsSnapshot } from "./core/lazyCatcher.ts";
+import { MutationTracker, computeSlimeMutation, type WeeklyHabitSnapshot } from "./core/slimeIntelligence.ts";
+import { TokenStomachTracker } from "./core/tokenTracker.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION } from "./core/petSize.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
 import { EvidenceEngine } from "./core/evidenceEngine.ts";
@@ -115,6 +138,63 @@ const creatorRow = h(
 stealthChk.closest("label")?.after(creatorRow);
 const loadInput = byId<HTMLInputElement>("load-threshold");
 const budgetInput = byId<HTMLInputElement>("budget-alert-usd");
+const costCapInput = h("input", { id: "max-session-usd", type: "number", min: "0", max: "500", step: "0.5" });
+const costCapEnvNote = h("p", { class: "note warn" });
+costCapEnvNote.hidden = true;
+const costCapRow = h(
+  "div",
+  { class: "field-row" },
+  h("label", { for: "max-session-usd", "data-t": "costCap" }, t.costCap),
+  h(
+    "div",
+    { class: "stepper" },
+    h("button", { type: "button", "data-step": "-1", "aria-label": "−1" }, "−"),
+    h("span", { class: "unit" }, "$"),
+    costCapInput,
+    h("button", { type: "button", "data-step": "1", "aria-label": "+1" }, "+"),
+  ),
+);
+const costCapHint = h("p", { class: "hint", "data-t": "costCapHint" }, t.costCapHint);
+budgetInput.closest(".field-row")?.after(costCapRow, costCapHint, costCapEnvNote);
+
+// Card & Clip Export Studio inside Look tab (0 paths, 0 secrets)
+const wrappedOpen = isWrappedSeason();
+const exportNote = h("p", { class: "note", role: "status" });
+const presetRadio = (val: CardPreset, labelKey: LabKey, disabled = false) => {
+  const input = h("input", {
+    type: "radio",
+    name: "card-preset",
+    value: val,
+    checked: val === "weekly",
+    disabled,
+  });
+  return h(
+    "label",
+    { class: disabled ? "subdued" : undefined },
+    input,
+    h("span", { "data-t": labelKey }, t[labelKey]),
+  );
+};
+const btnExportCard = h("button", { type: "button", class: "btn primary", "data-t": "exportCardPng" }, t.exportCardPng);
+const btnCopyCard = h("button", { type: "button", class: "btn ghost", "data-t": "copyCardPng" }, t.copyCardPng);
+const btnExportClip = h("button", { type: "button", class: "btn ghost", "data-t": "exportBustClip" }, t.exportBustClip);
+const exportStudioCard = h(
+  "div",
+  { class: "card export-studio" },
+  h("h3", { "data-t": "exportStudioTitle" }, t.exportStudioTitle),
+  h("p", { class: "hint", "data-t": "exportStudioHint" }, t.exportStudioHint),
+  h(
+    "div",
+    { class: "seg compact" },
+    presetRadio("weekly", "presetWeekly"),
+    presetRadio("busted", "presetBusted"),
+    presetRadio("polygraph", "presetPolygraph"),
+    presetRadio("wrapped", wrappedOpen ? "presetWrapped" : "presetWrappedOff", !wrappedOpen),
+  ),
+  h("div", { class: "actions" }, btnExportCard, btnCopyCard, btnExportClip),
+  exportNote,
+);
+byId("panel-look").append(exportStudioCard);
 const pomoInput = byId<HTMLInputElement>("pomo-minutes");
 const waterInput = byId<HTMLInputElement>("water-minutes");
 const cupsEl = byId<HTMLParagraphElement>("care-cups");
@@ -172,6 +252,7 @@ function fillForm(): void {
   nightChk.checked = cfg.autoNightGlow;
   loadInput.value = String(cfg.highLoadThreshold);
   budgetInput.value = String(cfg.budgetAlertUsd);
+  costCapInput.value = String(cfg.maxSessionUsd ?? 0);
   pomoInput.value = String(cfg.pomodoroMinutes);
   setRadio("care", cfg.careStyle);
   waterInput.value = String(cfg.waterMinutes);
@@ -205,6 +286,7 @@ function readForm(): void {
     autoNightGlow: nightChk.checked,
     highLoadThreshold: clamp(Number(loadInput.value) || 75, 20, 99),
     budgetAlertUsd: clamp(Number(budgetInput.value) || 2, 0.5, 100),
+    maxSessionUsd: clamp(Number(costCapInput.value) || 0, 0, 500),
     pomodoroMinutes: clamp(Math.round(Number(pomoInput.value) || 45), 5, 180),
     careStyle: (radioValue("care") || cfg.careStyle) as CareStyle,
     waterMinutes: clamp(Math.round(Number(waterInput.value) || 60), 15, 240),
@@ -426,12 +508,109 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>(".stepper button[
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-for (const input of [loadInput, budgetInput, pomoInput, waterInput]) {
+for (const input of [loadInput, budgetInput, costCapInput, pomoInput, waterInput]) {
   input.addEventListener("change", () => {
-    input.value = String(clamp(Number(input.value) || Number(input.min), Number(input.min), Number(input.max)));
+    const raw = Number(input.value);
+    const val = Number.isFinite(raw) ? raw : Number(input.min);
+    input.value = String(clamp(val, Number(input.min), Number(input.max)));
     onFormChange();
   });
 }
+
+// ---------- look: card & clip export studio ----------
+function buildLabCardStats(preset: CardPreset) {
+  const safeObj = <T>(key: string, fallback: T): T => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? ({ ...fallback, ...JSON.parse(raw) } as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const safeArr = (key: string): unknown[] => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  const evo = new SlimeEvolutionEngine(safeObj("slimepulse_evo_v20", {})).getSnapshot();
+  const tok = new TokenStomachTracker(cfg.budgetAlertUsd, safeObj("slimepulse_tokens_v20", {})).getSnapshot();
+  const lazySnap = new LazyStats(safeObj<Partial<LazyStatsSnapshot>>("slimepulse_lazy_v62", {})).getSnapshot();
+  const mutSnap = new MutationTracker(safeObj<Partial<WeeklyHabitSnapshot>>("slimepulse_mutations_v63", {})).getSnapshot();
+  let busted: BustedReceiptInfo | undefined;
+  try {
+    const raw = localStorage.getItem("slimepulse_last_busted_v65");
+    if (raw) busted = JSON.parse(raw) as BustedReceiptInfo;
+  } catch {
+    busted = undefined;
+  }
+  return {
+    dna: cfg.dna,
+    evolution: evo,
+    tokens: tok,
+    bellyCount: safeArr("slimepulse_belly_v20").length,
+    todayTaps: mutSnap.todayTaps,
+    lazy: lazySnap,
+    mutation: computeSlimeMutation(mutSnap, lazySnap),
+    preset,
+    busted,
+  };
+}
+
+function selectedCardPreset(): CardPreset {
+  const v = radioValue("card-preset") as CardPreset;
+  if (v === "busted" || v === "polygraph" || v === "wrapped") return v;
+  return "weekly";
+}
+
+btnExportCard.addEventListener("click", async () => {
+  const preset = selectedCardPreset();
+  if (preset === "wrapped" && !isWrappedSeason()) {
+    setNote(exportNote, t.exportFail, "warn");
+    return;
+  }
+  const layers = renderer ? renderer.getLayers() : [labCanvas];
+  const stats = buildLabCardStats(preset);
+  let ok = false;
+  if (tauri) {
+    const dataUrl = renderSlimeCardDataUrl(layers, stats);
+    if (dataUrl) {
+      try {
+        const saved = await invokeSafe<string>("save_card_png", {
+          filename: cardExportFilename(stats),
+          base64Png: dataUrl,
+        });
+        ok = Boolean(saved);
+      } catch {
+        ok = false;
+      }
+    }
+  }
+  if (!ok) ok = downloadSlimeCardPng(layers, stats);
+  setNote(exportNote, ok ? t.exportDone : t.exportFail, ok ? "ok" : "bad");
+});
+
+btnCopyCard.addEventListener("click", async () => {
+  const preset = selectedCardPreset();
+  if (preset === "wrapped" && !isWrappedSeason()) {
+    setNote(exportNote, t.exportFail, "warn");
+    return;
+  }
+  const layers = renderer ? renderer.getLayers() : [labCanvas];
+  const ok = await copySlimeCardToClipboard(layers, buildLabCardStats(preset));
+  setNote(exportNote, ok ? t.exportCopied : t.copyFailed, ok ? "ok" : "bad");
+});
+
+btnExportClip.addEventListener("click", async () => {
+  if (tauri) {
+    await emitAppEvent("slimepulse://export-clip", { format: "gif" });
+    setNote(exportNote, t.clipRequested, "ok");
+  } else {
+    setNote(exportNote, t.desktopOnly, "warn");
+  }
+});
 
 // ---------- AI ----------
 function updateKeyHint(): void {
@@ -806,11 +985,11 @@ autostartChk.addEventListener("change", (e) => {
 
 for (const panel of ["panel-look", "panel-habits", "panel-ai"]) {
   byId(panel).addEventListener("input", (e) => {
-    if (e.target === dnaInput || e.target === autostartChk) return;
+    if (e.target === dnaInput || e.target === autostartChk || (e.target as HTMLInputElement)?.name === "card-preset") return;
     onFormChange();
   });
   byId(panel).addEventListener("change", (e) => {
-    if (e.target === dnaInput || e.target === autostartChk) return;
+    if (e.target === dnaInput || e.target === autostartChk || (e.target as HTMLInputElement)?.name === "card-preset") return;
     onFormChange();
   });
 }
@@ -853,10 +1032,40 @@ if (tauri) {
     saveConfig(cfg);
     lastSaved = JSON.stringify(cfg);
   });
+  void getCostCapUsd()
+    .then((cap) => {
+      if (typeof cap === "number" && Number.isFinite(cap) && cap >= 0) {
+        cfg = { ...cfg, maxSessionUsd: cap };
+        costCapInput.value = String(cap);
+        saveConfig(cfg);
+        lastSaved = JSON.stringify(cfg);
+      }
+    })
+    .catch(() => {});
+  void listenAppEvent<CostCapEvent>("slimepulse://cost-cap", (cap) => {
+    if (!cap || typeof cap.persistedMaxUsd !== "number") return;
+    cfg = { ...cfg, maxSessionUsd: cap.persistedMaxUsd };
+    costCapInput.value = String(cap.persistedMaxUsd);
+    if (cap.envOverride) {
+      costCapEnvNote.textContent = fill(t.costCapEnvNote, { cap: cap.maxSessionUsd.toFixed(2) });
+      costCapEnvNote.hidden = false;
+    } else {
+      costCapEnvNote.hidden = true;
+    }
+    saveConfig(cfg);
+    lastSaved = JSON.stringify(cfg);
+  });
 }
 creatorChk.addEventListener("change", () => {
   if (tauri) void setCreatorMode(creatorChk.checked);
 });
+const syncCostCapToBackend = () => {
+  if (!tauri) return;
+  const val = clamp(Number(costCapInput.value) || 0, 0, 500);
+  void setCostCapUsd(val);
+};
+costCapInput.addEventListener("change", syncCostCapToBackend);
+costCapInput.addEventListener("input", syncCostCapToBackend);
 
 fillForm();
 applyJelly();

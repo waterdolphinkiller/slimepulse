@@ -1,16 +1,19 @@
-# Homebrew Cask template for macOS one-liner installation:
-#   brew install --cask --no-quarantine waterdolphinkiller/tap/slimepulse
+# Homebrew Cask for SlimePulse (macOS Universal: Apple Silicon & Intel)
+# Tap repo: https://github.com/waterdolphinkiller/homebrew-tap (Casks/slimepulse.rb)
+# Install:
+#   brew tap waterdolphinkiller/tap
+#   brew install --cask slimepulse
 #
-# Publish to https://github.com/waterdolphinkiller/homebrew-tap at Casks/slimepulse.rb
-# and update `version` + `sha256` from SHA256SUMS.txt on each GitHub Release.
+# Release automation injects the real DMG `version` and `sha256` from SHA256SUMS.txt
+# via `node scripts/update-package-manifests.mjs`.
 
 cask "slimepulse" do
-  version "6.4.1"
-  sha256 :no_check
+  version "6.5.0"
+  sha256 "REPLACE_WITH_RELEASE_SHA256"
 
   url "https://github.com/waterdolphinkiller/slimepulse/releases/download/v#{version}/SlimePulse_#{version}_universal.dmg"
   name "SlimePulse"
-  desc "3D optical jelly desktop pet for Claude Code, Codex CLI, Cursor, Windsurf & Antigravity"
+  desc "3D optical jelly desktop pet and visual lie-detector for AI coding agents"
   homepage "https://waterdolphinkiller.github.io/slimepulse/"
 
   livecheck do
@@ -19,6 +22,12 @@ cask "slimepulse" do
   end
 
   app "SlimePulse.app"
+
+  caveats <<~EOS
+    SlimePulse is not signed or notarized with a paid Apple Developer ID certificate yet.
+    If macOS warns on first launch or says the app is damaged, clear the quarantine attribute once:
+      xattr -cr /Applications/SlimePulse.app
+  EOS
 
   zap trash: [
     "~/.slimepulse",

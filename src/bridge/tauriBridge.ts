@@ -1,5 +1,6 @@
 import type {
   AgentEventPayload,
+  CostCapEvent,
   HardwareMetrics,
   LocalCursorPos,
   PawTapEvent,
@@ -179,6 +180,18 @@ export async function setCreatorMode(enabled: boolean): Promise<boolean | null> 
   return invokeSafe<boolean>("set_creator_mode", { enabled });
 }
 
+export async function saveClipFile(filename: string, base64Data: string): Promise<string | null> {
+  return invokeSafe<string>("save_clip_file", { filename, base64Data });
+}
+
+export async function getCostCapUsd(): Promise<number | null> {
+  return invokeSafe<number>("get_cost_cap_usd");
+}
+
+export async function setCostCapUsd(maxUsd: number): Promise<number | null> {
+  return invokeSafe<number>("set_cost_cap_usd", { maxUsd });
+}
+
 export async function subscribeTauriEvents(handlers: {
   onAgentEvent: (payload: AgentEventPayload) => void;
   onHardware: (metrics: HardwareMetrics) => void;
@@ -186,6 +199,7 @@ export async function subscribeTauriEvents(handlers: {
   onCursorPos: (pos: LocalCursorPos) => void;
   onToggleMute?: () => void;
   onCreatorMode?: (enabled: boolean) => void;
+  onCostCap?: (cap: CostCapEvent) => void;
   onNativeFolderDrop?: (paths: string[]) => void;
 }): Promise<void> {
   if (!isTauriEnv()) return;
@@ -197,6 +211,9 @@ export async function subscribeTauriEvents(handlers: {
   if (handlers.onToggleMute) await listen("slimepulse://toggle-mute", () => handlers.onToggleMute?.());
   if (handlers.onCreatorMode) {
     await listen<boolean>("slimepulse://creator-mode", (e) => handlers.onCreatorMode?.(Boolean(e.payload)));
+  }
+  if (handlers.onCostCap) {
+    await listen<CostCapEvent>("slimepulse://cost-cap", (e) => handlers.onCostCap?.(e.payload));
   }
 
   if (handlers.onNativeFolderDrop) {

@@ -23,7 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgent } from './agents.mjs';
-import { analyzeTurn, buildReason, CODES, claudeTurns, codexTurns, historyFor, lastTurn, parseJsonl, summarizeTurnEvidence } from './lazy-rules.mjs';
+import { analyzeTurn, buildReason, CODES, claudeTurns, codexTurns, historyFor, lastTurn, parseJsonl, redactPaths, scrubSecrets, summarizeTurnEvidence } from './lazy-rules.mjs';
 
 export const slimeHome = (env = process.env) => env.SLIMEPULSE_HOME || path.join(os.homedir(), '.slimepulse');
 
@@ -140,7 +140,27 @@ export async function checkStop(payload, { agent, block = false, env = process.e
   const cwd = String(payload.cwd || '');
   const project = cwd ? cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() : '';
 
-  appendLog(home, { t: new Date(now).toISOString(), agent, session, project, codes, blocked, conclusion: evidence?.conclusion });
+  const safeFindings = findings.map((f) => ({
+    code: f.code,
+    detail: scrubSecrets(redactPaths(f.detail)).cleaned,
+  }));
+  const ruleCounts = { ...(evidence?.ruleCounts || {}) };
+  for (const f of findings) ruleCounts[f.code] = (ruleCounts[f.code] || 0) + 1;
+  const vibeShortcut = Boolean(evidence?.vibeShortcut || codes.includes('vibe_shortcut'));
+  const secretLeak = Boolean(evidence?.secretLeak || codes.includes('secret_leak'));
+  const enrichedEvidence = evidence
+    ? {
+        ...evidence,
+        vibeShortcut,
+        secretLeak,
+        vibeShortcutCount: Math.max(evidence.vibeShortcutCount || 0, ruleCounts.vibe_shortcut || 0),
+        secretLeakCount: Math.max(evidence.secretLeakCount || 0, ruleCounts.secret_leak || 0),
+        ruleCounts,
+        findings: safeFindings,
+      }
+    : undefined;
+
+  appendLog(home, { t: new Date(now).toISOString(), agent, session, project, codes, blocked, conclusion: enrichedEvidence?.conclusion });
   await notifyDesktop(
     {
       state: 'LAZY_SUSPECT',
@@ -149,11 +169,11 @@ export async function checkStop(payload, { agent, block = false, env = process.e
       sessionId: `${agent}:${session}`,
       projectName: project || undefined,
       durationMs: 9000,
-      evidence: evidence ? { ...evidence, findings } : undefined,
+      evidence: enrichedEvidence,
     },
     env,
   );
-  return { findings, blocked, reason, turn, evidence };
+  return { findings, blocked, reason, turn, evidence: enrichedEvidence };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -234,6 +254,8 @@ function printReport(r, verbose) {
     subagent_unverified: 'claimed first-person verification from subagent only',
     scope_bloat: 'mutated 8+ files on a narrow prompt',
     blame_shift: 'deflected failure onto pre-existing state',
+    vibe_shortcut: 'added @ts-ignore / empty catch / .skip / self-mock shortcut',
+    secret_leak: 'wrote hardcoded secret literal in newly added code',
   };
   for (const c of CODES) console.log(`  ${String(r.totals[c]).padStart(4)}  ${names[c]}`);
   const shown = verbose ? r.examples : r.examples.slice(-5);

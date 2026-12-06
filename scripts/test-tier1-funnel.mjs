@@ -6,7 +6,7 @@
  *   2. hooks/relay-event.mjs git commit|push|pr hints & normalized file_path contract
  *   3. site/index.html browser-local AI Lie & Secret Auditor parity + Zero-Leak PNG card redaction
  *   4. bin/slimepulse.mjs zero-dep CLI (audit, install, doctor) + package.json bin wiring
- *   5. Docs parity (6.4.1, zero-clone npx github: invocation without misrepresenting npm)
+ *   5. Docs parity (6.5.0, zero-clone npx github: invocation without misrepresenting npm)
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -317,7 +317,7 @@ test('package.json wires bin.slimepulse cleanly and bin/slimepulse.mjs runs audi
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.bin?.slimepulse, './bin/slimepulse.mjs');
   assert.equal(pkg.private, true);
-  assert.equal(pkg.version, '6.4.1');
+  assert.equal(pkg.version, '6.5.0');
 
   const binPath = path.join(ROOT, 'bin/slimepulse.mjs');
   const binSrc = fs.readFileSync(binPath, 'utf8');
@@ -367,7 +367,7 @@ test('package.json wires bin.slimepulse cleanly and bin/slimepulse.mjs runs audi
 
   const doctorRes = spawnSync(process.execPath, [binPath, 'doctor'], { encoding: 'utf8' });
   assert.equal(doctorRes.status, 0);
-  assert.match(doctorRes.stdout, /SlimePulse v6\.4\.1 Doctor/);
+  assert.match(doctorRes.stdout, /SlimePulse v6\.5\.0 Doctor/);
 
   const installHelp = spawnSync(process.execPath, [binPath, 'install', '--help'], { encoding: 'utf8' });
   assert.equal(installHelp.status, 0);
@@ -378,10 +378,10 @@ test('package.json wires bin.slimepulse cleanly and bin/slimepulse.mjs runs audi
 // 5. Documentation & Version Integrity
 // ---------------------------------------------------------------------------------------------
 
-test('README.md, README_ZH.md and site/llms.txt keep v6.4.1 parity and accurate npx github: invocation', () => {
+test('README.md, README_ZH.md and site/llms.txt keep v6.5.0 parity and accurate npx github: invocation', () => {
   for (const rel of ['README.md', 'README_ZH.md', 'site/llms.txt']) {
     const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert.ok(txt.includes('6.4.1'), `${rel} missing 6.4.1 version parity`);
+    assert.ok(txt.includes('6.5.0'), `${rel} missing 6.5.0 version parity`);
     assert.ok(txt.includes('npx github:waterdolphinkiller/slimepulse audit'), `${rel} must document exact working npx github: invocation`);
     assert.equal(/\bnpx slimepulse\b/.test(txt), false, `${rel} must not claim unpublished npx slimepulse is live on npm`);
   }

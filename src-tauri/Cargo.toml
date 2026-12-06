@@ -1,6 +1,6 @@
 [package]
 name = "slimepulse"
-version = "6.4.1"
+version = "6.5.0"
 description = "Pure-code 60 FPS optical translucent jelly slime companion (<10MB) for Claude Code, Cursor & AI agents with multi-session mitosis, click-to-focus terminal, and CPU/GPU load monitoring."
 authors = ["SlimePulse Contributors"]
 license = "MIT"

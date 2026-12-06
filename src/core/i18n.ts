@@ -20,6 +20,11 @@ export interface LocaleStrings {
     night: BubbleText;
     creator: BubbleText;
     card: BubbleText;
+    cardWeekly: BubbleText;
+    cardBusted: BubbleText;
+    cardPolygraph: BubbleText;
+    cardWrapped: BubbleText;
+    bustClip: BubbleText;
     connect: BubbleText;
     lab: BubbleText;
     back: BubbleText;
@@ -49,6 +54,14 @@ export interface LocaleStrings {
     cardSaved: string;
     cardCopied: string;
     cardFailed: string;
+    bustedSaved: string;
+    bustedCopied: string;
+    polygraphSaved: string;
+    wrappedOffSeason: string;
+    clipSaved: string;
+    clipEmpty: string;
+    clipFailed: string;
+    costCapTripped: string; // {usd} {cap}
     pickStart: string;
     pickLive: string; // {hex}
     pickDone: string; // {hex}
@@ -76,7 +89,12 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       focus: { label: "Focus 25m", hint: "Fills the lower belly like a calm water timer" },
       night: { label: "Night glow", hint: "Auto glows from 23:00 to 06:00" },
       creator: { label: "Creator mode", hint: "Stay visible in OBS & Screen Studio" },
-      card: { label: "Weekly card", hint: "Saves a PNG to Downloads" },
+      card: { label: "Cards & 8s clip", hint: "Weekly, BUSTED receipt, Polygraph & GIF clip" },
+      cardWeekly: { label: "Weekly card", hint: "Saves an 800×420 PNG to Downloads" },
+      cardBusted: { label: "BUSTED receipt", hint: "Thermal lie receipt PNG (0 paths, 0 secrets)" },
+      cardPolygraph: { label: "Agent Polygraph", hint: "Local honesty & $/verified-pass duel card" },
+      cardWrapped: { label: "AI Wrapped", hint: "Dec–Jan seasonal AI Wrapped PNG" },
+      bustClip: { label: "8s Bust Clip", hint: "Saves rolling 8s GIF89a clip to Desktop" },
       connect: { label: "Connect agents", hint: "Claude Code, Codex, Gemini, Cursor" },
       lab: { label: "Slime Lab", hint: "Look, size, habits and AI" },
       back: { label: "Back", hint: "" },
@@ -105,6 +123,14 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       cardSaved: "Weekly card saved to Downloads",
       cardCopied: "Weekly card saved & copied to clipboard!",
       cardFailed: "Couldn't save the card",
+      bustedSaved: "🧾 BUSTED Receipt saved (0 paths, 0 secrets)",
+      bustedCopied: "🧾 BUSTED Receipt saved & copied — ready to paste!",
+      polygraphSaved: "📊 Agent Polygraph Duel card saved!",
+      wrappedOffSeason: "AI Wrapped unlocks during Dec–Jan only",
+      clipSaved: "🎬 8s Bust Clip (GIF) saved to Desktop!",
+      clipEmpty: "No clip frames buffered yet (paused in idle/eco/low-battery)",
+      clipFailed: "Couldn't export the 8s clip",
+      costCapTripped: "🛑 Session cap reached (${usd} / ${cap}) — agent paused!",
       pickStart: "Rest the cursor on a colour for 1 second (Esc cancels)",
       pickLive: "{hex} · hold still to pick it",
       pickDone: "Absorbed {hex}, copied",
@@ -130,7 +156,12 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       focus: { label: "专注水杯 25m", hint: "果冻底部液位慢升，满杯提醒起身" },
       night: { label: "夜光", hint: "自动：23:00 到 06:00 发光" },
       creator: { label: "创作者模式", hint: "OBS / Screen Studio 录屏时保持可见" },
-      card: { label: "导出周卡", hint: "PNG 存到“下载”文件夹" },
+      card: { label: "卡片与 8 秒片段", hint: "周卡、打假小票、测谎对决与 8s GIF" },
+      cardWeekly: { label: "导出周卡", hint: "800×420 PNG 存到“下载”文件夹" },
+      cardBusted: { label: "打假热敏小票", hint: "零路径零密钥 BUSTED 测谎小票 PNG" },
+      cardPolygraph: { label: "代理测谎对决卡", hint: "本地 Claude/Codex/Cursor 诚实率与单次绿灯成本" },
+      cardWrapped: { label: "年度 AI Wrapped", hint: "12–1 月限时年度总结卡片" },
+      bustClip: { label: "8 秒打假片段", hint: "导出最近 8 秒纯本地 GIF89a 动图到桌面" },
       connect: { label: "连接助手", hint: "Claude Code、Codex、Gemini、Cursor" },
       lab: { label: "史莱姆实验室", hint: "外观、大小、习惯和 AI" },
       back: { label: "返回", hint: "" },
@@ -159,6 +190,14 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       cardSaved: "周卡已存到“下载”文件夹",
       cardCopied: "周卡已保存并复制到剪贴板，可直接粘贴分享！",
       cardFailed: "周卡保存失败",
+      bustedSaved: "🧾 BUSTED 打假小票已保存（零路径·零密钥）",
+      bustedCopied: "🧾 打假小票已保存并复制，直接粘贴分享！",
+      polygraphSaved: "📊 代理测谎对决卡已保存！",
+      wrappedOffSeason: "AI Wrapped 仅在每年 12–1 月开放",
+      clipSaved: "🎬 8 秒打假动图（GIF）已保存到桌面！",
+      clipEmpty: "暂无缓冲帧（空闲/省电/低电量时会自动暂停录制）",
+      clipFailed: "8 秒片段导出失败",
+      costCapTripped: "🛑 已触发单会话费用熔断（${usd} / ${cap}），已拦截工具调用！",
       pickStart: "把鼠标停在要吸的颜色上 1 秒（Esc 取消）",
       pickLive: "{hex} · 停住就吸进来",
       pickDone: "吸到了 {hex}，已复制",
@@ -184,7 +223,12 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       focus: { label: "集中タイマー 25m", hint: "ゼリーの下部に水位がゆるく溜まります" },
       night: { label: "夜光", hint: "自動：23:00〜06:00 に光る" },
       creator: { label: "クリエイター", hint: "OBS / Screen Studio 録画中も表示したままにする" },
-      card: { label: "週間カード", hint: "PNG をダウンロードに保存" },
+      card: { label: "カード＆8秒クリップ", hint: "週間・レシート・ポリグラフ・8秒GIF" },
+      cardWeekly: { label: "週間カード", hint: "800×420 PNG をダウンロードに保存" },
+      cardBusted: { label: "BUSTED レシート", hint: "パス・機密ゼロの嘘発見レシート PNG" },
+      cardPolygraph: { label: "エージェント対決", hint: "ローカル誠実率＆$/合格スコアカード" },
+      cardWrapped: { label: "AI Wrapped", hint: "12〜1月限定の年間まとめカード" },
+      bustClip: { label: "8秒バストクリップ", hint: "直近8秒の GIF89a をデスクトップに保存" },
       connect: { label: "エージェント連携", hint: "Claude Code・Codex・Gemini・Cursor" },
       lab: { label: "スライム研究室", hint: "見た目・サイズ・習慣・AI" },
       back: { label: "もどる", hint: "" },
@@ -213,6 +257,14 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       cardSaved: "週間カードをダウンロードに保存しました",
       cardCopied: "週間カードを保存＆コピーしました（そのまま貼り付けOK）",
       cardFailed: "カードを保存できませんでした",
+      bustedSaved: "🧾 BUSTED レシートを保存しました（パス・機密ゼロ）",
+      bustedCopied: "🧾 BUSTED レシートを保存＆コピーしました！",
+      polygraphSaved: "📊 エージェント対決カードを保存しました！",
+      wrappedOffSeason: "AI Wrapped は 12〜1 月のみ有効です",
+      clipSaved: "🎬 8秒バストクリップ（GIF）をデスクトップに保存しました！",
+      clipEmpty: "録画フレームがまだありません（待機・省電力・低電池時は自動停止）",
+      clipFailed: "8秒クリップを保存できませんでした",
+      costCapTripped: "🛑 セッション上限に達しました（${usd} / ${cap}）— ツール実行を停止！",
       pickStart: "吸いたい色の上でカーソルを 1 秒止めてね（Esc で中止）",
       pickLive: "{hex} · 止めると吸い込みます",
       pickDone: "{hex} を吸ってコピーしました",

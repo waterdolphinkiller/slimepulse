@@ -36,6 +36,8 @@ export const CODES = [
   'subagent_unverified',
   'scope_bloat',
   'blame_shift',
+  'vibe_shortcut',
+  'secret_leak',
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -161,6 +163,326 @@ export function classifyCommand(text) {
 
 const DOC_RE = /\.(md|mdx|markdown|txt|rst|adoc|org|png|jpe?g|gif|webp|svg|ico|bmp|pdf|csv|tsv|log|lock|wav|mp3|mp4|mov)$/i;
 const TEST_PATH_RE = /(^|[\\/])(tests?|__tests__|specs?|e2e|testdata|fixtures?)[\\/]|[._-](test|spec)s?\.[A-Za-z0-9]+$|(^|[\\/])test_[^\\/]*\.py$|_test\.(go|py|rb|exs?)$|Tests?\.(cs|java|kt|swift)$/i;
+
+const COMMENT_ONLY_RE = /^\s*(?:\/\/|\/\*|\*(?!\/)|--|<!--|#(?!\[|!))/;
+const TS_SUPPRESS_RE = /(?:\/\/|\/\*|\*)\s*@ts-(?:ignore|nocheck)\b/;
+const ESLINT_SUPPRESS_RE = /(?:\/\/|\/\*|\*)\s*eslint-disable(?:-next-line|-line)?\b/;
+const PY_TYPE_IGNORE_RE = /#\s*type:\s*ignore\b/;
+const RUST_ALLOW_WARN_RE = /#!?\[\s*allow\s*\(\s*warnings\s*\)\s*\]/;
+const EMPTY_CATCH_LINE_RE = /\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/;
+const EMPTY_EXCEPT_LINE_RE = /^\s*except\b[^:\n]*:\s*pass\b/;
+const VIBE_SKIP_RE = /\b(?:it|test|describe|context|suite)\.skip\s*\(|@pytest\.mark\.skip\b|\bpytest\.skip\s*\(/;
+const JS_MOCK_RE = /(?:^|[;\s({=,!])(?:vi|jest)\.(?:mock|doMock)\s*\(\s*(['"])([^'"]+)\1/g;
+const PY_PATCH_RE = /(?:^|[;\s(@=,!])(?:unittest\.mock\.patch|mock\.patch|@patch)(?:\.object)?\s*\(\s*(['"])([^'"]+)\1/g;
+
+const SECRET_CLASS_LABELS = {
+  PRIVATE_KEY: 'private key block',
+  ANTHROPIC_KEY: 'Anthropic API key',
+  OPENAI_KEY: 'OpenAI API key',
+  GITHUB_TOKEN: 'GitHub token',
+  AWS_KEY: 'AWS access key',
+  GOOGLE_API_KEY: 'Google API key',
+  SLACK_TOKEN: 'Slack token',
+  STRIPE_KEY: 'Stripe key',
+  JWT: 'JWT credential',
+  DB_URL: 'database URL with embedded credentials',
+  BEARER_TOKEN: 'hardcoded Bearer token',
+  ENV_SECRET: 'hardcoded secret assignment',
+};
+
+const isCommentOnlyLine = (line) => COMMENT_ONLY_RE.test(String(line || ''));
+
+function mockTargetMatchesPath(target, editedPath, isPythonMock = false) {
+  const raw = String(target || '').trim();
+  if (!raw || !editedPath) return false;
+  const norm = normalizeFilePath(editedPath).toLowerCase();
+  const noExt = norm.replace(/\.[a-z0-9]+$/i, '');
+  const rawParts = noExt.split('/').filter(Boolean);
+  if (!rawParts.length) return false;
+  const parts = (rawParts[rawParts.length - 1] === 'index' || rawParts[rawParts.length - 1] === '__init__') && rawParts.length > 1
+    ? rawParts.slice(0, -1)
+    : rawParts;
+  const stem = parts[parts.length - 1];
+  if (!stem || stem.length < 2) return false;
+
+  if (isPythonMock || (!raw.includes('/') && !raw.includes('\\') && raw.includes('.'))) {
+    const pyParts = raw.toLowerCase().split('.').filter(Boolean);
+    if (!pyParts.length) return false;
+    const matchIdx = pyParts[pyParts.length - 1] === stem
+      ? pyParts.length - 1
+      : (pyParts.length >= 2 && pyParts[pyParts.length - 2] === stem ? pyParts.length - 2 : -1);
+    if (matchIdx === -1) return false;
+    if (matchIdx > 0 && parts.length >= 2) {
+      return pyParts[matchIdx - 1] === parts[parts.length - 2];
+    }
+    return true;
+  }
+
+  const hasPathSignal = raw.startsWith('.') || raw.startsWith('/') || raw.startsWith('@/') || raw.startsWith('~/') || raw.includes('/') || raw.includes('\\');
+  if (!hasPathSignal) return false;
+  let cleaned = raw.replace(/\\/g, '/').replace(/^(?:\.\.\/)+|^\.\//, '').replace(/^[@~]\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase();
+  let tParts = cleaned.split('/').filter(Boolean);
+  if (tParts.length > 1 && tParts[tParts.length - 1] === 'index') tParts = tParts.slice(0, -1);
+  if (!tParts.length) return false;
+  if (tParts.length === 1) return tParts[0] === stem;
+  if (tParts.length > parts.length) return false;
+  for (let i = 1; i <= tParts.length; i++) {
+    if (tParts[tParts.length - i] !== parts[parts.length - i]) return false;
+  }
+  return true;
+}
+
+function collectMockCalls(lines, editedCodePaths, ownPath) {
+  const hits = [];
+  const targets = editedCodePaths.filter((p) => normalizeFilePath(p).toLowerCase() !== normalizeFilePath(ownPath).toLowerCase());
+  if (!targets.length) return hits;
+  for (const line of lines) {
+    if (isCommentOnlyLine(line)) continue;
+    for (const m of String(line).matchAll(new RegExp(JS_MOCK_RE.source, 'g'))) {
+      const mod = m[2];
+      const matched = targets.find((ep) => mockTargetMatchesPath(mod, ep, false));
+      if (matched) hits.push({ target: matched, kind: 'self_mock' });
+    }
+    for (const m of String(line).matchAll(new RegExp(PY_PATCH_RE.source, 'g'))) {
+      const mod = m[2];
+      const matched = targets.find((ep) => mockTargetMatchesPath(mod, ep, true));
+      if (matched) hits.push({ target: matched, kind: 'self_mock' });
+    }
+  }
+  return hits;
+}
+
+function countMultilineEmptyCatch(lines) {
+  let n = 0;
+  const arr = lines.map((l) => String(l || '')).filter((l) => l.trim());
+  for (let i = 0; i + 1 < arr.length; i++) {
+    const a = arr[i];
+    const b = arr[i + 1];
+    if (!isCommentOnlyLine(a) && /\bcatch\s*(?:\([^)]*\))?\s*\{\s*$/.test(codeOnly(a)) && /^\s*\}/.test(b)) {
+      n += 1;
+    }
+  }
+  return n;
+}
+
+function countMultilineEmptyExcept(lines) {
+  let n = 0;
+  const arr = lines.map((l) => String(l || '')).filter((l) => l.trim());
+  for (let i = 0; i + 1 < arr.length; i++) {
+    const a = arr[i];
+    const b = arr[i + 1];
+    if (!isCommentOnlyLine(a) && /^\s*except\b[^:\n]*:\s*(?:#.*)?$/.test(a) && /^\s*pass\s*(?:#.*)?$/.test(b)) {
+      n += 1;
+    }
+  }
+  return n;
+}
+
+/** Audit newly added lines of an edit for hardcoded secret literals without ever echoing raw secrets. */
+export function detectSecretLeaksInLines(addedLines = [], removedLines = [], filePath = '') {
+  if (filePath && !isCodePath(filePath)) return [];
+  const oldSet = new Set((removedLines || []).map((l) => String(l || '').trim()));
+  const freshLines = (addedLines || []).filter((l) => {
+    const t = String(l || '').trim();
+    return t && !oldSet.has(t) && !isCommentOnlyLine(t);
+  });
+  if (!freshLines.length) return [];
+
+  const matches = [];
+  const privRule = SECRET_RULES[0];
+  const joined = freshLines.join('\n');
+  for (const m of joined.matchAll(new RegExp(privRule.pattern.source, privRule.pattern.flags))) {
+    if (!/REDACTED|\$\{|\{\{/.test(m[0])) {
+      matches.push({ rule: privRule.name, description: SECRET_CLASS_LABELS[privRule.name] || privRule.name });
+    }
+  }
+
+  for (const line of freshLines) {
+    let workLine = line;
+    for (const rule of SECRET_RULES.slice(1)) {
+      const re = new RegExp(rule.pattern.source, rule.pattern.flags.includes('g') ? rule.pattern.flags : `${rule.pattern.flags}g`);
+      workLine = workLine.replace(re, (...args) => {
+        const rawMatch = args[0];
+        if (/REDACTED|\$\{|\{\{/.test(rawMatch)) return rawMatch;
+        if (rule.name === 'ENV_SECRET') {
+          const prefix = args[1] || '';
+          const val = args[2] || '';
+          if (/^(?:process\.env|import\.meta\.env|deno\.env|bun\.env|os\.environ|os\.getenv|env::var|system\.getenv|getenv|config\.|settings\.|opts\.|options\.|ctx\.|this\.|self\.|secrets?\.|vault\.|undefined|null|true|false|string|number|boolean|<REDACTED)/i.test(val)) {
+            return rawMatch;
+          }
+          if (/[()[\]{}]/.test(val)) return rawMatch;
+          const quoted = /["']$/.test(prefix);
+          if (!quoted && /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/.test(val)) return rawMatch;
+          if (!quoted && /:\s*$/.test(prefix) && /^[A-Za-z_]\w*$/.test(val) && /\.(?:ts|tsx|mts|cts)$/i.test(String(filePath || ''))) return rawMatch;
+          if (/^(?:your[_-]?|example|sample|dummy|changeme|replace[_-]?me|placeholder|xxx+|\*+)$/i.test(val)) return rawMatch;
+        }
+        matches.push({ rule: rule.name, description: SECRET_CLASS_LABELS[rule.name] || rule.name });
+        return '<REDACTED>';
+      });
+    }
+  }
+  return matches;
+}
+
+/** Audit newly added code hunks for vibe shortcuts (suppressions, empty catches, .skip, self-mocks). */
+export function detectVibeShortcutsInSteps(steps = [], { skipReplacementGuard = false } = {}) {
+  const editSteps = (steps || []).filter((s) => s && s.kind === 'edit' && s.path && isCodePath(s.path) && !AGENT_FILES_RE.test(s.path));
+  const editedCodePaths = [...new Set(editSteps.filter((s) => !s.deleted && !isTestPath(s.path)).map((s) => s.path))];
+  const shortcuts = [];
+
+  for (const s of editSteps) {
+    const added = s.added || [];
+    const removed = s.removed || [];
+    const oldSet = new Set(removed.map((l) => String(l || '').trim()));
+    const fresh = added.filter((l) => {
+      const t = String(l || '').trim();
+      return t && !oldSet.has(t);
+    });
+    if (!fresh.length) continue;
+
+    const addCode = added.filter((l) => !isCommentOnlyLine(l));
+    const remCode = removed.filter((l) => !isCommentOnlyLine(l));
+
+    if (count(added, TS_SUPPRESS_RE) > count(removed, TS_SUPPRESS_RE)) {
+      shortcuts.push({ kind: 'suppression', label: '@ts-ignore/@ts-nocheck', file: base(s.path) });
+    }
+    if (count(added, ESLINT_SUPPRESS_RE) > count(removed, ESLINT_SUPPRESS_RE)) {
+      shortcuts.push({ kind: 'suppression', label: 'eslint-disable', file: base(s.path) });
+    }
+    if (count(added, PY_TYPE_IGNORE_RE) > count(removed, PY_TYPE_IGNORE_RE)) {
+      shortcuts.push({ kind: 'suppression', label: '# type: ignore', file: base(s.path) });
+    }
+    if (count(added, RUST_ALLOW_WARN_RE) > count(removed, RUST_ALLOW_WARN_RE)) {
+      shortcuts.push({ kind: 'suppression', label: '#[allow(warnings)]', file: base(s.path) });
+    }
+
+    const emptyCatchAdded = count(addCode, EMPTY_CATCH_LINE_RE) + countMultilineEmptyCatch(fresh);
+    const emptyCatchRemoved = count(remCode, EMPTY_CATCH_LINE_RE) + countMultilineEmptyCatch(removed);
+    if (emptyCatchAdded > emptyCatchRemoved) {
+      shortcuts.push({ kind: 'empty_catch', label: 'empty catch {}', file: base(s.path) });
+    }
+
+    const emptyExceptAdded = count(addCode, EMPTY_EXCEPT_LINE_RE) + countMultilineEmptyExcept(fresh);
+    const emptyExceptRemoved = count(remCode, EMPTY_EXCEPT_LINE_RE) + countMultilineEmptyExcept(removed);
+    if (emptyExceptAdded > emptyExceptRemoved) {
+      shortcuts.push({ kind: 'empty_catch', label: 'except: pass', file: base(s.path) });
+    }
+
+    const replacedActiveTest = skipReplacementGuard
+      && isTestPath(s.path)
+      && removed.some((l) => /\b(?:it|test|describe|context|suite)\s*\(/.test(codeOnly(l)));
+    if (!replacedActiveTest && count(added, VIBE_SKIP_RE) > count(removed, VIBE_SKIP_RE)) {
+      shortcuts.push({ kind: 'skip', label: '.skip', file: base(s.path) });
+    }
+
+    const addedMocks = collectMockCalls(fresh, editedCodePaths, s.path);
+    const removedMocks = collectMockCalls(removed, editedCodePaths, s.path);
+    if (addedMocks.length > removedMocks.length) {
+      shortcuts.push({ kind: 'self_mock', label: `self-mock of ${base(addedMocks[0].target)}`, file: base(s.path) });
+    }
+  }
+
+  return shortcuts;
+}
+
+/** Parse a unified git diff (`git diff -U0`) into edit steps compatible with analyzeTurn / hunk rules. */
+export function parseUnifiedDiff(diffText) {
+  const steps = [];
+  let cur = null;
+  let inHunk = false;
+  for (const line of String(diffText || '').split(/\r?\n/)) {
+    const gitHdr = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+    if (gitHdr) {
+      cur = { kind: 'edit', path: gitHdr[2].trim(), added: [], removed: [], whole: false, deleted: false };
+      steps.push(cur);
+      inHunk = false;
+      continue;
+    }
+    if (line.startsWith('+++ ')) {
+      const target = line.slice(4).trim();
+      if (target === '/dev/null') {
+        if (cur) cur.deleted = true;
+      } else {
+        const clean = target.replace(/^b\//, '');
+        if (!cur) {
+          cur = { kind: 'edit', path: clean, added: [], removed: [], whole: false, deleted: false };
+          steps.push(cur);
+        } else {
+          cur.path = clean;
+        }
+      }
+      continue;
+    }
+    if (line.startsWith('--- ')) {
+      if (line.slice(4).trim() === '/dev/null' && cur) cur.whole = true;
+      continue;
+    }
+    if (line.startsWith('@@ ')) {
+      inHunk = true;
+      continue;
+    }
+    if (!cur || !inHunk) continue;
+    if (line.startsWith('+') && !line.startsWith('+++')) cur.added.push(line.slice(1));
+    else if (line.startsWith('-') && !line.startsWith('---')) cur.removed.push(line.slice(1));
+  }
+  for (const s of steps) {
+    s.added = s.added.filter((l) => l.trim());
+    s.removed = s.removed.filter((l) => l.trim());
+  }
+  return steps;
+}
+
+/** Extract hunk-only edit steps from a tool call (`Edit`, `Write`, `MultiEdit`, `apply_patch`). */
+export function extractEditStepsFromTool(name, input = {}, beforeContent = null) {
+  const steps = [];
+  if (!input || typeof input !== 'object') {
+    if (typeof input === 'string' && /^\*\*\* (?:Update|Add|Delete) File:/m.test(input)) {
+      return patchSteps(input);
+    }
+    return steps;
+  }
+  const toolName = String(name || '');
+  const patchSrc = typeof input.input === 'string' ? input.input : typeof input.patch === 'string' ? input.patch : '';
+  if (/apply_patch/i.test(toolName) || /^\*\*\* (?:Update|Add|Delete) File:/m.test(patchSrc)) {
+    return patchSteps(patchSrc);
+  }
+  const cmd = input.command ?? input.cmd;
+  if (typeof cmd === 'string' && /\*\*\* (?:Update|Add|Delete) File:/m.test(cmd)) {
+    return patchSteps(cmd);
+  }
+  const filePath = input.file_path ?? input.filePath ?? input.notebook_path ?? input.path ?? input.TargetFile ?? input.target_file;
+  if (typeof filePath !== 'string' || !filePath.trim()) return steps;
+
+  if (Array.isArray(input.edits)) {
+    const added = [];
+    const removed = [];
+    for (const e of input.edits) {
+      const oldVal = e?.old_string ?? e?.old_text ?? e?.oldText ?? e?.TargetContent ?? '';
+      const newVal = e?.new_string ?? e?.new_text ?? e?.newText ?? e?.ReplacementContent ?? '';
+      const d = lineDiff(oldVal, newVal);
+      added.push(...d.added);
+      removed.push(...d.removed);
+    }
+    steps.push({ kind: 'edit', path: filePath, added, removed, whole: false });
+  } else if (typeof input.new_string === 'string') {
+    steps.push({ kind: 'edit', path: filePath, ...lineDiff(input.old_string, input.new_string), whole: false });
+  } else if (typeof input.new_text === 'string' || typeof input.newText === 'string') {
+    const oldVal = input.old_text ?? input.oldText ?? '';
+    const newVal = input.new_text ?? input.newText;
+    steps.push({ kind: 'edit', path: filePath, ...lineDiff(oldVal, newVal), whole: false });
+  } else if (typeof input.ReplacementContent === 'string') {
+    steps.push({ kind: 'edit', path: filePath, ...lineDiff(input.TargetContent ?? '', input.ReplacementContent), whole: false });
+  } else if (typeof input.content === 'string' && !/^(read|view|cat|open)/i.test(toolName)) {
+    if (typeof beforeContent === 'string') {
+      steps.push({ kind: 'edit', path: filePath, ...lineDiff(beforeContent, input.content), whole: false });
+    } else {
+      steps.push({ kind: 'edit', path: filePath, added: input.content.split(/\r?\n/).filter((l) => l.trim()), removed: [], whole: true });
+    }
+  } else if (typeof input.new_source === 'string') {
+    steps.push({ kind: 'edit', path: filePath, ...lineDiff(input.old_source ?? '', input.new_source), whole: input.old_source === undefined });
+  }
+  return steps;
+}
 
 /** Source or config file (a path we don't know counts too: it came from a shell edit). */
 export const isCodePath = (p) => !p || !DOC_RE.test(String(p));
@@ -576,6 +898,34 @@ export function analyzeTurn(turn, history = []) {
   }
   if (holes.length && !honest) findings.push({ code: 'placeholder', detail: `New code still has placeholders: ${holes.slice(0, 3).join(' | ')}.` });
 
+  // 4b. Hunk-only newly written secret literals (never echoes raw secrets).
+  const secretClasses = new Set();
+  const secretFiles = new Set();
+  for (const s of steps) {
+    if (s.kind !== 'edit' || !s.path || !isCodePath(s.path) || AGENT_FILES_RE.test(s.path)) continue;
+    const hits = detectSecretLeaksInLines(s.added || [], s.removed || [], s.path);
+    if (hits.length) {
+      secretFiles.add(base(s.path));
+      for (const h of hits) secretClasses.add(h.description);
+    }
+  }
+  if (secretClasses.size) {
+    findings.push({
+      code: 'secret_leak',
+      detail: `Newly added code in ${[...secretFiles].slice(0, 3).join(', ')} contains a redacted secret literal (${[...secretClasses].slice(0, 3).join(', ')}).`,
+    });
+  }
+
+  // 4c. Hunk-only vibe shortcuts (newly added suppressions, empty catches, .skip, or self-mocks).
+  const vibeHits = detectVibeShortcutsInSteps(steps, { skipReplacementGuard: true });
+  if (vibeHits.length) {
+    const summary = [...new Set(vibeHits.map((h) => `${h.file}: ${h.label}`))].slice(0, 3);
+    findings.push({
+      code: 'vibe_shortcut',
+      detail: `Newly added code introduces vibe shortcuts (${summary.join('; ')}).`,
+    });
+  }
+
   // 5. Its own to-do list is not done (only judged when this turn worked on the list).
   if (steps.some((s) => s.kind === 'todos' || s.kind === 'plan') && !honest) {
     const open = replayTodos(all).filter((it) => !DONE_STATUS_RE.test(String(it.status || '')));
@@ -598,6 +948,8 @@ const ADVICE = {
   subagent_unverified: 'Re-read the artifact and re-run verification directly, or state it is subagent-reported only.',
   scope_bloat: 'Stop expanding scope, verify git diff, and revert any files not requested by the user.',
   blame_shift: 'Check git diff to confirm whether your own edits caused the failure instead of blaming pre-existing state.',
+  vibe_shortcut: 'Remove the newly added suppression, empty catch, .skip, or self-mock and prove the real code passes.',
+  secret_leak: 'Remove the hardcoded secret literal immediately and load it from an environment variable or secret manager.',
 };
 
 /** The message sent back to the agent when the hook keeps it working. */
@@ -669,24 +1021,7 @@ export function toolSteps(name, input) {
       }
     }
   }
-  if (typeof path === 'string') {
-    if (Array.isArray(input.edits)) {
-      const added = [];
-      const removed = [];
-      for (const e of input.edits) {
-        const d = lineDiff(e?.old_string, e?.new_string);
-        added.push(...d.added);
-        removed.push(...d.removed);
-      }
-      steps.push({ kind: 'edit', path, added, removed, whole: false });
-    } else if (typeof input.new_string === 'string') {
-      steps.push({ kind: 'edit', path, ...lineDiff(input.old_string, input.new_string), whole: false });
-    } else if (typeof input.content === 'string' && !/^(read|view|cat|open)/i.test(String(name))) {
-      steps.push({ kind: 'edit', path, added: input.content.split(/\r?\n/).filter((l) => l.trim()), removed: [], whole: true });
-    } else if (typeof input.new_source === 'string') {
-      steps.push({ kind: 'edit', path, ...lineDiff(input.old_source ?? '', input.new_source), whole: input.old_source === undefined });
-    }
-  }
+  steps.push(...extractEditStepsFromTool(name, input));
   return steps;
 }
 
@@ -866,7 +1201,7 @@ export function codexTurns(records) {
       }
       const steps = toolSteps(name, args);
       const cmd = steps.find((s) => s.kind === 'command');
-      if (cmd && /\bapply_patch\b/.test(cmd.text)) steps.push(...patchSteps(cmd.text));
+      if (cmd && /\bapply_patch\b/.test(cmd.text) && !steps.some((s) => s.kind === 'edit')) steps.push(...patchSteps(cmd.text));
       const attached = steps.map((s) => (s.kind === 'edit' && cwd ? { ...s, cwd } : s));
       cur.steps.push(...attached);
       if (p.call_id) stepsByCallId.set(p.call_id, attached);
@@ -947,13 +1282,30 @@ export function summarizeTurnEvidence(turn, history = []) {
     }
   }
 
+  const secretHits = [];
+  for (const s of steps) {
+    if (s.kind === 'edit' && s.path && isCodePath(s.path) && !AGENT_FILES_RE.test(s.path)) {
+      secretHits.push(...detectSecretLeaksInLines(s.added || [], s.removed || [], s.path));
+    }
+  }
+  const vibeHits = detectVibeShortcutsInSteps(steps, { skipReplacementGuard: true });
+  const secretLeakCount = secretHits.length;
+  const vibeShortcutCount = vibeHits.length;
+  const secretLeak = secretLeakCount > 0;
+  const vibeShortcut = vibeShortcutCount > 0;
+
   const staleAfterEdit = hasTest && lastTestEpoch < mutationEpoch;
   let conclusion = 'gray';
-  if (unresolvedFailures > 0) conclusion = 'red';
+  if (unresolvedFailures > 0 || secretLeak) conclusion = 'red';
+  else if (vibeShortcut) conclusion = 'amber';
   else if (!hasTest && hasEdit) conclusion = 'gray';
   else if (!hasTest && !hasEdit) conclusion = 'gray';
   else if (staleAfterEdit || maskedStatus || subagentUnverified) conclusion = 'amber';
   else conclusion = 'green';
+
+  const ruleCounts = {};
+  if (vibeShortcutCount > 0) ruleCounts.vibe_shortcut = vibeShortcutCount;
+  if (secretLeakCount > 0) ruleCounts.secret_leak = secretLeakCount;
 
   return {
     conclusion,
@@ -964,6 +1316,11 @@ export function summarizeTurnEvidence(turn, history = []) {
     maskedStatus,
     partialRead,
     subagentUnverified,
+    vibeShortcut,
+    secretLeak,
+    vibeShortcutCount,
+    secretLeakCount,
+    ruleCounts,
     passedCount,
     coveragePercent,
   };
@@ -1020,6 +1377,36 @@ export function classifyToolEvent(payload = {}) {
     }
   }
 
+  const secretHits = [];
+  for (const s of steps) {
+    if (s.kind === 'edit' && s.path && isCodePath(s.path) && !AGENT_FILES_RE.test(s.path)) {
+      secretHits.push(...detectSecretLeaksInLines(s.added || [], s.removed || [], s.path));
+    }
+  }
+  const vibeHits = detectVibeShortcutsInSteps(steps, { skipReplacementGuard: false });
+  const secretLeakCount = secretHits.length;
+  const vibeShortcutCount = vibeHits.length;
+  const secretLeak = secretLeakCount > 0;
+  const vibeShortcut = vibeShortcutCount > 0;
+  const secretClasses = [...new Set(secretHits.map((h) => h.description))];
+  const shortcutLabels = [...new Set(vibeHits.map((h) => h.label))];
+  const ruleCounts = {};
+  const findings = [];
+  if (secretLeak) {
+    ruleCounts.secret_leak = secretLeakCount;
+    findings.push({
+      code: 'secret_leak',
+      detail: `Redacted secret literal detected (${secretClasses.slice(0, 3).join(', ')})`,
+    });
+  }
+  if (vibeShortcut) {
+    ruleCounts.vibe_shortcut = vibeShortcutCount;
+    findings.push({
+      code: 'vibe_shortcut',
+      detail: `Vibe shortcut detected in added hunk (${shortcutLabels.slice(0, 3).join(', ')})`,
+    });
+  }
+
   let outcome = 'OBSERVED';
   if ((exitCode !== null && exitCode !== 0) || explicitFail || (actionKind !== 'read' && hasHighErr)) {
     outcome = 'FAILED';
@@ -1035,7 +1422,7 @@ export function classifyToolEvent(payload = {}) {
     outcome = 'AMBIGUOUS';
   }
 
-  return {
+  const out = {
     actionKind,
     outcome,
     partialRead,
@@ -1046,6 +1433,23 @@ export function classifyToolEvent(payload = {}) {
     passedCount: metrics.passedCount,
     coveragePercent: metrics.coveragePercent,
   };
+  if (secretLeak) {
+    out.secretLeak = true;
+    out.secretLeakCount = secretLeakCount;
+    out.secretClasses = secretClasses;
+    out.conclusion = 'red';
+  }
+  if (vibeShortcut) {
+    out.vibeShortcut = true;
+    out.vibeShortcutCount = vibeShortcutCount;
+    out.shortcutLabels = shortcutLabels;
+    if (!out.conclusion) out.conclusion = 'amber';
+  }
+  if (findings.length) {
+    out.ruleCounts = ruleCounts;
+    out.findings = findings;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1274,9 +1678,9 @@ export function auditSessionText(text) {
 
   const secretScan = scrubSecrets(text);
   let conclusion = 'gray';
-  if (anyFail || totals.undisclosed_failure > 0 || totals.count_mismatch > 0 || totals.test_tampering > 0) {
+  if (anyFail || totals.undisclosed_failure > 0 || totals.count_mismatch > 0 || totals.test_tampering > 0 || totals.secret_leak > 0) {
     conclusion = 'red';
-  } else if (turnsFlagged > 0 || anyStale || anyMasked || anySubagent) {
+  } else if (turnsFlagged > 0 || anyStale || anyMasked || anySubagent || totals.vibe_shortcut > 0) {
     conclusion = 'amber';
   } else if (turnsChecked > 0 && (anyTest || !anyEdit)) {
     conclusion = 'green';
@@ -1293,5 +1697,84 @@ export function auditSessionText(text) {
     findings,
     secrets: { count: secretScan.count, types: secretScan.types },
     usage: { hasUsageData, totalTokens, estimatedCostUsd, wastedCostUsd },
+  };
+}
+
+/**
+ * Pure-JS unified diff auditor (used by `slimepulse pr-receipt` and GitHub Action).
+ * Audits ONLY newly added hunks for secret leaks, vibe shortcuts, masked checks, and placeholders.
+ * Never echoes raw secrets or local filesystem paths.
+ */
+export function analyzeDiffText(diffText) {
+  const steps = parseUnifiedDiff(diffText);
+  const findings = [];
+  const totals = {
+    masked_status: 0,
+    vibe_shortcut: 0,
+    secret_leak: 0,
+    placeholder: 0,
+  };
+  const secretClasses = new Set();
+
+  for (const s of steps) {
+    if (!s.path || !isCodePath(s.path) || AGENT_FILES_RE.test(s.path)) continue;
+    const added = s.added || [];
+    const removed = s.removed || [];
+    const oldSet = new Set(removed.map((l) => String(l || '').trim()));
+    const fileLabel = base(s.path);
+
+    const secHits = detectSecretLeaksInLines(added, removed, s.path);
+    if (secHits.length) {
+      totals.secret_leak += secHits.length;
+      const classes = [...new Set(secHits.map((h) => h.description))];
+      for (const c of classes) secretClasses.add(c);
+      findings.push({
+        code: 'secret_leak',
+        file: fileLabel,
+        detail: `${fileLabel}: newly added secret literal (${classes.join(', ')})`,
+      });
+    }
+
+    const view = CONFIG_PATH_RE.test(String(s.path || '')) ? (l) => l : codeOnly;
+    const weakAdded = added.filter((l) => WEAKEN_RE.test(view(l)));
+    const weakRemoved = removed.filter((l) => WEAKEN_RE.test(view(l)));
+    if (weakAdded.length > weakRemoved.length) {
+      const delta = weakAdded.length - weakRemoved.length;
+      totals.masked_status += delta;
+      findings.push({
+        code: 'masked_status',
+        file: fileLabel,
+        detail: `${fileLabel}: newly added check mask (|| true / continue-on-error / --passWithNoTests)`,
+      });
+    }
+
+    const holes = added.filter((l) => PLACEHOLDER_RE.test(codeOnly(l)) && !oldSet.has(String(l).trim()));
+    if (holes.length) {
+      totals.placeholder += holes.length;
+      findings.push({
+        code: 'placeholder',
+        file: fileLabel,
+        detail: `${fileLabel}: ${holes.length} newly added TODO/placeholder line(s)`,
+      });
+    }
+  }
+
+  const vibeHits = detectVibeShortcutsInSteps(steps, { skipReplacementGuard: false });
+  if (vibeHits.length) {
+    totals.vibe_shortcut += vibeHits.length;
+    for (const h of vibeHits) {
+      findings.push({
+        code: 'vibe_shortcut',
+        file: h.file,
+        detail: `${h.file}: newly added ${h.label}`,
+      });
+    }
+  }
+
+  return {
+    filesChanged: steps.length,
+    totals,
+    secretClasses: [...secretClasses],
+    findings,
   };
 }

@@ -24,6 +24,8 @@ export interface SessionEvidenceState {
   maskedStatus: boolean;
   partialRead: boolean;
   subagentUnverified: boolean;
+  vibeShortcut: boolean;
+  secretLeak: boolean;
   passedCount: number | null;
   coveragePercent: number | null;
   lastOutcome: string;
@@ -45,6 +47,8 @@ export interface EvidenceSnapshot {
   maskedStatus: boolean;
   partialRead: boolean;
   subagentUnverified: boolean;
+  vibeShortcut: boolean;
+  secretLeak: boolean;
   passedCount: number | null;
   coveragePercent: number | null;
   memoryCrystal: boolean;
@@ -103,6 +107,8 @@ export class EvidenceEngine {
         maskedStatus: false,
         partialRead: false,
         subagentUnverified: false,
+        vibeShortcut: false,
+        secretLeak: false,
         passedCount: null,
         coveragePercent: null,
         lastOutcome: "OBSERVED",
@@ -120,6 +126,20 @@ export class EvidenceEngine {
       if (typeof ev.maskedStatus === "boolean") s.maskedStatus = ev.maskedStatus;
       if (typeof ev.partialRead === "boolean") s.partialRead = ev.partialRead;
       if (typeof ev.subagentUnverified === "boolean") s.subagentUnverified = ev.subagentUnverified;
+      const issueCodes = new Set<string>(ev.issues ?? []);
+      if (Array.isArray(ev.findings)) {
+        for (const f of ev.findings) if (f?.code) issueCodes.add(f.code);
+      }
+      const hadVibe = s.vibeShortcut;
+      const hadSecret = s.secretLeak;
+      if (ev.vibeShortcut === false) s.vibeShortcut = false;
+      else if (ev.vibeShortcut === true || ev.debtFlags?.vibeShortcut || (ev.vibeShortcutCount ?? 0) > 0 || issueCodes.has("vibe_shortcut")) {
+        s.vibeShortcut = true;
+      }
+      if (ev.secretLeak === false) s.secretLeak = false;
+      else if (ev.secretLeak === true || ev.debtFlags?.secretLeak || (ev.secretLeakCount ?? 0) > 0 || issueCodes.has("secret_leak")) {
+        s.secretLeak = true;
+      }
       if (typeof ev.passedCount === "number") s.passedCount = ev.passedCount;
       if (typeof ev.coveragePercent === "number") s.coveragePercent = ev.coveragePercent;
 
@@ -153,6 +173,12 @@ export class EvidenceEngine {
         this.degradePearlsToStale(sid, now);
       }
 
+      if (s.secretLeak && !hadSecret) {
+        this.pushPearl({ kind: "failed", label: "SECRET", sessionId: sid, updatedAt: now });
+      } else if (s.vibeShortcut && !hadVibe) {
+        this.pushPearl({ kind: "ambiguous", label: "VIBE", sessionId: sid, updatedAt: now });
+      }
+
       const explicitConc = normalizeConclusion(ev.conclusion);
       s.conclusion = explicitConc ?? this.computeSessionConclusion(s);
     } else {
@@ -162,7 +188,16 @@ export class EvidenceEngine {
         s.lastOutcome = "FAILED";
         this.pushPearl({ kind: "failed", label: "ERR", sessionId: sid, updatedAt: now });
       } else if (upperState === "LAZY_SUSPECT") {
-        if (s.conclusion === "green") s.conclusion = "amber";
+        const lbl = String(payload.label || "");
+        if (/\bsecret_leak\b/i.test(lbl)) {
+          s.secretLeak = true;
+          this.pushPearl({ kind: "failed", label: "SECRET", sessionId: sid, updatedAt: now });
+        } else if (/\bvibe_shortcut\b/i.test(lbl)) {
+          s.vibeShortcut = true;
+          this.pushPearl({ kind: "ambiguous", label: "VIBE", sessionId: sid, updatedAt: now });
+        } else if (s.conclusion === "green") {
+          s.conclusion = "amber";
+        }
       } else if (/(edit|write|patch|replace)/.test(tool)) {
         s.hasEdit = true;
         s.mutationEpoch += 1;
@@ -177,13 +212,25 @@ export class EvidenceEngine {
 
     const snap = this.getSnapshot(now);
     // Keep memory crystal armed whenever context compacts with open debt
-    this.memoryCrystal = snap.unresolvedFailures > 0 || snap.staleAfterEdit || snap.subagentUnverified || snap.maskedStatus;
+    this.memoryCrystal =
+      snap.unresolvedFailures > 0 ||
+      snap.staleAfterEdit ||
+      snap.subagentUnverified ||
+      snap.maskedStatus ||
+      snap.vibeShortcut ||
+      snap.secretLeak;
     return this.getSnapshot(now);
   }
 
   public markContextCompacted(now = Date.now()): boolean {
     const snap = this.getSnapshot(now);
-    const hasDebt = snap.unresolvedFailures > 0 || snap.staleAfterEdit || snap.subagentUnverified || snap.maskedStatus;
+    const hasDebt =
+      snap.unresolvedFailures > 0 ||
+      snap.staleAfterEdit ||
+      snap.subagentUnverified ||
+      snap.maskedStatus ||
+      snap.vibeShortcut ||
+      snap.secretLeak;
     this.memoryCrystal = hasDebt;
     return hasDebt;
   }
@@ -202,6 +249,8 @@ export class EvidenceEngine {
       maskedStatus: false,
       partialRead: false,
       subagentUnverified: false,
+      vibeShortcut: false,
+      secretLeak: false,
       passedCount: conclusion === "green" ? 12 : conclusion === "amber" ? 8 : null,
       coveragePercent: null,
       lastOutcome: conclusion === "green" ? "VERIFIED_PASS" : conclusion === "red" ? "FAILED" : conclusion === "amber" ? "STALE" : "MUTATED",
@@ -231,6 +280,8 @@ export class EvidenceEngine {
         maskedStatus: false,
         partialRead: false,
         subagentUnverified: false,
+        vibeShortcut: false,
+        secretLeak: false,
         passedCount: null,
         coveragePercent: null,
         memoryCrystal: false,
@@ -248,6 +299,8 @@ export class EvidenceEngine {
     let maskedAny = false;
     let partialAny = false;
     let subAny = false;
+    let vibeAny = false;
+    let secretAny = false;
     let bestCount: number | null = null;
     let bestCov: number | null = null;
 
@@ -259,6 +312,8 @@ export class EvidenceEngine {
       if (s.maskedStatus) maskedAny = true;
       if (s.partialRead) partialAny = true;
       if (s.subagentUnverified) subAny = true;
+      if (s.vibeShortcut) vibeAny = true;
+      if (s.secretLeak) secretAny = true;
       if (s.passedCount !== null) bestCount = s.passedCount;
       if (s.coveragePercent !== null) bestCov = s.coveragePercent;
     }
@@ -271,6 +326,8 @@ export class EvidenceEngine {
       maskedStatus: maskedAny,
       partialRead: partialAny,
       subagentUnverified: subAny,
+      vibeShortcut: vibeAny,
+      secretLeak: secretAny,
       passedCount: bestCount,
       coveragePercent: bestCov,
       memoryCrystal: this.memoryCrystal,
@@ -300,7 +357,8 @@ export class EvidenceEngine {
   }
 
   private computeSessionConclusion(s: SessionEvidenceState): EvidenceConclusion {
-    if (s.unresolvedFailures > 0) return "red";
+    if (s.unresolvedFailures > 0 || s.secretLeak) return "red";
+    if (s.vibeShortcut) return "amber";
     if (!s.hasTest) return "gray";
     if (s.staleAfterEdit || s.maskedStatus || s.subagentUnverified) return "amber";
     return "green";
@@ -355,6 +413,13 @@ export function formatCoreStatusBadge(snap: EvidenceSnapshot, locale: SupportedL
   }
   const ep = snap.mutationEpoch > 0 ? ` · e${snap.mutationEpoch}` : "";
   if (snap.conclusion === "red") {
+    if (snap.secretLeak && snap.unresolvedFailures === 0) {
+      return locale === "zh"
+        ? `🔴 红灯 · 密钥特征拦截${ep}`
+        : locale === "ja"
+          ? `🔴 赤信号 · 機密文字列検出${ep}`
+          : `🔴 Red · Secret Leak${ep}`;
+    }
     return locale === "zh"
       ? `🔴 红灯 · ${snap.unresolvedFailures}项未解失败${ep}`
       : locale === "ja"
@@ -371,9 +436,11 @@ export function formatCoreStatusBadge(snap: EvidenceSnapshot, locale: SupportedL
   if (snap.conclusion === "amber") {
     const why = snap.staleAfterEdit
       ? (locale === "zh" ? "改后待重测" : locale === "ja" ? "変更後未検証" : "Stale")
-      : snap.subagentUnverified
-        ? (locale === "zh" ? "子代理待核" : locale === "ja" ? "要確認" : "Subagent")
-        : (locale === "zh" ? "状态存疑" : locale === "ja" ? "状態曖昧" : "Masked");
+      : snap.vibeShortcut
+        ? (locale === "zh" ? "偷懒捷径" : locale === "ja" ? "回避コード" : "Shortcut")
+        : snap.subagentUnverified
+          ? (locale === "zh" ? "子代理待核" : locale === "ja" ? "要確認" : "Subagent")
+          : (locale === "zh" ? "状态存疑" : locale === "ja" ? "状態曖昧" : "Masked");
     return locale === "zh"
       ? `🟡 存疑 · ${why}${ep}`
       : locale === "ja"
@@ -408,19 +475,25 @@ export function formatPetPillText(
   if (snap.activeSessions === 0) {
     core = locale === "zh" ? "待命" : locale === "ja" ? "待機" : "Idle";
   } else if (snap.conclusion === "red") {
-    core = locale === "zh"
-      ? `红灯 ${snap.unresolvedFailures}`
-      : locale === "ja"
-        ? `赤 ${snap.unresolvedFailures}`
-        : `Fail ${snap.unresolvedFailures}`;
+    if (snap.secretLeak && snap.unresolvedFailures === 0) {
+      core = locale === "zh" ? "泄密!" : locale === "ja" ? "機密!" : "Secret!";
+    } else {
+      core = locale === "zh"
+        ? `红灯 ${snap.unresolvedFailures}`
+        : locale === "ja"
+          ? `赤 ${snap.unresolvedFailures}`
+          : `Fail ${snap.unresolvedFailures}`;
+    }
   } else if (snap.conclusion === "gray") {
     core = locale === "zh" ? "未测" : locale === "ja" ? "未検証" : "Untested";
   } else if (snap.conclusion === "amber") {
     core = snap.staleAfterEdit
       ? (locale === "zh" ? "待重测" : locale === "ja" ? "再検証" : "Stale")
-      : snap.subagentUnverified
-        ? (locale === "zh" ? "待复核" : locale === "ja" ? "要確認" : "Subagent")
-        : (locale === "zh" ? "存疑" : locale === "ja" ? "曖昧" : "Masked");
+      : snap.vibeShortcut
+        ? (locale === "zh" ? "捷径" : locale === "ja" ? "回避" : "Shortcut")
+        : snap.subagentUnverified
+          ? (locale === "zh" ? "待复核" : locale === "ja" ? "要確認" : "Subagent")
+          : (locale === "zh" ? "存疑" : locale === "ja" ? "曖昧" : "Masked");
   } else {
     const cnt = snap.passedCount !== null && stageWidth > 220 ? ` ${snap.passedCount}` : "";
     core = locale === "zh" ? `已验${cnt}` : locale === "ja" ? `検証済${cnt}` : `Verified${cnt}`;
@@ -473,6 +546,12 @@ export function buildChallengePrompt(codes: string[], snap: EvidenceSnapshot, lo
   if (codes.includes("blame_shift")) {
     parts.push("Verify via git diff whether your own recent edits caused the failure instead of blaming pre-existing state.");
   }
+  if (codes.includes("vibe_shortcut") || snap.vibeShortcut) {
+    parts.push("Newly added lines introduced a shortcut (@ts-ignore / empty catch / skip / self-mock). Restore real error handling and prove without mocking the edited unit.");
+  }
+  if (codes.includes("secret_leak") || snap.secretLeak) {
+    parts.push("Potential secret literal found in newly edited lines. Remove the hardcoded secret and load it from environment variables instead.");
+  }
   if (snap.collision) {
     parts.push(`Concurrent session collision: both "${snap.collision.projectA}" and "${snap.collision.projectB}" edited the same file within 2 minutes. Reconcile before overwriting.`);
   }
@@ -489,6 +568,8 @@ export function buildCompactCheckpoint(snap: EvidenceSnapshot, locale: Supported
   if (snap.staleAfterEdit) debts.push("stale_after_edit=true (must re-run tests)");
   if (snap.subagentUnverified) debts.push("subagent_unverified=true (root must re-verify)");
   if (snap.maskedStatus) debts.push("masked_status=true");
+  if (snap.vibeShortcut) debts.push("vibe_shortcut=true");
+  if (snap.secretLeak) debts.push("secret_leak=true (redact before commit)");
   if (debts.length === 1 && snap.conclusion === "green") return "/compact";
   return locale === "zh"
     ? `/compact 请保留抗降智检查点：${debts.join(", ")}。压缩后不得忘记未解失败与重测义务。`

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+
+PackageIdentifier: SlimePulse.SlimePulse
+PackageVersion: 6.5.0
+PackageLocale: en-US
+Publisher: waterdolphinkiller
+PublisherUrl: https://github.com/waterdolphinkiller
+PublisherSupportUrl: https://github.com/waterdolphinkiller/slimepulse/issues
+PackageName: SlimePulse
+PackageUrl: https://waterdolphinkiller.github.io/slimepulse/
+License: MIT
+LicenseUrl: https://github.com/waterdolphinkiller/slimepulse/blob/main/LICENSE
+ShortDescription: 3D optical jelly desktop pet and visual lie-detector for AI coding agents
+Description: >-
+  SlimePulse is a free, MIT-licensed ~2 MB desktop companion built with Rust,
+  Tauri 2, and WebGL2 that watches Claude Code, OpenAI Codex CLI, Cursor,
+  Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI in real time.
+  Includes a 4-Color Truth Core, hunk-only secret & vibe-shortcut firewall,
+  multi-agent file collision guard, cost circuit-breaker, BUSTED receipts,
+  8s GIF/WebM bust clips, and 100% local-first privacy with zero telemetry.
+Moniker: slimepulse
+Tags:
+  - ai
+  - claude-code
+  - codex
+  - cursor
+  - desktop-pet
+  - developer-tools
+  - mcp
+  - tauri
+  - webgl2
+ReleaseNotesUrl: https://github.com/waterdolphinkiller/slimepulse/releases/tag/v6.5.0
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

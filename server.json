@@ -2,21 +2,30 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.waterdolphinkiller/slimepulse",
   "title": "SlimePulse",
-  "description": "5-tool stdio MCP server driving a 3D WebGL2 desktop companion with Truth Core evidence tracking, claim verification, and token usage alerts.",
-  "version": "6.4.1",
+  "description": "5-tool stdio MCP server for SlimePulse 3D desktop companion, Truth Core & token cost alerts.",
+  "version": "6.5.0",
   "websiteUrl": "https://waterdolphinkiller.github.io/slimepulse/",
   "repository": {
     "url": "https://github.com/waterdolphinkiller/slimepulse",
-    "source": "github"
+    "source": "github",
+    "subfolder": "mcp-server"
   },
   "packages": [
     {
       "registryType": "npm",
       "identifier": "slimepulse-mcp-server",
-      "version": "6.4.1",
+      "version": "6.5.0",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "SLIMEPULSE_URL",
+          "description": "Optional local SlimePulse webhook endpoint override (defaults to http://127.0.0.1:47890/event)",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
     }
   ]
 }

@@ -2,8 +2,9 @@ name: Desktop Installers
 
 # Pull requests and manual runs build the installers and attach them to the run as
 # artifacts, so a broken Rust build shows up before a release is tagged.
-# Pushing a `v*` tag builds the same installers and uploads them to a DRAFT release;
-# check the files, then publish the draft on GitHub.
+# Pushing a `v*` tag builds the same installers, signs Windows builds via SignPath
+# Foundation when configured, computes SHA256SUMS.txt, updates Homebrew/Scoop/Winget
+# manifests, and uploads everything to a DRAFT release on GitHub.
 on:
   push:
     tags:
@@ -17,6 +18,8 @@ on:
       - "settings.html"
       - "package.json"
       - "vite.config.ts"
+      - "packaging/**"
+      - "scripts/update-package-manifests.mjs"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -81,18 +84,55 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && 'v__VERSION__' || '' }}
           releaseName: "SlimePulse v__VERSION__"
           releaseBody: |
-            Desktop pet for Claude Code, Codex CLI, OpenCode, Gemini CLI, Cursor, Windsurf, Google Antigravity and Cline.
+            Desktop pet & 14-check visual lie-detector for Claude Code, Codex CLI, OpenCode, Gemini CLI, Cursor, Windsurf, Google Antigravity and Cline.
 
             **Which file do I download?**
             - Windows: `SlimePulse_*_x64-setup.exe`
             - macOS (Apple Silicon and Intel): `SlimePulse_*_universal.dmg`
             - Linux: `SlimePulse_*_amd64.AppImage` (or the `.deb` on Debian/Ubuntu)
 
-            These builds are not signed with a paid certificate yet, so Windows and macOS warn on first launch.
-            Verify downloads against `SHA256SUMS.txt` and see [First launch](https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds) for the one-time steps.
+            Every release ships with `SHA256SUMS.txt` plus generated Homebrew, Scoop, and Winget manifests.
+            macOS builds are not Apple-notarized yet (`xattr -cr /Applications/SlimePulse.app` if blocked); Windows builds use SignPath Foundation code signing when repository secrets are active, or show a one-time SmartScreen prompt otherwise. See [First launch](https://github.com/waterdolphinkiller/slimepulse#first-launch-unsigned-builds) and [SIGNING.md](https://github.com/waterdolphinkiller/slimepulse/blob/main/packaging/SIGNING.md).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Upload unsigned Windows installer for SignPath
+        id: upload-unsigned-win
+        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: slimepulse-windows-unsigned
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ matrix.bundle_dir }}/nsis/*.exe
+
+      # Official SignPath Foundation action (conditional so CI stays green before SignPath onboarding)
+      - name: Sign Windows installer via SignPath Foundation
+        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'slimepulse' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_SLUG || 'default' }}
+          github-artifact-id: ${{ steps.upload-unsigned-win.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ./signed-windows
+
+      - name: Replace draft release asset with SignPath-signed Windows installer
+        if: ${{ matrix.name == 'windows-x64' && startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: |
+          $signedFiles = Get-ChildItem -Path ./signed-windows -Filter *.exe -Recurse
+          if (-not $signedFiles) { throw "SignPath output contained no signed .exe installer." }
+          foreach ($f in $signedFiles) {
+            gh release upload "$env:TAG" $f.FullName --repo "${{ github.repository }}" --clobber
+          }
 
       - name: Upload installers to this run
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
@@ -111,15 +151,26 @@ jobs:
     needs: build
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Generate and attach SHA256SUMS.txt to draft release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Generate SHA256SUMS.txt and package manager manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          mkdir -p release-files
+          mkdir -p release-files release-manifests
           gh release download "$TAG" --repo "${{ github.repository }}" --dir release-files --skip-existing
-          cd release-files
-          rm -f SHA256SUMS.txt
-          sha256sum * > SHA256SUMS.txt
-          gh release upload "$TAG" SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
+          (cd release-files && rm -f SHA256SUMS.txt slimepulse.rb slimepulse.json SlimePulse.SlimePulse*.yaml && sha256sum * > SHA256SUMS.txt)
+          node scripts/update-package-manifests.mjs --tag "$TAG" --sums release-files/SHA256SUMS.txt --out-dir release-manifests
+          gh release upload "$TAG" \
+            release-files/SHA256SUMS.txt \
+            release-manifests/homebrew/slimepulse.rb \
+            release-manifests/scoop/slimepulse.json \
+            release-manifests/winget/*.yaml \
+            --repo "${{ github.repository }}" --clobber

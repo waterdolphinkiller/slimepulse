@@ -38,6 +38,7 @@ interface ToolBubble {
 
 export class SlimeRenderer {
   private canvas: HTMLCanvasElement;
+  private glCanvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D;
   private slime: SoftBodySlimeEngine;
   private glShader: WebGLSlimeShader | null = null;
@@ -62,7 +63,15 @@ export class SlimeRenderer {
     this.ctx = ctx;
     this.slime = new SoftBodySlimeEngine();
     const glCanvas = typeof document !== "undefined" ? (document.getElementById("gl-canvas") as HTMLCanvasElement | null) : null;
-    if (glCanvas) this.glShader = WebGLSlimeShader.create(glCanvas);
+    if (glCanvas) {
+      this.glCanvas = glCanvas;
+      this.glShader = WebGLSlimeShader.create(glCanvas);
+    }
+  }
+
+  /** Returns the ordered canvas layers (`[glCanvas, overlayCanvas]` or `[overlayCanvas]`) for cards & clip capture. */
+  public getLayers(): HTMLCanvasElement[] {
+    return this.glCanvas && this.glShader ? [this.glCanvas, this.canvas] : [this.canvas];
   }
 
   public setDNA(dna: SlimeDNA): void {

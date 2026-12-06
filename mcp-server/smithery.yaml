@@ -1,0 +1,23 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      slimepulseUrl:
+        type: string
+        default: "http://127.0.0.1:47890/event"
+        description: "Local SlimePulse desktop webhook endpoint (binds 127.0.0.1 only by default)."
+      slimepulseHome:
+        type: string
+        description: "Optional override for ~/.slimepulse local evidence and HMAC key directory."
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['index.mjs'],
+      env: {
+        ...(config.slimepulseUrl ? { SLIMEPULSE_URL: config.slimepulseUrl } : {}),
+        ...(config.slimepulseHome ? { SLIMEPULSE_HOME: config.slimepulseHome } : {}),
+      },
+    })
+  exampleConfig:
+    slimepulseUrl: "http://127.0.0.1:47890/event"

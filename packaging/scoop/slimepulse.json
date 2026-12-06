@@ -1,0 +1,49 @@
+{
+  "version": "6.5.0",
+  "description": "Free ~2 MB 3D WebGL2 desktop slime & visual lie-detector for Claude Code, Codex CLI, Cursor, Windsurf, Antigravity, Cline, OpenCode & Gemini CLI",
+  "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "license": "MIT",
+  "notes": [
+    "Every release binary hash is published in SHA256SUMS.txt.",
+    "Until SignPath Foundation MIT OSS Windows code signing is configured, SmartScreen may warn once (More info -> Run anyway).",
+    "Connect Claude Code, Codex CLI, Cursor, Windsurf, Antigravity, Cline & Gemini CLI via Tray -> Connect Agents... (Slime Lab)."
+  ],
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/waterdolphinkiller/slimepulse/releases/download/v6.5.0/SlimePulse_6.5.0_x64-setup.exe",
+      "hash": "REPLACE_WITH_RELEASE_SHA256"
+    }
+  },
+  "installer": {
+    "args": [
+      "/S",
+      "/D=$dir"
+    ]
+  },
+  "uninstaller": {
+    "file": "uninstall.exe",
+    "args": [
+      "/S"
+    ]
+  },
+  "bin": "slimepulse.exe",
+  "shortcuts": [
+    [
+      "slimepulse.exe",
+      "SlimePulse"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/waterdolphinkiller/slimepulse"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/waterdolphinkiller/slimepulse/releases/download/v$version/SlimePulse_$version_x64-setup.exe"
+      }
+    },
+    "hash": {
+      "url": "https://github.com/waterdolphinkiller/slimepulse/releases/download/v$version/SHA256SUMS.txt"
+    }
+  }
+}

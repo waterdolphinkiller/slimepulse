@@ -1,11 +1,28 @@
 {
   "name": "slimepulse-mcp-server",
-  "version": "6.4.1",
-  "description": "Zero-dependency MCP server allowing Cursor, Claude Code, Windsurf, Cline, and Gemini CLI to animate SlimePulse with multi-session mitosis.",
+  "version": "6.5.0",
+  "mcpName": "io.github.waterdolphinkiller/slimepulse",
+  "description": "Zero-dependency 5-tool stdio MCP server driving SlimePulse's 3D WebGL2 desktop companion, Truth Core evidence ledger, and token/USD usage alerts.",
   "type": "module",
   "bin": {
     "slimepulse-mcp": "./index.mjs"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waterdolphinkiller/slimepulse.git",
+    "directory": "mcp-server"
+  },
+  "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "slimepulse",
+    "claude-code",
+    "cursor",
+    "codex",
+    "ai-guardrails",
+    "truth-core"
+  ],
   "engines": {
     "node": ">=18.0.0"
   },

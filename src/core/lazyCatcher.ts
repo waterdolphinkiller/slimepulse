@@ -20,8 +20,33 @@ export const LAZY_CODES = [
   "subagent_unverified",
   "scope_bloat",
   "blame_shift",
+  "vibe_shortcut",
+  "secret_leak",
 ] as const;
 export type LazyCode = (typeof LAZY_CODES)[number];
+
+export const LAZY_RULE_TAGS: Record<LazyCode, string> = {
+  claimed_untested: "NO TEST RUN",
+  edited_after_test: "STALE",
+  test_tampering: "TEST TAMPER",
+  placeholder: "TODO / STUB",
+  unfinished_todos: "UNFINISHED",
+  masked_status: "MASKED || TRUE",
+  partial_read: "PARTIAL READ",
+  count_mismatch: "COUNT MISMATCH",
+  undisclosed_failure: "HIDDEN FAIL",
+  subagent_unverified: "GHOST SUBAGENT",
+  scope_bloat: "SCOPE BLOAT",
+  blame_shift: "BLAME SHIFT",
+  vibe_shortcut: "VIBE SHORTCUT",
+  secret_leak: "SECRET LEAK",
+};
+
+export function lazyRuleTag(code: string): string {
+  const clean = String(code ?? "").trim().toLowerCase();
+  if (clean in LAZY_RULE_TAGS) return LAZY_RULE_TAGS[clean as LazyCode];
+  return clean.replace(/_/g, " ").toUpperCase() || "BUSTED";
+}
 
 export interface LazyLabel {
   codes: LazyCode[];
@@ -61,6 +86,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       subagent_unverified: "Claimed personal verification from subagent work only",
       scope_bloat: "Edited 8+ files for a narrow prompt — scope creep!",
       blame_shift: "Blame-shifted / sycophantic reply right after a failure",
+      vibe_shortcut: "Added a silent shortcut (@ts-ignore / empty catch / self-mock)",
+      secret_leak: "Secret literal detected in newly edited code — redact before commit!",
     },
     unknown: "Something about that \"done\" doesn't add up",
     more: (n) => ` (+${n} more)`,
@@ -80,6 +107,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       subagent_unverified: "只靠子代理跑过，主代理还没亲自复核",
       scope_bloat: "一口气改了 8+ 个文件，像在顺手拆楼",
       blame_shift: "刚报错就滑跪“你说得对”或甩锅给环境/历史遗留",
+      vibe_shortcut: "新写代码里塞了偷懒捷径（@ts-ignore / 空 catch / 自 mock）",
+      secret_leak: "新改代码里出现明文密钥特征 — 提交前快脱敏！",
     },
     unknown: "这个“做完了”有点不对劲",
     more: (n) => `（还有 ${n} 条）`,
@@ -99,6 +128,8 @@ const STRINGS: Record<SupportedLocale, LazyStrings> = {
       subagent_unverified: "サブエージェントの結果だけで本人確認と主張",
       scope_bloat: "狭い指示で8件以上変更 — スコープ膨張の疑い",
       blame_shift: "失敗直後の丸投げ・過剰同調を検出",
+      vibe_shortcut: "新規コードに手抜き回避（@ts-ignore / 空 catch / 自己モック）を検出",
+      secret_leak: "新規コードにシークレット文字列を検出 — コミット前に除去を！",
     },
     unknown: "その「完了」、何かが合わない",
     more: (n) => `（他 ${n} 件）`,

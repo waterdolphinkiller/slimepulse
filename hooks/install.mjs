@@ -170,7 +170,7 @@ export function mergeHooks(settings, additions) {
   for (const [event, groups] of Object.entries(additions)) {
     const list = Array.isArray(out.hooks[event]) ? out.hooks[event] : [];
     for (const group of groups) {
-      const present = list.some((g) => (g.hooks || []).some((h) => group.hooks.some((n) => h.command === n.command)));
+      const present = list.some((g) => (g.matcher || '') === (group.matcher || '') && (g.hooks || []).some((h) => group.hooks.some((n) => h.command === n.command)));
       if (!present) {
         list.push(group);
         added.push(event);

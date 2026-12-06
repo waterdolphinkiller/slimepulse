@@ -284,25 +284,31 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                     }
 
                     let resolved_model = latest_model.or_else(|| last_models.get(&file).cloned());
+                    let batch_cost = if sum_cost > 0.0 {
+                        crate::cost_cap::round_usd(sum_cost)
+                    } else {
+                        0.0
+                    };
 
-                    if sum_tokens > 0 || sum_cost > 0.0 || latest_file.is_some() || latest_evidence.is_some() {
+                    if sum_tokens > 0 || batch_cost > 0.0 || latest_file.is_some() || latest_evidence.is_some() {
+                        let cumulative_cost = if batch_cost > 0.0 {
+                            crate::cost_cap::global_tracker().add_spend(&session_key, batch_cost)
+                        } else {
+                            0.0
+                        };
                         let _ = app.emit(
                             "slimepulse://agent-event",
                             AgentEventPayload {
                                 state: "AI_WORKING".into(),
                                 label: None,
                                 source: Some(format!("log-watcher:{agent_name}")),
-                                session_id: Some(session_key),
+                                session_id: Some(session_key.clone()),
                                 project_name: Some(agent_name.into()),
                                 tool_name: None,
                                 file_path: latest_file,
                                 tokens_used: if sum_tokens > 0 { Some(sum_tokens) } else { None },
                                 context_tokens: if latest_context > 0 { Some(latest_context) } else { None },
-                                cost_usd: if sum_cost > 0.0 {
-                                    Some((sum_cost * 10_000.0).round() / 10_000.0)
-                                } else {
-                                    None
-                                },
+                                cost_usd: if batch_cost > 0.0 { Some(batch_cost) } else { None },
                                 model: resolved_model,
                                 cache_read_input_tokens: if sum_tokens > 0 || sum_cache_read > 0 {
                                     Some(sum_cache_read)
@@ -321,6 +327,54 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                                 evidence: latest_evidence,
                             },
                         );
+
+                        if batch_cost > 0.0 {
+                            let (max_usd, persisted_usd, env_override) =
+                                crate::cost_cap::effective_cap_usd();
+                            if max_usd > 0.0
+                                && cumulative_cost > max_usd
+                                && crate::cost_cap::global_tracker()
+                                    .mark_alerted(&session_key, max_usd)
+                            {
+                                crate::update_cost_cap_tray(&app, max_usd, Some(cumulative_cost));
+                                let _ = app.emit(
+                                    "slimepulse://cost-cap",
+                                    crate::cost_cap::CostCapEvent {
+                                        max_session_usd: max_usd,
+                                        persisted_max_usd: persisted_usd,
+                                        env_override,
+                                        session_id: Some(session_key.clone()),
+                                        session_cost_usd: cumulative_cost,
+                                        exceeded: true,
+                                    },
+                                );
+                                let _ = app.emit(
+                                    "slimepulse://agent-event",
+                                    AgentEventPayload {
+                                        state: "LAZY_SUSPECT".into(),
+                                        label: Some(format!(
+                                            "💸 Cost cap exceeded (${cumulative_cost:.2} / ${max_usd:.2})"
+                                        )),
+                                        source: Some(format!("log-watcher:{agent_name}")),
+                                        session_id: Some(session_key),
+                                        project_name: Some(agent_name.into()),
+                                        tool_name: None,
+                                        file_path: None,
+                                        tokens_used: None,
+                                        context_tokens: None,
+                                        cost_usd: Some(cumulative_cost),
+                                        model: None,
+                                        cache_read_input_tokens: None,
+                                        cache_creation_input_tokens: None,
+                                        hook_event: None,
+                                        git_action: None,
+                                        subagent_delta: None,
+                                        duration_ms: Some(9_000),
+                                        evidence: None,
+                                    },
+                                );
+                            }
+                        }
                     }
                 }
                 offsets.insert(file, len);
@@ -357,5 +411,18 @@ mod tests {
         assert_eq!(parsed_oai.cache_creation_input_tokens, 0);
         assert_eq!(parsed_oai.context_tokens, 1000);
         assert_eq!(parsed_oai.total_tokens, 1100);
+    }
+
+    #[test]
+    fn parsed_usage_lines_accumulate_into_cost_tracker() {
+        let tracker = crate::cost_cap::CostTracker::new();
+        let line1 = r#"{"costUSD": 0.45, "usage": {"input_tokens": 500, "output_tokens": 100}}"#;
+        let line2 = r#"{"cost_usd": 0.60, "usage": {"input_tokens": 800, "output_tokens": 200}}"#;
+        let u1 = parse_usage_line(line1).unwrap();
+        let u2 = parse_usage_line(line2).unwrap();
+        assert_eq!(tracker.add_spend("sess-log", u1.cost_usd), 0.45);
+        assert_eq!(tracker.check_exceeded("sess-log", 1.0), (false, 0.45));
+        assert_eq!(tracker.add_spend("sess-log", u2.cost_usd), 1.05);
+        assert_eq!(tracker.check_exceeded("sess-log", 1.0), (true, 1.05));
     }
 }
