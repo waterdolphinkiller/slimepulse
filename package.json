@@ -43,7 +43,7 @@
     "test:v5": "node scripts/test-v5-webgl.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
+    "@anthropic-ai/sdk": "1.16.0",
     "@tauri-apps/api": "^2.2.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.2.0",
     "@tauri-apps/plugin-shell": "^2.2.0"
