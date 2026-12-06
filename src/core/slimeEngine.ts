@@ -211,6 +211,7 @@ export class SoftBodySlimeEngine {
   private lastBody: SlimeBodyGeometry | null = null;
   private splitVx = 0;
   private splitPhase: "separating" | "returning" = "separating";
+  private splitIntensity = 1.0;
 
   // Meeting Stealth Melt transition
   private stealthMelt = 0;
@@ -305,13 +306,15 @@ export class SoftBodySlimeEngine {
     this.impulseRing(vx < 0 ? 16 : 0, -140, 4);
   }
 
-  public triggerSplit(direction: -1 | 1 = 1): void {
+  public triggerSplit(direction: -1 | 1 = 1, intensity = 1.0): void {
+    const amp = Math.max(0.35, Math.min(1.2, intensity));
     this.splitActive = true;
-    this.splitX = direction * 24;
-    this.splitVx = direction * 175;
+    this.splitIntensity = amp;
+    this.splitX = direction * (24 * amp);
+    this.splitVx = direction * (175 * amp);
     this.splitPhase = "separating";
-    this.squashVel += 9.5;
-    this.impulseRing(direction > 0 ? 0 : 16, 130, 3);
+    this.squashVel += 9.5 * amp;
+    this.impulseRing(direction > 0 ? 0 : 16, Math.round(130 * amp), 3);
   }
 
   public triggerGulp(): void {
@@ -728,19 +731,20 @@ export class SoftBodySlimeEngine {
     this.pokeStrength = Math.max(0, this.pokeStrength - dt * 3.8);
 
     if (this.splitActive) {
+      const maxReach = 90 * this.splitIntensity;
       if (this.splitPhase === "separating") {
         this.splitX += this.splitVx * dt;
         this.splitVx *= Math.pow(0.18, dt);
-        if (Math.abs(this.splitVx) < 18 || Math.abs(this.splitX) > 90) {
+        if (Math.abs(this.splitVx) < 18 || Math.abs(this.splitX) > maxReach) {
           this.splitPhase = "returning";
         }
       } else {
         const dir = this.splitX > 0 ? -1 : 1;
-        this.splitX += dir * 92 * dt;
-        if (Math.abs(this.splitX) < 16) {
+        this.splitX += dir * (92 * Math.max(0.7, this.splitIntensity)) * dt;
+        if (Math.abs(this.splitX) < 14) {
           this.splitActive = false;
-          this.squashVel += 10.0;
-          this.impulseRing(dir > 0 ? 16 : 0, 120, 4);
+          this.squashVel += 10.0 * this.splitIntensity;
+          this.impulseRing(dir > 0 ? 16 : 0, Math.round(120 * this.splitIntensity), 4);
         }
       }
     }
@@ -810,8 +814,9 @@ export class SoftBodySlimeEngine {
     let baseRx = 60 * fat * splitShrink * volSx;
     let baseRy = 48 * (1 + (fat - 1) * 0.72) * splitShrink * volSy;
     let liftY = 0;
-    let wobbleAmp = 2.4 + (v2.bassLevel || 0) * 6.5;
-    let wobbleFreq = 3.6 + (v2.bassLevel || 0) * 14.0;
+    const bass = v2.bassLevel || 0;
+    let wobbleAmp = 2.4 + bass * 6.5;
+    let wobbleFreq = 3.6 + (bass > 0.35 ? bass * 14.0 : bass * 4.5);
     let spikeAmp = 0;
     let leanX = lookX * 7 + this.shearPos * 14;
 
@@ -1239,7 +1244,7 @@ export class SoftBodySlimeEngine {
     }
 
     const activeBubbleCount = Math.max(3, Math.min(this.bubbles.length, dna.bubbleDensity));
-    const bSpd = st === "HIGH_LOAD" || v2.quotaSweating ? 4.4 : st === "AI_WORKING" ? 2.4 : 1.0 + (v2.bassLevel || 0) * 2.5;
+    const bSpd = st === "HIGH_LOAD" || v2.quotaSweating ? 4.4 : st === "AI_WORKING" ? 2.4 : 1.0 + Math.min(0.3, bass) * 1.2 + (bass > 0.35 ? bass * 2.5 : 0);
     for (let i = 0; i < activeBubbleCount; i++) {
       const b = this.bubbles[i];
       const prog = (b.ry + t * b.speed * bSpd) % 1.0;

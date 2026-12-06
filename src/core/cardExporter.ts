@@ -131,9 +131,10 @@ export function renderSlimeCardDataUrl(
   const fmtTok = (n: number) =>
     n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(1)}K` : String(n);
 
+  const cacheTag = typeof stats.tokens.cacheHitRatio === "number" ? ` · ⚡${Math.round(stats.tokens.cacheHitRatio * 100)}%` : "";
   const metrics: Array<[string, string]> = [
     ["SLIME LEVEL", `Lv.${stats.evolution.level}  (${stats.evolution.xp} XP · ${stats.evolution.commits} commits)`],
-    ["7D SPEND · TODAY", `7D $${weekCost.toFixed(2)} (${fmtTok(weekTokens)}) · Today $${stats.tokens.todayCostUsd.toFixed(2)}`],
+    ["7D SPEND · TODAY", `7D $${weekCost.toFixed(2)} (${fmtTok(weekTokens)}) · Today $${stats.tokens.todayCostUsd.toFixed(2)}${cacheTag}`],
     ["LANGUAGE TINT", stats.evolution.activeLanguage.toUpperCase()],
     ["BELLY & DNA", `${stats.bellyCount}/3 capsules · ${stats.dna.flavor} + ${stats.dna.accessory}${stats.todayTaps && stats.todayTaps >= 100 ? ` · 🫧 ${stats.todayTaps.toLocaleString()} ripples` : ""}`],
   ];

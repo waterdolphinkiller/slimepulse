@@ -28,9 +28,17 @@ Your agent just announced *"All 48 tests pass! Everything is verified."*—right
   </a>
 </p>
 
-## ▶ Try the 5-Second Lie-Detector Sandbox (No Install)
+## ▶ Try the 5-Second Lie-Detector & Zero-Upload Session Auditor (No Install)
 
-Open **[SlimePulse Live Sandbox](https://waterdolphinkiller.github.io/slimepulse/)** in any desktop browser and click **Sim: Stale Edit Lie**, **Sim: `|| true` Masking**, or **Sim: `rm -rf` Block** to watch the 4-Color Truth Core shift from Emerald to Amber/Crimson inside the 60 FPS raymarched jelly—or poke, stretch, split it into mini-slimes, feed it tokens until it burps, and export a Weekly Coding Card PNG. Nothing leaves your browser.
+Open **[SlimePulse Live Sandbox](https://waterdolphinkiller.github.io/slimepulse/)** in any browser to:
+
+1. **Audit your own agent logs in 3 seconds (`#auditor`):** Drag in local Claude Code (`~/.claude/projects/.../*.jsonl`) or Codex (`~/.codex/sessions/.../*.jsonl`) transcripts—or click **Load Sample Lying Session**—to run the pure-JS `hooks/lazy-rules.mjs` 12-check lie detector + 12-class secret scrubber 100% locally and export a **Zero-Leak PNG "AI BS Audit Card"** (paths & secrets redacted, ready for X/Reddit).
+2. **Or run the zero-clone CLI directly from GitHub** (Node.js 18+, zero external runtime deps):
+   ```bash
+   npx github:waterdolphinkiller/slimepulse audit
+   ```
+   *(From a local clone, `node bin/slimepulse.mjs audit` or `npm run lazy-report`. `bin/slimepulse.mjs` also exposes `install`, `doctor`, and `sessions`, and `package.json` wires `"bin": { "slimepulse": "./bin/slimepulse.mjs" }` while keeping `"private": true` until published to npm.)*
+3. **Play with the 60 FPS 3D jelly:** Click **Sim: Stale Edit Lie**, **Sim: `|| true` Masking**, or **Sim: `rm -rf` Block** to watch the 4-Color Truth Core shift inside the raymarched jelly—or poke, stretch, split it into mini-slimes, and export a Weekly Coding Card PNG. Nothing leaves your browser.
 
 Prefer a quick tour? Watch the 25-second walkthrough:
 
@@ -79,7 +87,7 @@ Open **Tray icon → Connect Agents...** (or right-click the slime → `🔌 Con
 | **OpenCode** | Auto-watched token logs (`~/.local/share/opencode`) & Truth Core tracking | Zero deps |
 | **Cursor, Windsurf, Antigravity, Cline, Gemini CLI** | Bundled **5-tool stdio MCP server** (`slimepulse_record_evidence`, `slimepulse_verify_claim`, state, notify, usage) + Gemini `rm -rf` Guard & events | Node.js 18+ |
 
-> Power users who also want the terminal multi-session table (`npm run sessions`) or past-session audit (`npm run lazy-report`) can clone the repo and run them directly (see [FAQ](#faq)).
+> Power users can also run zero-clone CLI commands (`npx github:waterdolphinkiller/slimepulse audit | install | doctor`) or clone the repo for `npm run sessions` and `npm run lazy-report` (see [FAQ](#faq)).
 
 ## 🫧 The story: 2:14 a.m. in four terminals
 
@@ -227,7 +235,8 @@ Yes, across **Claude Code**, **Codex CLI**, and any **MCP-connected IDE** (Curso
 For Cursor, Windsurf, Antigravity, Cline, and Gemini CLI, the bundled MCP server exposes `slimepulse_record_evidence` (using a local-only HMAC-SHA256 key at `~/.slimepulse/object_hmac.key` to track file mutation epochs without leaking paths) and `slimepulse_verify_claim`. Clicking a **Gray / Amber / Red** Truth Core copies a tailored pushback prompt straight to your clipboard.
 
 ```bash
-npm run lazy-report                                     # first, see what it would have flagged in your past sessions
+npx github:waterdolphinkiller/slimepulse audit            # zero-clone: score past Claude Code & Codex sessions first
+node bin/slimepulse.mjs audit --verbose                 # or run locally from a checkout
 node hooks/install.mjs --agent claude --lazy --write    # show it: Truth Core alerts + magnifying glass & pushback prompt
 node hooks/install.mjs --agent claude --lazy --block --write   # also send the agent back to finish
 ```
@@ -262,7 +271,7 @@ STATE             AGENT   PROJECT       AGO  NOW                                
 The same hook forwards Codex and Gemini events to the desktop app, so each of those sessions gets its own slime too. Gemini event names are translated to Claude Code's. The hook never blocks the agent: it gives up after 800 ms if the app is closed. Session state stays on your machine in `~/.slimepulse/sessions/`. Sessions that have been quiet for 30 minutes are hidden, and they are deleted after a day.
 
 ### Will my desktop pet show up when I share my screen on Zoom or OBS?
-No. SlimePulse monitors active meeting and recording processes (Zoom, OBS, Microsoft Teams, Loom, Screen Studio) and automatically melts flat into stealth mode while muting sound effects until the call ends.
+Smart meeting stealth monitors active conferencing calls (Zoom, Microsoft Teams, Loom, Webex) and melts the slime flat while muting sound effects until the call ends. **Creator Mode** stays enabled by default so SlimePulse remains visible while recording or streaming with **OBS** or **Screen Studio**—toggle Creator Mode off in the tray menu or Slime Lab if you want recording stealth too, or press `Ctrl/Cmd+Shift+S` anytime.
 
 ### How much RAM and disk space does SlimePulse use?
 Very little. It is built with Tauri 2 and Rust and uses the WebView your system already has instead of bundling a browser. The installers are about 2 MB on Windows, 5 MB on macOS and 3 MB as a Linux `.deb`; the Linux AppImage is about 78 MB because it carries its own WebKitGTK. On Windows the running app uses about 45 MB of RAM, plus the shared WebView2 processes.

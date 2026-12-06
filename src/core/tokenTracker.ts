@@ -14,6 +14,22 @@ export interface TokenUsageState {
   quotaPercent: number;
   lastRecordedAt?: number;
   dailyHistory?: Record<string, DailyTokenEntry>;
+  lastModel?: string;
+  cacheReadTokens?: number;
+  cacheCreationTokens?: number;
+  cacheInputBaseTokens?: number;
+  cacheHitRatio?: number;
+}
+
+export function shortModelLabel(model?: string | null): string | null {
+  const raw = String(model ?? "").trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  if (low.includes("opus")) return "Opus";
+  if (low.includes("sonnet")) return "Sonnet";
+  if (low.includes("haiku")) return "Haiku";
+  if (low.includes("codex")) return "Codex";
+  return raw.replace(/^models\//i, "").slice(0, 14);
 }
 
 const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
@@ -85,6 +101,11 @@ export class TokenStomachTracker {
       quotaPercent: sameDay && !staleSession ? (initial?.quotaPercent ?? 0) : 0,
       lastRecordedAt: sameDay ? initial?.lastRecordedAt : undefined,
       dailyHistory: history,
+      lastModel: sameDay ? initial?.lastModel : undefined,
+      cacheReadTokens: sameDay ? Math.max(0, Math.round(Number(initial?.cacheReadTokens) || 0)) : 0,
+      cacheCreationTokens: sameDay ? Math.max(0, Math.round(Number(initial?.cacheCreationTokens) || 0)) : 0,
+      cacheInputBaseTokens: sameDay ? Math.max(0, Math.round(Number(initial?.cacheInputBaseTokens) || 0)) : 0,
+      cacheHitRatio: sameDay && typeof initial?.cacheHitRatio === "number" ? initial.cacheHitRatio : undefined,
     };
   }
 
@@ -105,6 +126,10 @@ export class TokenStomachTracker {
       this.state.todayTokens = 0;
       this.state.todayCostUsd = 0;
       this.state.byAgent = {};
+      this.state.cacheReadTokens = 0;
+      this.state.cacheCreationTokens = 0;
+      this.state.cacheInputBaseTokens = 0;
+      this.state.cacheHitRatio = undefined;
       this.resetSession();
       return;
     }
@@ -157,6 +182,49 @@ export class TokenStomachTracker {
       fatness: this.getFatnessScale(),
       quotaSweating: this.state.quotaPercent >= 85,
     };
+  }
+
+  public recordTelemetry(
+    model?: string,
+    cacheReadTokens = 0,
+    contextTokens = 0,
+    cacheCreationTokens = 0,
+    totalTokens = 0
+  ): { model: string | null; cacheHitRatio: number | null } {
+    const nowMs = Date.now();
+    this.rollWindowIfNeeded(nowMs);
+    const cleanModel = typeof model === "string" && model.trim() ? model.trim() : null;
+    if (cleanModel) {
+      this.state.lastModel = cleanModel;
+    }
+    const safeRead = Math.max(0, Math.round(Number(cacheReadTokens) || 0));
+    const safeCreate = Math.max(0, Math.round(Number(cacheCreationTokens) || 0));
+    const safeCtx = Math.max(0, Math.round(Number(contextTokens) || 0));
+    const safeTotal = Math.max(0, Math.round(Number(totalTokens) || 0));
+    if (safeRead > 0 || safeCreate > 0) {
+      const batchBase = Math.max(
+        safeRead + safeCreate,
+        safeCtx >= safeRead + safeCreate ? safeCtx : safeTotal
+      );
+      this.state.cacheReadTokens = (this.state.cacheReadTokens ?? 0) + safeRead;
+      this.state.cacheCreationTokens = (this.state.cacheCreationTokens ?? 0) + safeCreate;
+      this.state.cacheInputBaseTokens = (this.state.cacheInputBaseTokens ?? 0) + batchBase;
+      const base = this.state.cacheInputBaseTokens;
+      this.state.cacheHitRatio = base > 0 ? Math.min(1, Number((this.state.cacheReadTokens / base).toFixed(3))) : 0;
+      this.state.lastRecordedAt = nowMs;
+    }
+    return {
+      model: this.state.lastModel ?? null,
+      cacheHitRatio: typeof this.state.cacheHitRatio === "number" ? this.state.cacheHitRatio : null,
+    };
+  }
+
+  public getShortModelName(): string | null {
+    return shortModelLabel(this.state.lastModel);
+  }
+
+  public getCacheHitRatio(): number | null {
+    return typeof this.state.cacheHitRatio === "number" ? this.state.cacheHitRatio : null;
   }
 
   public resetSession(): void {

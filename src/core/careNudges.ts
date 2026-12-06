@@ -383,6 +383,24 @@ export class CareCoach {
     return Math.floor((now - this.sessionStart) / MIN);
   }
 
+  /** Normalized 0..1 typing cadence over the last 4s with smooth idle decay after typing stops. */
+  typingCadence(now = Date.now()): number {
+    if (this.sessionStart === null || this.keyTimes.length === 0) return 0;
+    const idleMs = Math.max(0, now - this.lastKey);
+    if (idleMs >= 3200) return 0;
+    const cutoff = now - 4000;
+    let count = 0;
+    for (let i = this.keyTimes.length - 1; i >= 0; i -= 1) {
+      const t = this.keyTimes[i];
+      if (t < cutoff) break;
+      if (t <= now) count += 1;
+    }
+    if (count === 0) return 0;
+    const rateNorm = Math.min(1, count / 28);
+    const fade = idleMs <= 900 ? 1 : 1 - (idleMs - 900) / 2300;
+    return Number((rateNorm * fade).toFixed(3));
+  }
+
   /** A key tap (`key`) or a cursor move. */
   recordInput(now: number, key: boolean): void {
     const T = CARE_TIMING;

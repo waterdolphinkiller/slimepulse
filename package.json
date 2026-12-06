@@ -4,12 +4,35 @@
   "private": true,
   "description": "Pure-code 60 FPS optical translucent jelly slime AI companion (<10MB) with multi-session mitosis, click-to-focus terminal, and Slime DNA sharing.",
   "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "slimepulse": "./bin/slimepulse.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waterdolphinkiller/slimepulse.git"
+  },
+  "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "files": [
+    "bin/",
+    "hooks/",
+    "mcp-server/",
+    "scripts/slimepulse-doctor.mjs",
+    "scripts/slimepulse-sessions.mjs",
+    "README.md",
+    "README_ZH.md",
+    "LICENSE"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs && node scripts/test-v6-features.mjs && node scripts/test-truth-core.mjs",
+    "slimepulse": "node bin/slimepulse.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs && node scripts/test-v6-features.mjs && node scripts/test-truth-core.mjs && node scripts/test-tier1-fx.mjs && node scripts/test-tier1-funnel.mjs",
     "sessions": "node scripts/slimepulse-sessions.mjs",
     "lazy-report": "node hooks/lazy-check.mjs --report",
     "hooks:install": "node hooks/install.mjs",

@@ -428,6 +428,9 @@ export function computeSlimeMutation(
   habits: WeeklyHabitSnapshot,
   lazy?: LazyStatsSnapshot
 ): MutationBadge {
+  // Decouple Polyglot Prism Fresnel refraction from higher-priority safety/alert badges so
+  // guard alerts never shadow rainbow iridescence once 3+ languages have been absorbed.
+  const hasPrism = habits.languages.length >= 3;
   if (habits.guardAlerts >= 1) {
     return {
       id: "blast-shield",
@@ -435,7 +438,7 @@ export function computeSlimeMutation(
       title: "BLAST-SHIELD",
       subtitle: `Saved Prod ×${habits.guardAlerts}`,
       accent: "#f87171",
-      prism: false,
+      prism: hasPrism,
     };
   }
   if ((lazy?.caught ?? 0) >= 3) {
@@ -445,7 +448,7 @@ export function computeSlimeMutation(
       title: "BS DETECTOR",
       subtitle: `${lazy?.caught} lazy claims caught`,
       accent: "#fbbf24",
-      prism: false,
+      prism: hasPrism,
     };
   }
   if (habits.doomLoopsCaught >= 1) {
@@ -455,7 +458,7 @@ export function computeSlimeMutation(
       title: "LOOP BREAKER",
       subtitle: `${habits.doomLoopsCaught} doom loop stopped`,
       accent: "#fb923c",
-      prism: false,
+      prism: hasPrism,
     };
   }
   if (habits.secretsScrubbed >= 1) {
@@ -465,10 +468,10 @@ export function computeSlimeMutation(
       title: "DETOX JELLY",
       subtitle: `${habits.secretsScrubbed} secret${habits.secretsScrubbed > 1 ? "s" : ""} scrubbed`,
       accent: "#c084fc",
-      prism: false,
+      prism: hasPrism,
     };
   }
-  if (habits.languages.length >= 3) {
+  if (hasPrism) {
     return {
       id: "polyglot-prism",
       icon: "🌈",

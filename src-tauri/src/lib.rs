@@ -12,10 +12,11 @@ use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, WindowEvent,
+    AppHandle, Emitter, Manager, WindowEvent, Wry,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +41,35 @@ pub struct AgentEventPayload {
     pub context_tokens: Option<u64>,
     #[serde(default)]
     pub cost_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(
+        default,
+        alias = "cache_read_input_tokens",
+        alias = "cacheReadTokens",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cache_read_input_tokens: Option<u64>,
+    #[serde(
+        default,
+        alias = "cache_creation_input_tokens",
+        alias = "cacheCreationTokens",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cache_creation_input_tokens: Option<u64>,
+    #[serde(
+        default,
+        alias = "hook_event_name",
+        alias = "event",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub hook_event: Option<String>,
+    #[serde(
+        default,
+        alias = "git_action",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub git_action: Option<String>,
     #[serde(default)]
     pub subagent_delta: Option<i32>,
     #[serde(default)]
@@ -56,9 +86,23 @@ pub struct HardwareMetrics {
     pub gpu_percent: Option<f32>,
     pub meeting_stealth: bool,
     #[serde(default)]
+    pub creator_mode: bool,
+    #[serde(default)]
+    pub recording_active: bool,
+    #[serde(default)]
     pub battery_percent: Option<f32>,
     #[serde(default)]
     pub is_charging: Option<bool>,
+}
+
+pub(crate) fn slime_home_dir() -> Option<PathBuf> {
+    if let Some(custom) = std::env::var_os("SLIMEPULSE_HOME") {
+        let p = PathBuf::from(custom);
+        if !p.as_os_str().is_empty() {
+            return Some(p);
+        }
+    }
+    dirs::home_dir().map(|h| h.join(".slimepulse"))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -611,6 +655,31 @@ fn set_autostart_enabled(enabled: bool) -> Result<bool, String> {
     Ok(autostart::is_enabled())
 }
 
+static CREATOR_MENU_ITEM: OnceLock<Mutex<Option<CheckMenuItem<Wry>>>> = OnceLock::new();
+
+fn apply_creator_mode(app: &AppHandle, enabled: bool) -> Result<bool, String> {
+    let saved = hardware::set_creator_mode_persisted(enabled)?;
+    if let Some(lock) = CREATOR_MENU_ITEM.get() {
+        if let Ok(guard) = lock.lock() {
+            if let Some(item) = guard.as_ref() {
+                let _ = item.set_checked(saved);
+            }
+        }
+    }
+    let _ = app.emit("slimepulse://creator-mode", saved);
+    Ok(saved)
+}
+
+#[tauri::command]
+fn get_creator_mode() -> bool {
+    hardware::is_creator_mode()
+}
+
+#[tauri::command]
+fn set_creator_mode(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    apply_creator_mode(&app, enabled)
+}
+
 #[tauri::command]
 fn update_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id("slimepulse-tray") {
@@ -621,13 +690,33 @@ fn update_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
 }
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let initial_creator_mode = hardware::init_creator_mode();
     let show_item = MenuItem::with_id(app, "toggle_pet", "Zen Mode: Show / Hide Slime (Ctrl/Cmd+Shift+S)", true, None::<&str>)?;
+    let creator_item = CheckMenuItem::with_id(
+        app,
+        "toggle_creator_mode",
+        "Creator Mode (Visible in OBS / Screen Studio)",
+        true,
+        initial_creator_mode,
+        None::<&str>,
+    )?;
+    let _ = CREATOR_MENU_ITEM.set(Mutex::new(Some(creator_item.clone())));
     let mute_item = MenuItem::with_id(app, "toggle_mute", "Mute / Unmute Sound Effects", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Slime Lab (Settings)", true, None::<&str>)?;
     let hook_item = MenuItem::with_id(app, "install_hooks", "Connect Agents...", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quit SlimePulse", true, None::<&str>)?;
 
-    let menu = Menu::with_items(app, &[&show_item, &mute_item, &settings_item, &hook_item, &quit_item])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &show_item,
+            &creator_item,
+            &mute_item,
+            &settings_item,
+            &hook_item,
+            &quit_item,
+        ],
+    )?;
 
     let mut builder = TrayIconBuilder::with_id("slimepulse-tray")
         .menu(&menu)
@@ -640,6 +729,10 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     builder
         .on_menu_event(|app, event| match event.id.as_ref() {
             "toggle_pet" => { let _ = toggle_zen_hide(app.clone()); }
+            "toggle_creator_mode" => {
+                let next = !hardware::is_creator_mode();
+                let _ = apply_creator_mode(app, next);
+            }
             "toggle_mute" => { let _ = app.emit("slimepulse://toggle-mute", true); }
             "settings" => {
                 if let Some(win) = app.get_webview_window("settings") {
@@ -768,6 +861,8 @@ pub fn run() {
             save_card_png,
             get_autostart_enabled,
             set_autostart_enabled,
+            get_creator_mode,
+            set_creator_mode,
             update_tray_tooltip,
             save_window_position,
             install_claude_code_hooks,

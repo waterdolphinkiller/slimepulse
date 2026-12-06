@@ -24,9 +24,17 @@
   </a>
 </p>
 
-## ▶ 先在线玩 3D 史莱姆（免安装）
+## ▶ 先在线玩 3D 史莱姆 & 零上传 AI 会话体检（免安装）
 
-用电脑浏览器打开 **[SlimePulse 官网](https://waterdolphinkiller.github.io/slimepulse/)** 就能直接玩史莱姆：戳它、拉它、把它甩到墙上、喂 Token 喂到打嗝、分裂出迷你史莱姆、让它吞掉你的鼠标，还能导出「本周编程战报卡」PNG。不会上传任何东西。
+用浏览器打开 **[SlimePulse 官网](https://waterdolphinkiller.github.io/slimepulse/)** 即可：
+
+1. **3 秒在线审计 AI 会话谎言与密钥泄漏（`#auditor`）：** 把本机 Claude Code（`~/.claude/projects/.../*.jsonl`）或 Codex（`~/.codex/sessions/.../*.jsonl`）会话日志拖入页面，或点击 **Load Sample Lying Session** 一键体验——100% 在浏览器本地复用纯 JS 版 `hooks/lazy-rules.mjs` 12 项测谎规则与 12 类密钥洗白机，零上传服务器，并可导出**全脱敏 PNG「AI BS Audit Card」战报卡**（自动擦除本地路径与密钥）。
+2. **或者零克隆一行命令在终端体检**（Node.js 18+，零外部运行时依赖）：
+   ```bash
+   npx github:waterdolphinkiller/slimepulse audit
+   ```
+   *（仓库已配置 `"bin": { "slimepulse": "./bin/slimepulse.mjs" }` 与 `audit` / `install` / `doctor` / `sessions` 子命令，支持从 GitHub 直接运行；当前 `package.json` 保留 `"private": true`，尚未发布到 npmjs.com，请勿误用裸包名。）*
+3. **试玩 60 FPS 3D 光感果冻：** 戳它、拉它、甩到墙上、喂 Token 喂到打嗝、分裂出迷你史莱姆、让它吞掉鼠标，或导出周报卡 PNG，所有运算全部留在本地。
 
 想先看视频？25 秒演示：
 
@@ -73,7 +81,7 @@ SlimePulse 尚未购买苹果和微软的付费签名证书，首次启动系统
 | **OpenCode** | 自动监听 `~/.local/share/opencode` 日志 | 零依赖 |
 | **Cursor、Windsurf、Antigravity、Cline、Gemini CLI** | 内置 MCP 服务（Gemini 另含 `rm -rf` 拦截与事件转发） | Node.js 18+ |
 
-> 如果想在命令行里使用多会话总览（`npm run sessions`）或历史会话偷懒体检（`npm run lazy-report`），再克隆仓库即可。
+> 如果想免克隆直接在命令行里做历史体检、安装 Hook 或环境诊断，直接运行 `npx github:waterdolphinkiller/slimepulse audit`（或 `install` / `doctor`）；克隆仓库后也可以用 `npm run sessions` 或 `npm run lazy-report`。
 
 ## ✨ 为什么是史莱姆？（像素贴图桌宠做不到的事）
 1. **零配置 Token 花费追踪（Rust 增量 `log_watcher`）**：以 `Seek` 增量方式扫描 `~/.claude/projects/`、`~/.codex/sessions/`、`~/.local/share/opencode/` 本地日志（支持 Prompt Cache 与分模型计费），随费用膨胀（`1.0x→1.38x`）并漂浮金色 `$` 颗粒；单次会话超 `$2.00` 触发搞笑“打嗝”警报。
@@ -156,7 +164,7 @@ Claude Code（托盘图标一键安装 hook，并读取会话日志）、OpenAI 
 ### 安装包多大？会占很多内存吗？
 很小。Windows 安装包约 2 MB，macOS 约 5 MB，Linux `.deb` 约 3 MB；Linux AppImage 约 78 MB，因为它自带 WebKitGTK。SlimePulse 用 Tauri 2 和 Rust 开发，直接用系统自带的 WebView，不打包浏览器；在 Windows 上运行时约占 45 MB 内存（另加系统共用的 WebView2 进程）。
 
-### 开会或共享屏幕时，史莱姆会被别人看到吗？
-不会。它检测到 Zoom、OBS、Microsoft Teams、Loom、Screen Studio 在运行时，会自动融化成屏幕底部的一滩水并静音，会议结束后再恢复。
+### 开会共享屏幕或用 OBS 录屏时，史莱姆会怎样？
+智能会议隐身检测到 Zoom、Microsoft Teams、Loom、Webex 等活跃通话时，会自动融化成屏幕底部的一滩水并静音。**Creator Mode（创作者模式）默认开启**，用 OBS、Screen Studio、Streamlabs 录屏或直播时史莱姆会保持可见（可在托盘或 Slime Lab 随时关闭该模式），也可以用 `Ctrl/Cmd+Shift+S` 一键显隐。
 
 MIT License · [English README](./README.md)

@@ -18,7 +18,7 @@ pub struct EvidenceInfo {
     pub stale_after_edit: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresolved_failures: Option<u32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, alias = "masked", skip_serializing_if = "Option::is_none")]
     pub masked_status: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partial_read: Option<bool>,
@@ -113,6 +113,35 @@ impl EvidenceTracker {
         explicit_fail: bool,
         incoming: Option<EvidenceInfo>,
     ) -> EvidenceInfo {
+        let home = crate::slime_home_dir();
+        self.record_hook_with_hmac_dir(
+            session_key,
+            event_name,
+            tool_name,
+            command,
+            file_path,
+            output_text,
+            exit_code,
+            explicit_fail,
+            incoming,
+            home.as_deref(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_hook_with_hmac_dir(
+        &self,
+        session_key: &str,
+        event_name: &str,
+        tool_name: Option<&str>,
+        command: Option<&str>,
+        file_path: Option<&str>,
+        output_text: Option<&str>,
+        exit_code: Option<i32>,
+        explicit_fail: bool,
+        incoming: Option<EvidenceInfo>,
+        hmac_dir: Option<&Path>,
+    ) -> EvidenceInfo {
         let mut map = match self.sessions.lock() {
             Ok(g) => g,
             Err(poisoned) => poisoned.into_inner(),
@@ -121,6 +150,8 @@ impl EvidenceTracker {
             map.clear();
         }
         let ledger = map.entry(session_key.to_string()).or_default();
+
+        let computed_hmac = file_path.and_then(|fp| compute_target_hmac_in(fp, hmac_dir));
 
         // If relay-event.mjs already ran the full JS classifier, honor its fields while tracking epoch.
         if let Some(ev) = incoming {
@@ -159,7 +190,10 @@ impl EvidenceTracker {
             }
             let mut snap = ledger.snapshot(act, out, ev.subagent);
             snap.issues = ev.issues;
-            snap.target_hmac = ev.target_hmac;
+            snap.target_hmac = ev
+                .target_hmac
+                .filter(|s| !s.trim().is_empty())
+                .or(computed_hmac);
             return snap;
         }
 
@@ -175,6 +209,9 @@ impl EvidenceTracker {
             }
             "SubagentStop" => {
                 subagent_flag = Some(true);
+            }
+            "PreCompact" => {
+                action_kind = Some("compact".to_string());
             }
             "StopFailure" => {
                 ledger.unresolved_failures += 1;
@@ -225,7 +262,9 @@ impl EvidenceTracker {
             _ => {}
         }
 
-        ledger.snapshot(action_kind, outcome, subagent_flag)
+        let mut snap = ledger.snapshot(action_kind, outcome, subagent_flag);
+        snap.target_hmac = computed_hmac;
+        snap
     }
 
     pub fn record_passive_edit(&self, session_key: &str) -> EvidenceInfo {
@@ -264,9 +303,263 @@ pub fn global_tracker() -> &'static EvidenceTracker {
     TRACKER.get_or_init(EvidenceTracker::new)
 }
 
+fn normalize_target_path(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let stripped = trimmed
+        .strip_prefix(r"\\?\")
+        .or_else(|| trimmed.strip_prefix("//?/"))
+        .unwrap_or(trimmed);
+    let unified = stripped.replace('\\', "/");
+    let is_rooted = unified.starts_with('/');
+    let mut parts: Vec<&str> = Vec::new();
+    let mut drive_prefix: Option<String> = None;
+    let mut iter = unified.split('/');
+    if !is_rooted {
+        if let Some(first) = iter.next() {
+            let bytes = first.as_bytes();
+            if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+                drive_prefix = Some(first.to_ascii_lowercase());
+            } else if first == ".." {
+                parts.push(first);
+            } else if !first.is_empty() && first != "." {
+                parts.push(first);
+            }
+        }
+    }
+    for seg in iter {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." {
+            if let Some(last) = parts.last().copied() {
+                if last != ".." {
+                    parts.pop();
+                    continue;
+                }
+            }
+            if !is_rooted && drive_prefix.is_none() {
+                parts.push("..");
+            }
+        } else {
+            parts.push(seg);
+        }
+    }
+    #[allow(unused_mut)]
+    let mut out = if let Some(drive) = drive_prefix {
+        if parts.is_empty() {
+            format!("{drive}/")
+        } else {
+            format!("{drive}/{}", parts.join("/"))
+        }
+    } else if is_rooted {
+        format!("/{}", parts.join("/"))
+    } else {
+        parts.join("/")
+    };
+    #[cfg(target_os = "windows")]
+    {
+        out = out.to_ascii_lowercase();
+    }
+    out
+}
+
+fn sha256(data: &[u8]) -> [u8; 32] {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut state: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut padded = data.to_vec();
+    padded.push(0x80);
+    while (padded.len() % 64) != 56 {
+        padded.push(0);
+    }
+    padded.extend_from_slice(&bit_len.to_be_bytes());
+
+    for block in padded.chunks_exact(64) {
+        let mut w = [0u32; 64];
+        for (i, word) in block.chunks_exact(4).enumerate() {
+            w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = state;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = h
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+
+            h = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+        let next = [a, b, c, d, e, f, g, h];
+        for i in 0..8 {
+            state[i] = state[i].wrapping_add(next[i]);
+        }
+    }
+
+    let mut out = [0u8; 32];
+    for (i, word) in state.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
+    }
+    out
+}
+
+fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
+    let hashed_key;
+    let effective_key = if key.len() > 64 {
+        hashed_key = sha256(key);
+        &hashed_key[..]
+    } else {
+        key
+    };
+    let mut ipad = [0x36u8; 64];
+    let mut opad = [0x5cu8; 64];
+    for (i, &b) in effective_key.iter().enumerate() {
+        ipad[i] ^= b;
+        opad[i] ^= b;
+    }
+
+    let mut inner_input = Vec::with_capacity(64 + data.len());
+    inner_input.extend_from_slice(&ipad);
+    inner_input.extend_from_slice(data);
+    let inner_hash = sha256(&inner_input);
+
+    let mut outer_input = Vec::with_capacity(64 + 32);
+    outer_input.extend_from_slice(&opad);
+    outer_input.extend_from_slice(&inner_hash);
+    sha256(&outer_input)
+}
+
+fn fill_random_32() -> [u8; 32] {
+    let mut buf = [0u8; 32];
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(
+                h_algorithm: *mut std::ffi::c_void,
+                pb_buffer: *mut u8,
+                cb_buffer: u32,
+                dw_flags: u32,
+            ) -> i32;
+        }
+        const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
+        let status = unsafe {
+            BCryptGenRandom(
+                std::ptr::null_mut(),
+                buf.as_mut_ptr(),
+                buf.len() as u32,
+                BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+            )
+        };
+        if status >= 0 {
+            return buf;
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+            if f.read_exact(&mut buf).is_ok() {
+                return buf;
+            }
+        }
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seed = format!(
+        "slimepulse-{}-{}-{}",
+        std::process::id(),
+        nanos,
+        (&buf as *const [u8; 32]) as usize
+    );
+    sha256(seed.as_bytes())
+}
+
+fn get_or_create_hmac_key_in(dir: Option<&Path>) -> Vec<u8> {
+    if let Some(home) = dir {
+        let key_path = home.join("object_hmac.key");
+        if let Ok(existing) = std::fs::read(&key_path) {
+            if !existing.is_empty() {
+                return existing;
+            }
+        }
+        if std::fs::create_dir_all(home).is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(home, std::fs::Permissions::from_mode(0o700));
+            }
+            let key = fill_random_32();
+            if std::fs::write(&key_path, &key).is_ok() {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600));
+                }
+                return key.to_vec();
+            }
+        }
+    }
+    let host = std::env::var("HOSTNAME")
+        .or_else(|_| std::env::var("COMPUTERNAME"))
+        .unwrap_or_else(|_| "slimepulse".to_string());
+    sha256(host.as_bytes()).to_vec()
+}
+
+fn compute_target_hmac_in(file_path: &str, dir: Option<&Path>) -> Option<String> {
+    use std::fmt::Write;
+    let normalized = normalize_target_path(file_path);
+    if normalized.is_empty() {
+        return None;
+    }
+    let key = get_or_create_hmac_key_in(dir);
+    let digest = hmac_sha256(&key, normalized.as_bytes());
+    let mut hex = String::with_capacity(24);
+    for byte in &digest[..12] {
+        let _ = write!(&mut hex, "{byte:02x}");
+    }
+    Some(hex)
+}
+
 pub fn record_heartbeat(agent: &str, kind: &str) {
-    let Some(home) = dirs::home_dir() else { return };
-    let dir = home.join(".slimepulse");
+    let Some(dir) = crate::slime_home_dir() else { return };
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
@@ -419,5 +712,60 @@ mod tests {
         );
         assert_eq!(res.outcome.as_deref(), Some("AMBIGUOUS"));
         assert_eq!(res.masked_status, Some(true));
+    }
+
+    #[test]
+    fn hmac_sha256_matches_rfc4231_and_populates_target_hmac() {
+        // RFC 4231 Test Case 2: key = "Jefe", data = "what do ya want for nothing?"
+        let mac = hmac_sha256(b"Jefe", b"what do ya want for nothing?");
+        let hex: String = mac.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(
+            hex,
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+
+        let dir = std::env::temp_dir().join(format!("slimepulse-hmac-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let h1 = compute_target_hmac_in("src\\core\\./main.rs", Some(&dir)).unwrap();
+        let h2 = compute_target_hmac_in("src/core/main.rs", Some(&dir)).unwrap();
+        assert_eq!(h1.len(), 24);
+        assert_eq!(h1, h2);
+        assert!(dir.join("object_hmac.key").exists());
+
+        // record_hook populates target_hmac even when incoming EvidenceInfo had target_hmac: None
+        let tracker = EvidenceTracker::new();
+        let incoming = EvidenceInfo {
+            action_kind: Some("edit".into()),
+            outcome: Some("MUTATED".into()),
+            ..Default::default()
+        };
+        let snap = tracker.record_hook_with_hmac_dir(
+            "s1",
+            "PostToolUse",
+            Some("Edit"),
+            None,
+            Some("src/core/main.rs"),
+            None,
+            None,
+            false,
+            Some(incoming),
+            Some(&dir),
+        );
+        assert_eq!(snap.target_hmac.as_deref(), Some(h1.as_str()));
+
+        let compact = tracker.record_hook_with_hmac_dir(
+            "s1",
+            "PreCompact",
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            Some(&dir),
+        );
+        assert_eq!(compact.action_kind.as_deref(), Some("compact"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

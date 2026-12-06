@@ -142,9 +142,9 @@ export class SlimeRenderer {
     return null;
   }
 
-  public triggerSplit(dir: -1 | 1 = 1): void {
-    this.slime.triggerSplit(dir);
-    this.spawnBurst("droplet", 4);
+  public triggerSplit(dir: -1 | 1 = 1, intensity = 1.0): void {
+    this.slime.triggerSplit(dir, intensity);
+    this.spawnBurst("droplet", Math.max(2, Math.round(4 * intensity)));
   }
 
   public triggerGulp(): void {

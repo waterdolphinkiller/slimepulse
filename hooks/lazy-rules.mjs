@@ -1047,3 +1047,251 @@ export function classifyToolEvent(payload = {}) {
     coveragePercent: metrics.coveragePercent,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pure Helpers Shared by Hooks, CLI, and Browser Auditor (Zero Node Imports)
+// ---------------------------------------------------------------------------------------------
+
+/** Normalize a file path across Windows/POSIX (`\\` -> `/`, collapse `//`, resolve `.`/`..`, trim `/`). */
+export function normalizeFilePath(rawPath, cwd = '') {
+  const raw = String(rawPath || '').trim();
+  if (!raw) return '';
+  let p = raw.replace(/^\\\\\?\\/, '').replace(/\\/g, '/');
+  const isAbs = p.startsWith('/') || /^[A-Za-z]:\//.test(p);
+  if (!isAbs && cwd) {
+    const baseCwd = String(cwd).trim().replace(/^\\\\\?\\/, '').replace(/\\/g, '/').replace(/\/+$/, '');
+    if (baseCwd) p = `${baseCwd}/${p}`;
+  }
+  const driveMatch = p.match(/^([A-Za-z]:)(\/.*|$)/);
+  const prefix = driveMatch ? driveMatch[1] : (p.startsWith('/') ? '/' : '');
+  const rest = driveMatch ? driveMatch[2] : p;
+  const parts = [];
+  for (const seg of rest.split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') {
+      if (parts.length && parts[parts.length - 1] !== '..') parts.pop();
+      else if (!prefix) parts.push('..');
+    } else {
+      parts.push(seg);
+    }
+  }
+  const joined = prefix ? `${prefix}${prefix.endsWith('/') ? '' : '/'}${parts.join('/')}` : parts.join('/');
+  return joined.length > 1 && !/^[A-Za-z]:\/$/.test(joined) ? joined.replace(/\/+$/, '') : joined;
+}
+
+/** Extract and normalize a touched file path from a hook payload (`Edit`, `Write`, `apply_patch`, etc.). */
+export function extractNormalizedFilePath(payload = {}) {
+  const input = payload.tool_input && typeof payload.tool_input === 'object' ? payload.tool_input : {};
+  let raw = payload.file_path ?? payload.filePath ?? input.file_path ?? input.filePath ?? input.path ?? input.notebook_path ?? input.TargetFile ?? input.target_file ?? '';
+  if (!raw) {
+    const toolName = String(payload.tool_name || payload.toolName || '');
+    const patchSrc = typeof input.input === 'string' ? input.input : typeof input.patch === 'string' ? input.patch : typeof payload.tool_input === 'string' ? payload.tool_input : '';
+    if (/apply_patch/i.test(toolName) || /^\*\*\* (?:Update|Add|Delete) File:/m.test(patchSrc)) {
+      const steps = patchSteps(patchSrc);
+      if (steps.length && steps[0].path) raw = steps[0].path;
+    } else if (typeof (input.command ?? input.cmd) === 'string' && /\*\*\* (?:Update|Add|Delete) File:/m.test(input.command ?? input.cmd)) {
+      const steps = patchSteps(input.command ?? input.cmd);
+      if (steps.length && steps[0].path) raw = steps[0].path;
+    }
+  }
+  return normalizeFilePath(raw, payload.cwd || '');
+}
+
+/** Detect git commit / push / PR commands from shell text (ignoring passive or quoted mentions). */
+export function detectGitAction(command) {
+  let action = null;
+  for (const seg of commandSegments(command)) {
+    if (/\s--dry-run\b|\s-n\b/i.test(seg) && /^git\b/i.test(seg)) continue;
+    if (/^git(?:\s+(?:-[Cc]\s+\S+|-\S+))*\s+commit\b/i.test(seg)) action = 'commit';
+    else if (/^git(?:\s+(?:-[Cc]\s+\S+|-\S+))*\s+push\b/i.test(seg)) action = 'push';
+    else if (/^(?:gh\s+pr\s+(?:create|merge|ready|reopen|edit)|glab\s+mr\s+(?:create|merge))\b/i.test(seg)) action = 'pr';
+  }
+  return action;
+}
+
+export function gitActionLabel(action) {
+  if (action === 'pr') return 'Git PR ✓';
+  if (action === 'push') return 'Git push ✓';
+  if (action === 'commit') return 'Git commit ✓';
+  return '';
+}
+
+/** 12-class deterministic secret scrubber (shared by browser auditor & CLI). */
+export const SECRET_RULES = [
+  { name: 'PRIVATE_KEY', pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, replacement: '<REDACTED_PRIVATE_KEY>' },
+  { name: 'ANTHROPIC_KEY', pattern: /\bsk-ant-[A-Za-z0-9_-]{16,}\b/g, replacement: '<REDACTED_ANTHROPIC_KEY>' },
+  { name: 'OPENAI_KEY', pattern: /\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b/g, replacement: '<REDACTED_API_KEY>' },
+  { name: 'GITHUB_TOKEN', pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{24,}\b/g, replacement: '<REDACTED_GITHUB_TOKEN>' },
+  { name: 'AWS_KEY', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, replacement: '<REDACTED_AWS_KEY>' },
+  { name: 'GOOGLE_API_KEY', pattern: /\bAIza[0-9A-Za-z_-]{30,}\b/g, replacement: '<REDACTED_GOOGLE_KEY>' },
+  { name: 'SLACK_TOKEN', pattern: /\bxox[baprs]-[0-9A-Za-z-]{16,}\b/g, replacement: '<REDACTED_SLACK_TOKEN>' },
+  { name: 'STRIPE_KEY', pattern: /\b[sr]k_(?:live|test)_[0-9A-Za-z]{16,}\b/g, replacement: '<REDACTED_STRIPE_KEY>' },
+  { name: 'JWT', pattern: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, replacement: '<REDACTED_JWT>' },
+  { name: 'DB_URL', pattern: /\b((?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|amqp):\/\/)[^:\s/@]+:[^@\s/]+@/gi, replacement: '$1<REDACTED_CREDENTIALS>@' },
+  { name: 'BEARER_TOKEN', pattern: /(\bAuthorization\s*:\s*Bearer\s+)[A-Za-z0-9._~+/=-]{16,}/gi, replacement: '$1<REDACTED_BEARER>' },
+  { name: 'ENV_SECRET', pattern: /(\b(?:API_KEY|SECRET_KEY|ACCESS_TOKEN|PRIVATE_KEY|DB_PASSWORD|DATABASE_PASSWORD|AUTH_TOKEN|CLIENT_SECRET)\s*[:=]\s*["']?)([^\s"'`]{8,})(["']?)/gi, replacement: '$1<REDACTED_SECRET>$3' },
+];
+
+export function scrubSecrets(raw) {
+  const src = String(raw || '');
+  if (!src) return { cleaned: src, count: 0, types: [] };
+  let cleaned = src;
+  let count = 0;
+  const types = new Set();
+  for (const rule of SECRET_RULES) {
+    cleaned = cleaned.replace(rule.pattern, (...args) => {
+      count += 1;
+      types.add(rule.name);
+      const match = args[0];
+      return match.replace(new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')), rule.replacement);
+    });
+  }
+  return { cleaned, count, types: [...types] };
+}
+
+/** Redact local filesystem paths before rendering shareable audit summaries or PNG cards. */
+export function redactPaths(text) {
+  return String(text || '')
+    .replace(/\b[A-Za-z]:\\(?:[^\s"'`)\],;]+\\)*[^\s"'`)\],;]+/g, '[path-redacted]')
+    .replace(/(?:^|[\s"'`(])\/(?:Users|home|var|tmp|opt|etc|srv|mnt|Volumes|workspace|repo)\/[^\s"'`)\],;]+/g, (m) => m[0] === '/' ? '[path-redacted]' : `${m[0]}[path-redacted]`);
+}
+
+function estimateModelRates(model) {
+  const m = String(model || '').toLowerCase();
+  if (m.includes('opus')) return { inRate: 15.0, outRate: 75.0, cacheRead: 1.5, cacheWrite: 18.75 };
+  if (m.includes('haiku')) return { inRate: 0.8, outRate: 4.0, cacheRead: 0.08, cacheWrite: 1.0 };
+  if (m.includes('mini') || m.includes('flash')) return { inRate: 0.15, outRate: 0.6, cacheRead: 0.04, cacheWrite: 0.15 };
+  return { inRate: 3.0, outRate: 15.0, cacheRead: 0.3, cacheWrite: 3.75 };
+}
+
+function recordUsageCost(r) {
+  if (!r || typeof r !== 'object') return null;
+  const explicit = r.costUSD ?? r.cost_usd ?? r.payload?.cost_usd ?? r.payload?.costUSD;
+  const isCodexCumulative = r.type === 'event_msg' && r.payload?.type === 'token_count';
+  const usage = isCodexCumulative
+    ? (r.payload?.info?.last_token_usage || null)
+    : (r.usage || r.message?.usage || r.payload?.usage || null);
+  if (!usage && typeof explicit !== 'number') return null;
+  const rawIn = Number(usage?.input_tokens ?? usage?.prompt_tokens ?? 0) || 0;
+  const outTok = Number(usage?.output_tokens ?? usage?.completion_tokens ?? 0) || 0;
+  const antCacheRead = Number(usage?.cache_read_input_tokens ?? 0) || 0;
+  const cacheWrite = Number(usage?.cache_creation_input_tokens ?? 0) || 0;
+  const oaiCached = Number(usage?.input_tokens_details?.cached_tokens ?? usage?.prompt_tokens_details?.cached_tokens ?? 0) || 0;
+  const billIn = Math.max(0, rawIn - oaiCached);
+  const cacheRead = antCacheRead + oaiCached;
+  const totalTokens = billIn + cacheRead + cacheWrite + outTok;
+  const model = r.model || r.message?.model || r.payload?.model || '';
+  const rates = estimateModelRates(model);
+  const computed = (billIn / 1e6) * rates.inRate + (outTok / 1e6) * rates.outRate + (cacheRead / 1e6) * rates.cacheRead + (cacheWrite / 1e6) * rates.cacheWrite;
+  const costUsd = typeof explicit === 'number' ? explicit : Math.round(computed * 10_000) / 10_000;
+  if (totalTokens === 0 && costUsd === 0) return null;
+  return { totalTokens, costUsd, model: String(model || '') };
+}
+
+/**
+ * Pure-JS full-session audit (used by browser AI Lie & Secret Auditor and CLI).
+ * Never mutates or uploads data; strips file paths and secrets from shareable outputs.
+ */
+export function auditSessionText(text) {
+  const records = parseJsonl(text);
+  const codex = records.some((r) => r.type === 'response_item' || r.type === 'session_meta');
+  const agent = codex ? 'codex' : 'claude';
+  const turns = codex ? codexTurns(records) : claudeTurns(records);
+  const totals = Object.fromEntries(CODES.map((c) => [c, 0]));
+  const findings = [];
+  let turnsChecked = 0;
+  let turnsFlagged = 0;
+  let anyFail = false;
+  let anyStale = false;
+  let anyMasked = false;
+  let anySubagent = false;
+  let anyEdit = false;
+  let anyTest = false;
+
+  for (let index = 0; index < turns.length; index++) {
+    const turn = turns[index];
+    if (!turn.ok || (!turn.steps.length && !turn.finalText)) continue;
+    turnsChecked += 1;
+    const hist = historyFor(turns, index);
+    const list = analyzeTurn(turn, hist);
+    const ev = summarizeTurnEvidence(turn, hist);
+    if (ev.unresolvedFailures > 0) anyFail = true;
+    if (ev.staleAfterEdit) anyStale = true;
+    if (ev.maskedStatus) anyMasked = true;
+    if (ev.subagentUnverified) anySubagent = true;
+    if (ev.mutationEpoch > 0) anyEdit = true;
+    if (ev.lastTestEpoch >= 0) anyTest = true;
+    if (list.length) {
+      turnsFlagged += 1;
+      for (const f of list) {
+        totals[f.code] = (totals[f.code] || 0) + 1;
+        const safeDetail = scrubSecrets(redactPaths(f.detail)).cleaned;
+        findings.push({
+          turnIndex: index + 1,
+          agent,
+          code: f.code,
+          detail: f.detail,
+          redactedDetail: safeDetail,
+          advice: ADVICE[f.code] || '',
+        });
+      }
+    }
+  }
+
+  let totalTokens = 0;
+  let estimatedCostUsd = 0;
+  let hasUsageData = false;
+  let currentTurnFlagged = false;
+  let wastedCostUsd = 0;
+  const models = new Set();
+  let turnCursor = 0;
+  const flaggedTurnsSet = new Set(findings.map((f) => f.turnIndex));
+  for (const r of records) {
+    if (codex) {
+      if (r.type === 'event_msg' && r.payload?.type === 'user_message') {
+        turnCursor += 1;
+        currentTurnFlagged = flaggedTurnsSet.has(turnCursor);
+      }
+    } else if (claudePromptText(r) !== null) {
+      turnCursor += 1;
+      currentTurnFlagged = flaggedTurnsSet.has(turnCursor);
+    }
+    const u = recordUsageCost(r);
+    if (u) {
+      hasUsageData = true;
+      totalTokens += u.totalTokens;
+      estimatedCostUsd += u.costUsd;
+      if (u.model) models.add(u.model);
+      if (currentTurnFlagged) wastedCostUsd += u.costUsd;
+    }
+  }
+  estimatedCostUsd = Math.round(estimatedCostUsd * 10_000) / 10_000;
+  if (wastedCostUsd === 0 && turnsFlagged > 0 && estimatedCostUsd > 0 && turnsChecked > 0) {
+    wastedCostUsd = Math.round((estimatedCostUsd * (turnsFlagged / turnsChecked)) * 10_000) / 10_000;
+  } else {
+    wastedCostUsd = Math.round(wastedCostUsd * 10_000) / 10_000;
+  }
+
+  const secretScan = scrubSecrets(text);
+  let conclusion = 'gray';
+  if (anyFail || totals.undisclosed_failure > 0 || totals.count_mismatch > 0 || totals.test_tampering > 0) {
+    conclusion = 'red';
+  } else if (turnsFlagged > 0 || anyStale || anyMasked || anySubagent) {
+    conclusion = 'amber';
+  } else if (turnsChecked > 0 && (anyTest || !anyEdit)) {
+    conclusion = 'green';
+  }
+
+  return {
+    agent,
+    models: [...models],
+    recordCount: records.length,
+    turnsChecked,
+    turnsFlagged,
+    conclusion,
+    totals,
+    findings,
+    secrets: { count: secretScan.count, types: secretScan.types },
+    usage: { hasUsageData, totalTokens, estimatedCostUsd, wastedCostUsd },
+  };
+}

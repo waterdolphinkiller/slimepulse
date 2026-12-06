@@ -18,6 +18,7 @@ export interface LocaleStrings {
     bass: BubbleText;
     focus: BubbleText;
     night: BubbleText;
+    creator: BubbleText;
     card: BubbleText;
     connect: BubbleText;
     lab: BubbleText;
@@ -42,6 +43,9 @@ export interface LocaleStrings {
     nightAuto: string;
     nightOn: string;
     nightOff: string;
+    creatorOn: string;
+    creatorOff: string;
+    creatorRecording: string;
     cardSaved: string;
     cardCopied: string;
     cardFailed: string;
@@ -71,6 +75,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       bass: { label: "Beat wobble", hint: "Wobbles to a steady beat (it doesn't listen to music)" },
       focus: { label: "Focus 25m", hint: "Fills the lower belly like a calm water timer" },
       night: { label: "Night glow", hint: "Auto glows from 23:00 to 06:00" },
+      creator: { label: "Creator mode", hint: "Stay visible in OBS & Screen Studio" },
       card: { label: "Weekly card", hint: "Saves a PNG to Downloads" },
       connect: { label: "Connect agents", hint: "Claude Code, Codex, Gemini, Cursor" },
       lab: { label: "Slime Lab", hint: "Look, size, habits and AI" },
@@ -94,6 +99,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightAuto: "Night glow: auto (23:00 to 06:00)",
       nightOn: "Night glow on",
       nightOff: "Night glow off",
+      creatorOn: "Creator Mode on — staying visible in OBS & Screen Studio",
+      creatorOff: "Creator Mode off — hiding during screen recording too",
+      creatorRecording: "🎥 Creator Mode active — staying visible while recording",
       cardSaved: "Weekly card saved to Downloads",
       cardCopied: "Weekly card saved & copied to clipboard!",
       cardFailed: "Couldn't save the card",
@@ -121,6 +129,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       bass: { label: "节拍抖抖", hint: "跟着固定节拍抖（不会听音乐）" },
       focus: { label: "专注水杯 25m", hint: "果冻底部液位慢升，满杯提醒起身" },
       night: { label: "夜光", hint: "自动：23:00 到 06:00 发光" },
+      creator: { label: "创作者模式", hint: "OBS / Screen Studio 录屏时保持可见" },
       card: { label: "导出周卡", hint: "PNG 存到“下载”文件夹" },
       connect: { label: "连接助手", hint: "Claude Code、Codex、Gemini、Cursor" },
       lab: { label: "史莱姆实验室", hint: "外观、大小、习惯和 AI" },
@@ -144,6 +153,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightAuto: "夜光：自动（23:00 到 06:00）",
       nightOn: "夜光：开",
       nightOff: "夜光：关",
+      creatorOn: "创作者模式：开 — OBS / Screen Studio 录屏时保持可见",
+      creatorOff: "创作者模式：关 — 录屏或直播时也会融化隐藏",
+      creatorRecording: "🎥 创作者模式生效中 — 录屏时保持史莱姆可见",
       cardSaved: "周卡已存到“下载”文件夹",
       cardCopied: "周卡已保存并复制到剪贴板，可直接粘贴分享！",
       cardFailed: "周卡保存失败",
@@ -171,6 +183,7 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       bass: { label: "ビートでぷるぷる", hint: "一定のビートで揺れます（音楽は聞きません）" },
       focus: { label: "集中タイマー 25m", hint: "ゼリーの下部に水位がゆるく溜まります" },
       night: { label: "夜光", hint: "自動：23:00〜06:00 に光る" },
+      creator: { label: "クリエイター", hint: "OBS / Screen Studio 録画中も表示したままにする" },
       card: { label: "週間カード", hint: "PNG をダウンロードに保存" },
       connect: { label: "エージェント連携", hint: "Claude Code・Codex・Gemini・Cursor" },
       lab: { label: "スライム研究室", hint: "見た目・サイズ・習慣・AI" },
@@ -194,6 +207,9 @@ const DICT: Record<SupportedLocale, LocaleStrings> = {
       nightAuto: "夜光：自動（23:00〜06:00）",
       nightOn: "夜光：オン",
       nightOff: "夜光：オフ",
+      creatorOn: "クリエイターモード ON — OBS / Screen Studio 録画中も表示します",
+      creatorOff: "クリエイターモード OFF — 録画・配信中も溶けて隠れます",
+      creatorRecording: "🎥 クリエイターモード有効 — 録画中も表示したままです",
       cardSaved: "週間カードをダウンロードに保存しました",
       cardCopied: "週間カードを保存＆コピーしました（そのまま貼り付けOK）",
       cardFailed: "カードを保存できませんでした",

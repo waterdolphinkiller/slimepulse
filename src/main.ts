@@ -29,16 +29,18 @@ import { CareCoach, CARE_STORAGE_KEY, CARE_WATER_HINT, type CareSaved } from "./
 import { SlimeRenderer } from "./core/renderer.ts";
 import { PetStateMachine } from "./core/stateMachine.ts";
 import { TokenStomachTracker } from "./core/tokenTracker.ts";
-import { DEFAULT_CONFIG, type AppConfig } from "./core/types.ts";
+import { DEFAULT_CONFIG, type AppConfig, type HardwareMetrics } from "./core/types.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION, PET_STAGE_PX, petWindowSize } from "./core/petSize.ts";
 import { BubbleMenu, type MenuEntry } from "./ui/bubbleMenu.ts";
 import {
   emitAppEvent,
+  getCreatorMode,
   getPetWindowGeometry,
   invokeSafe,
   isTauriEnv,
   readClipboardText,
   resizePetWindow,
+  setCreatorMode,
   setPetWindowRect,
   startWindowDrag,
   subscribeTauriEvents,
@@ -159,13 +161,22 @@ async function bootstrap(): Promise<void> {
   let lastBatteryPct: number | null = null;
   let lowBatteryWarned = false;
   let wasDischargingLow = false;
+  let smoothedTypingBass = 0;
+  let recordingActiveSeen = false;
+  let creatorRecordingCueShown = false;
+  let lastSniperCueAt = 0;
+
+  const currentBassLevel = () =>
+    bassEnabled
+      ? 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin((performance.now() / 1000) * 10.5)), 2)
+      : smoothedTypingBass;
 
   const currentFocusProgress = () => {
     if (focusEndsAt <= focusStartedAt || focusEndsAt <= Date.now()) return 0;
     return Math.max(0.06, Math.min(1, (Date.now() - focusStartedAt) / (focusEndsAt - focusStartedAt)));
   };
 
-  const syncV2Overlay = (bassLevel = 0) => {
+  const syncV2Overlay = (bassLevel = currentBassLevel()) => {
     const evoSnap = evolution.getSnapshot();
     const tokSnap = tokenTracker.getSnapshot();
     const mutSnap = mutations.getSnapshot();
@@ -176,7 +187,7 @@ async function bootstrap(): Promise<void> {
       fatnessScale: tokenTracker.getFatnessScale(),
       goldenOrbs: tokenTracker.getGoldenOrbCount(),
       bellyItems: bellyShelf.list(),
-      languageTint: LANGUAGE_TINTS[evoSnap.activeLanguage],
+      languageTint: LANGUAGE_TINTS[evoSnap.activeLanguage] ?? null,
       absorbedColor,
       meetingStealth: config.autoMeetingStealth && meetingStealthActive,
       nightGlow,
@@ -184,7 +195,7 @@ async function bootstrap(): Promise<void> {
       bassLevel,
       contextTurbidity: contextFog.getState().turbidity,
       doomLoopActive: Date.now() < doomLoopUntil,
-      prismIridescence: badge.prism,
+      prismIridescence: badge.prism || mutSnap.languages.length >= 3,
       evidenceConclusion: evSnap.conclusion,
       evidenceActive: evSnap.activeSessions,
       evidencePearls: evSnap.pearls,
@@ -254,6 +265,7 @@ async function bootstrap(): Promise<void> {
         ],
       },
       { id: "night-glow", icon: "🌙", text: b.night, state: night },
+      { id: "creator-mode", icon: "🎥", text: b.creator, state: config.creatorMode ? t.stateOn : t.stateOff },
       { id: "export-card", icon: "📸", text: b.card },
       { id: "open-connect", icon: "🔌", text: b.connect },
       { id: "open-settings", icon: "⚗️", text: b.lab },
@@ -335,6 +347,14 @@ async function bootstrap(): Promise<void> {
   };
 
   applyUsabilityPrefs();
+  if (isTauriEnv()) {
+    void getCreatorMode().then((on) => {
+      if (typeof on === "boolean" && on !== config.creatorMode) {
+        config.creatorMode = on;
+        saveConfig(config);
+      }
+    });
+  }
 
   // 15-second zero-popup first-run onboarding bubbles (runs once ever)
   if (!localStorage.getItem(ONBOARD_KEY)) {
@@ -370,6 +390,7 @@ async function bootstrap(): Promise<void> {
   let cursorCoatedActive = false;
   let lastNotifiedState = "";
   let lastTrayTooltip = "";
+  let lastHwMetrics: HardwareMetrics | null = null;
   let lastActivityAt = performance.now();
   const markActive = () => { lastActivityAt = performance.now(); };
 
@@ -381,12 +402,40 @@ async function bootstrap(): Promise<void> {
     if (snap.sessions.length > 0) parts.push(`${snap.sessions.length} session${snap.sessions.length > 1 ? "s" : ""}`);
     if (waiting > 0) parts.push(`${waiting} waiting`);
     else if (isStealthMuted()) parts.push("stealth");
+    else if (recordingActiveSeen && config.creatorMode) parts.push("creator");
     const text = parts.join(" · ");
     if (text === lastTrayTooltip) return;
     lastTrayTooltip = text;
     void invokeSafe("update_tray_tooltip", { text });
   };
   syncTrayTooltip();
+
+  const refreshLoadBadge = (metrics: HardwareMetrics) => {
+    const evo = evolution.getSnapshot();
+    const evSnap = evidenceEngine.getSnapshot();
+    const loc = resolveLocale(config.locale);
+    const tok = tokenTracker.getSnapshot();
+    const model = tokenTracker.getShortModelName();
+    const cacheHitRatio = tokenTracker.getCacheHitRatio();
+    loadBadgeEl.dataset.evidence = hoveredBellyLabel ? "green" : evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
+    loadBadgeEl.textContent = hoveredBellyLabel
+      ? `🍬 ${hoveredBellyLabel}`
+      : formatPetPillText(
+          evSnap,
+          loc,
+          metrics.cpuPercent,
+          metrics.gpuPercent,
+          evo.level,
+          window.innerWidth || PET_STAGE_PX,
+          { model, cacheHitRatio }
+        );
+    const tipParts = [tokenTracker.formatAgentBreakdown()];
+    if (tok.lastModel) tipParts.push(tok.lastModel);
+    if (typeof cacheHitRatio === "number") {
+      tipParts.push(`cache ${Math.round(cacheHitRatio * 100)}% (${(tok.cacheReadTokens ?? 0).toLocaleString()} read)`);
+    }
+    loadBadgeEl.title = tipParts.join(" · ");
+  };
 
   bubbleEl.addEventListener("click", async () => {
     const now = Date.now();
@@ -454,6 +503,8 @@ async function bootstrap(): Promise<void> {
         }
       }
       let burpAlert: string | null = null;
+      const cacheRead = payload.cacheReadInputTokens ?? payload.cacheReadTokens ?? 0;
+      const cacheCreation = payload.cacheCreationInputTokens ?? payload.cacheCreationTokens ?? 0;
       if ((payload.tokensUsed && payload.tokensUsed > 0) || (payload.costUsd && payload.costUsd > 0)) {
         const res = tokenTracker.recordUsage(
           payload.tokensUsed ?? 0,
@@ -461,6 +512,43 @@ async function bootstrap(): Promise<void> {
           payload.source ?? "claude-code"
         );
         burpAlert = res.burpAlert;
+      }
+      if (payload.model || cacheRead > 0 || cacheCreation > 0) {
+        tokenTracker.recordTelemetry(
+          payload.model,
+          cacheRead,
+          payload.contextTokens ?? 0,
+          cacheCreation,
+          payload.tokensUsed ?? 0
+        );
+      }
+
+      const isPreCompact =
+        payload.hookEvent === "PreCompact" || payload.evidence?.actionKind === "compact";
+      if (isPreCompact) {
+        const keptDebt = evidenceEngine.markContextCompacted();
+        const compactMsg = keptDebt
+          ? (loc === "zh"
+              ? "🫧 正在压缩上下文…（已锁存未结证据结晶 💎，点我复制检查点）"
+              : loc === "ja"
+                ? "🫧 コンテキスト圧縮中…（未解決の証拠結晶 💎 を保持）"
+                : "🫧 Compacting context... (debt crystal locked 💎 — click to copy)")
+          : (loc === "zh"
+              ? "🫧 正在整理上下文，保持头脑清醒…"
+              : loc === "ja"
+                ? "🫧 コンテキスト整理中…頭スッキリ"
+                : "🫧 Compacting context... keeping crystal clear");
+        if (keptDebt) {
+          pendingActionBubble = {
+            kind: "compact",
+            copyText: buildCompactCheckpoint(evSnap, loc),
+            hint: payload.projectName,
+            expiresAt: Date.now() + 14_000,
+          };
+        }
+        payload = { ...payload, label: compactMsg };
+        renderer.triggerMergeGlow();
+        if (soundAllowed()) audio.playDetoxShimmer();
       }
 
       if (payload.contextTokens && payload.contextTokens > 0) {
@@ -490,11 +578,14 @@ async function bootstrap(): Promise<void> {
       if (payload.toolName) {
         renderer.spawnToolBubble(payload.toolName);
       }
-      if (typeof payload.subagentDelta === "number" && payload.subagentDelta < 0 && payload.subagentDelta > -90) {
+      const priorSnap = fsm.tick(Date.now());
+      if (payload.hookEvent === "SubagentStart" || (typeof payload.subagentDelta === "number" && payload.subagentDelta > 0)) {
+        const splitDir: -1 | 1 = priorSnap.subagentCount % 2 === 0 ? 1 : -1;
+        renderer.triggerSplit(splitDir, 0.58);
+      } else if (typeof payload.subagentDelta === "number" && payload.subagentDelta < 0 && payload.subagentDelta > -90) {
         renderer.triggerMergeGlow();
       }
 
-      const priorSnap = fsm.tick(Date.now());
       prevErrorsBeforeDone = priorSnap.consecutiveErrors;
       const st = fsm.handleAgentEvent(payload);
       const snap = fsm.tick(Date.now());
@@ -514,10 +605,17 @@ async function bootstrap(): Promise<void> {
         fsm.showBubble(doom.bubbleText, 14_000);
         if (soundAllowed()) audio.playDoomSteam();
       }
-      const cleanSniper = incoming.state === "TASK_DONE" && evSnap.conclusion === "green" && prevErrorsBeforeDone === 0 && (payload.costUsd ?? 0) <= 0.12;
-      mutations.recordActivity({
+      const tokSnapNow = tokenTracker.getSnapshot();
+      const cacheRatioNow = tokSnapNow.cacheHitRatio ?? 0;
+      const highCacheEfficiency = cacheRatioNow >= 0.7 && (tokSnapNow.cacheReadTokens ?? 0) > 0;
+      const cleanSniper =
+        st === "TASK_DONE" &&
+        evSnap.conclusion === "green" &&
+        prevErrorsBeforeDone === 0 &&
+        ((payload.costUsd ?? 0) <= 0.12 || highCacheEfficiency);
+      const mutSnap = mutations.recordActivity({
         language: evolution.getSnapshot().activeLanguage,
-        dayCostUsd: tokenTracker.getSnapshot().todayCostUsd,
+        dayCostUsd: tokSnapNow.todayCostUsd,
         guardAlert: Boolean(payload.label?.includes("⚠️ DANGER")),
         doomLoop: Boolean(doom),
         sniperPass: cleanSniper,
@@ -556,13 +654,28 @@ async function bootstrap(): Promise<void> {
         doomLoopUntil = 0;
         const memMsg = soul.reactToBuildSuccess(prevErrorsBeforeDone);
         if (memMsg) fsm.showBubble(memMsg, 6000);
-        const isCommit = /commit|push|pr/i.test(payload.label ?? "");
+        const isCommit =
+          Boolean(payload.gitAction && /^(commit|push|pr)$/i.test(payload.gitAction)) ||
+          /\b(commit|push|pr)\b/i.test(payload.label ?? "");
         const xpRes = evolution.awardXp(isCommit ? 40 : 15, isCommit);
         if (xpRes.leveledUp && xpRes.unlocked) {
           config.dna.accessory = xpRes.unlocked;
           saveConfig(config);
           renderer.setDNA(config.dna);
           fsm.showBubble(`Lv.${xpRes.newLevel}! Unlocked ${xpRes.unlocked}!`, 6500);
+        } else if (!memMsg && cleanSniper && Date.now() - lastSniperCueAt > 45_000) {
+          const modelTag = tokenTracker.getShortModelName();
+          if (highCacheEfficiency || (mutSnap.sniperPasses ?? 0) >= 3) {
+            lastSniperCueAt = Date.now();
+            const pct = Math.round(cacheRatioNow * 100);
+            const sniperMsg =
+              loc === "zh"
+                ? `🎯 Token 狙击绿灯！${pct > 0 ? `缓存命中 ${pct}%` : "低耗精准收工"}${modelTag ? ` · ${modelTag}` : ""}`
+                : loc === "ja"
+                  ? `🎯 スナイパー検証済！${pct > 0 ? `キャッシュ ${pct}%` : "省エネ完了"}${modelTag ? ` · ${modelTag}` : ""}`
+                  : `🎯 Token Sniper green!${pct > 0 ? ` ${pct}% cache hit` : " low-burn pass"}${modelTag ? ` · ${modelTag}` : ""}`;
+            fsm.showBubble(sniperMsg, 4500);
+          }
         }
       } else if (st === "TASK_ERROR" && snap.empathyMode) {
         fsm.showBubble("3 fails in a row — breathe, we'll fix it together ♥", 6000);
@@ -580,16 +693,38 @@ async function bootstrap(): Promise<void> {
       }
 
       syncV2Overlay();
+      if (lastHwMetrics) refreshLoadBadge(lastHwMetrics);
       syncTrayTooltip(snap);
       lastNotifiedState = st;
     },
     onHardware: (metrics) => {
+      lastHwMetrics = metrics;
       fsm.updateHardware(metrics);
+      if (typeof metrics.creatorMode === "boolean" && metrics.creatorMode !== config.creatorMode) {
+        config.creatorMode = metrics.creatorMode;
+        saveConfig(config);
+      }
       const nextStealth = Boolean(metrics.meetingStealth);
       if (nextStealth !== meetingStealthActive) {
         meetingStealthActive = nextStealth;
         syncAmbientAudio();
         syncV2Overlay();
+        syncTrayTooltip();
+      }
+      const nextRecording = Boolean(metrics.recordingActive);
+      if (nextRecording && !recordingActiveSeen) {
+        recordingActiveSeen = true;
+        if (config.creatorMode && !nextStealth && !creatorRecordingCueShown) {
+          const snapNow = fsm.tick(Date.now());
+          if (!snapNow.needsApproval && !snapNow.bubbleText) {
+            creatorRecordingCueShown = true;
+            say(tr().say.creatorRecording, 3800);
+          }
+        }
+        syncTrayTooltip();
+      } else if (!nextRecording && recordingActiveSeen) {
+        recordingActiveSeen = false;
+        creatorRecordingCueShown = false;
         syncTrayTooltip();
       }
       if (typeof metrics.batteryPercent === "number") {
@@ -624,20 +759,7 @@ async function bootstrap(): Promise<void> {
           lowBatteryWarned = false;
         }
       }
-      const evo = evolution.getSnapshot();
-      const evSnap = evidenceEngine.getSnapshot();
-      const loc = resolveLocale(config.locale);
-      loadBadgeEl.dataset.evidence = hoveredBellyLabel ? "green" : evSnap.activeSessions > 0 ? evSnap.conclusion : "idle";
-      loadBadgeEl.textContent = hoveredBellyLabel
-        ? `🍬 ${hoveredBellyLabel}`
-        : formatPetPillText(
-            evSnap,
-            loc,
-            metrics.cpuPercent,
-            metrics.gpuPercent,
-            evo.level,
-            window.innerWidth || PET_STAGE_PX
-          );
+      refreshLoadBadge(metrics);
     },
     onPawTap: (tap) => {
       markActive();
@@ -666,6 +788,15 @@ async function bootstrap(): Promise<void> {
       config.enableSoundEffects = !config.enableSoundEffects;
       saveConfig(config);
       fsm.showBubble(config.enableSoundEffects ? "Sound Effects ON" : "Sound Effects MUTED", 2400);
+    },
+    onCreatorMode: (enabled) => {
+      if (enabled === config.creatorMode) return;
+      config.creatorMode = enabled;
+      saveConfig(config);
+      if (enabled) creatorRecordingCueShown = false;
+      syncV2Overlay();
+      syncTrayTooltip();
+      say(enabled ? tr().say.creatorOn : tr().say.creatorOff, 3200);
     },
     onCursorPos: (pos) => {
       // A moving cursor means someone is at the desk (reading, reviewing), even without typing.
@@ -1022,6 +1153,14 @@ async function bootstrap(): Promise<void> {
       nightMode = nextNightMode(nightMode);
       syncV2Overlay();
       say(nightMode === "auto" ? t.say.nightAuto : nightMode === "on" ? t.say.nightOn : t.say.nightOff, 2600);
+    } else if (action === "creator-mode") {
+      const next = !config.creatorMode;
+      config.creatorMode = next;
+      saveConfig(config);
+      void setCreatorMode(next);
+      if (next) creatorRecordingCueShown = false;
+      syncTrayTooltip();
+      say(next ? t.say.creatorOn : t.say.creatorOff, 3200);
     } else if (action === "export-card") {
       await exportCard();
     } else if (action === "open-connect") {
@@ -1069,7 +1208,7 @@ async function bootstrap(): Promise<void> {
         ? 1000 / 15
         : isQuietIdle
           ? 1000 / 20
-          : config.ecoMode
+          : (config.ecoMode || wasDischargingLow)
             ? 1000 / 24
             : 1000 / 60;
     const dt = now - lastRender;
@@ -1079,6 +1218,22 @@ async function bootstrap(): Promise<void> {
       if (bassEnabled) {
         const beat = 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin((now / 1000) * 10.5)), 2);
         renderer.setV2Overlay({ bassLevel: beat });
+      } else {
+        const allowTypingWave =
+          !isQuietIdle &&
+          !wasDischargingLow &&
+          !isStealthMuted() &&
+          snapshot.state !== "SLEEPING" &&
+          snapshot.state !== "HIGH_LOAD";
+        const cadence = allowTypingWave ? care.typingCadence(Date.now()) : 0;
+        const targetBass = cadence * 0.20;
+        const alpha = Math.min(1, dt / 180);
+        const prevBass = smoothedTypingBass;
+        smoothedTypingBass += (targetBass - smoothedTypingBass) * alpha;
+        if (smoothedTypingBass < 0.002 && targetBass === 0) smoothedTypingBass = 0;
+        if (Math.abs(smoothedTypingBass - prevBass) > 0.0005 || (prevBass > 0 && smoothedTypingBass === 0)) {
+          renderer.setV2Overlay({ bassLevel: smoothedTypingBass });
+        }
       }
       const soulSnap = soul.tick(Math.min(0.033, dt / 1000), snapshot.state === "IDLE", isLateNightNow());
       renderer.setSoulSnapshot(soulSnap);

@@ -7,7 +7,7 @@ import { fill, mcpSnippetJson, MCP_SNIPPET_JSON, resolveLocale, type LocaleSetti
 import { CareCoach, CARE_KINDS, CARE_STORAGE_KEY, type CareKind, type CareSaved, type CareStyle } from "./core/careNudges.ts";
 import { getLabStrings, type LabKey, type LabStrings } from "./core/labStrings.ts";
 import { DEFAULT_CONFIG, type AppConfig, type PetState, type SlimeAccessory, type SlimeFlavor } from "./core/types.ts";
-import { invokeSafe, isTauriEnv, listenAppEvent, writeClipboardText } from "./bridge/tauriBridge.ts";
+import { getCreatorMode, invokeSafe, isTauriEnv, listenAppEvent, setCreatorMode, writeClipboardText } from "./bridge/tauriBridge.ts";
 import { clampPetScale, migratePetScale, PET_SCALE_VERSION } from "./core/petSize.ts";
 import { SlimeRenderer } from "./core/renderer.ts";
 import { EvidenceEngine } from "./core/evidenceEngine.ts";
@@ -99,6 +99,20 @@ const soundChk = byId<HTMLInputElement>("sound-enabled");
 const rippleChk = byId<HTMLInputElement>("ripple-enabled");
 const stealthChk = byId<HTMLInputElement>("meeting-stealth-enabled");
 const nightChk = byId<HTMLInputElement>("night-glow-enabled");
+const creatorChk = h("input", { id: "creator-mode-enabled", type: "checkbox", role: "switch" });
+const creatorRow = h(
+  "label",
+  { class: "switch" },
+  creatorChk,
+  h("span", { class: "track", "aria-hidden": "true" }),
+  h(
+    "span",
+    { class: "lbl" },
+    h("span", { "data-t": "creatorMode" }, t.creatorMode),
+    h("small", { "data-t": "creatorModeHint" }, t.creatorModeHint),
+  ),
+);
+stealthChk.closest("label")?.after(creatorRow);
 const loadInput = byId<HTMLInputElement>("load-threshold");
 const budgetInput = byId<HTMLInputElement>("budget-alert-usd");
 const pomoInput = byId<HTMLInputElement>("pomo-minutes");
@@ -154,6 +168,7 @@ function fillForm(): void {
   rippleChk.checked = cfg.enableTypingRipples;
   setRadio("ambient", cfg.ambientSound);
   stealthChk.checked = cfg.autoMeetingStealth;
+  creatorChk.checked = cfg.creatorMode;
   nightChk.checked = cfg.autoNightGlow;
   loadInput.value = String(cfg.highLoadThreshold);
   budgetInput.value = String(cfg.budgetAlertUsd);
@@ -186,6 +201,7 @@ function readForm(): void {
     enableTypingRipples: rippleChk.checked,
     ambientSound: (radioValue("ambient") || cfg.ambientSound) as AppConfig["ambientSound"],
     autoMeetingStealth: stealthChk.checked,
+    creatorMode: creatorChk.checked,
     autoNightGlow: nightChk.checked,
     highLoadThreshold: clamp(Number(loadInput.value) || 75, 20, 99),
     budgetAlertUsd: clamp(Number(budgetInput.value) || 2, 0.5, 100),
@@ -816,6 +832,30 @@ window.addEventListener("storage", (e) => {
 void listenAppEvent<{ tab?: string }>("slimepulse://lab-tab", (payload) => {
   const tab = payload?.tab as Tab;
   if (TABS.includes(tab)) selectTab(tab);
+});
+
+if (tauri) {
+  void getCreatorMode()
+    .then((on) => {
+      if (typeof on === "boolean" && on !== cfg.creatorMode) {
+        cfg = { ...cfg, creatorMode: on };
+        creatorChk.checked = on;
+        saveConfig(cfg);
+        lastSaved = JSON.stringify(cfg);
+      }
+    })
+    .catch(() => {});
+  void listenAppEvent<boolean>("slimepulse://creator-mode", (enabled) => {
+    const on = Boolean(enabled);
+    if (on === cfg.creatorMode && creatorChk.checked === on) return;
+    cfg = { ...cfg, creatorMode: on };
+    creatorChk.checked = on;
+    saveConfig(cfg);
+    lastSaved = JSON.stringify(cfg);
+  });
+}
+creatorChk.addEventListener("change", () => {
+  if (tauri) void setCreatorMode(creatorChk.checked);
 });
 
 fillForm();

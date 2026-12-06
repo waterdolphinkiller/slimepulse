@@ -100,10 +100,10 @@ export function hookConfig(agent, kind, scriptPath, { block = false } = {}) {
     return { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: node, timeout: 10 }] }] };
   }
   const events = agent === 'gemini'
-    ? ['SessionStart', 'BeforeAgent', 'BeforeTool', 'AfterTool', 'Notification', 'AfterAgent', 'SessionEnd']
+    ? ['SessionStart', 'BeforeAgent', 'BeforeTool', 'AfterTool', 'Notification', 'PreCompress', 'AfterAgent', 'SessionEnd']
     : agent === 'codex'
       ? ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop']
-      : ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'Stop', 'StopFailure', 'SessionEnd'];
+      : ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'PreCompact', 'Stop', 'StopFailure', 'SessionEnd'];
   const entry = agent === 'gemini'
     ? { name: 'slimepulse-events', type: 'command', command: node, timeout: 2000 }
     : { type: 'command', command: node, timeout: 2 };

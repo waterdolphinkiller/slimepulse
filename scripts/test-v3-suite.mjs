@@ -95,6 +95,11 @@ runTest("v6.0 Unified Version 6.4.1 Across All Manifests", () => {
     const j = JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
     assert.equal(j.version, "6.4.1", `${p} version must be 6.4.1`);
   }
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.bin?.slimepulse, "./bin/slimepulse.mjs", "package.json must wire bin.slimepulse");
+  assert.ok(fs.existsSync(path.join(ROOT, "bin/slimepulse.mjs")), "bin/slimepulse.mjs must exist");
+  const siteHtml = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
+  assert.ok(siteHtml.includes('id="auditor"') && siteHtml.includes('id="audit-card-canvas"'), "site/index.html must include browser Session Auditor");
   const cargo = fs.readFileSync(path.join(ROOT, "src-tauri/Cargo.toml"), "utf8");
   assert.ok(cargo.includes('version = "6.4.1"'));
 });

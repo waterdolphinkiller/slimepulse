@@ -28,6 +28,7 @@ const HOOK_EVENTS: &[&str] = &[
     "PostToolUse",
     "SubagentStart",
     "SubagentStop",
+    "PreCompact",
     "Notification",
     "Stop",
     "StopFailure",
@@ -181,4 +182,14 @@ pub fn install_mcp_for_agent(agent: &str, mcp_script_path: &str) -> Result<Strin
     let formatted = serde_json::to_string_pretty(&root)?;
     fs::write(&path, format!("{formatted}\n"))?;
     Ok(path.display().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HOOK_EVENTS;
+
+    #[test]
+    fn hook_events_include_pre_compact() {
+        assert!(HOOK_EVENTS.contains(&"PreCompact"));
+    }
 }

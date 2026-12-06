@@ -72,12 +72,42 @@ fn estimate_cost_usd(
     (raw * 10_000.0).round() / 10_000.0
 }
 
-fn parse_usage_line(line: &str) -> Option<(u64, u64, f64, Option<String>)> {
+#[derive(Debug, Clone, Default, PartialEq)]
+struct ParsedUsage {
+    total_tokens: u64,
+    context_tokens: u64,
+    cost_usd: f64,
+    file_path: Option<String>,
+    model: Option<String>,
+    cache_read_input_tokens: u64,
+    cache_creation_input_tokens: u64,
+}
+
+fn extract_model_from_value(val: &Value) -> Option<String> {
+    val.get("model")
+        .or_else(|| val.get("message").and_then(|m| m.get("model")))
+        .or_else(|| val.get("payload").and_then(|p| p.get("model")))
+        .or_else(|| {
+            val.get("payload")
+                .and_then(|p| p.get("info"))
+                .and_then(|i| i.get("model"))
+        })
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn parse_usage_line(line: &str) -> Option<ParsedUsage> {
     let val: Value = serde_json::from_str(line).ok()?;
     let usage = val
         .get("usage")
         .or_else(|| val.get("message").and_then(|m| m.get("usage")))
-        .or_else(|| val.get("payload").and_then(|p| p.get("usage")));
+        .or_else(|| val.get("payload").and_then(|p| p.get("usage")))
+        .or_else(|| {
+            val.get("payload")
+                .and_then(|p| p.get("info"))
+                .and_then(|i| i.get("last_token_usage"))
+        });
 
     let raw_input_toks = usage
         .and_then(|u| u.get("input_tokens").or_else(|| u.get("prompt_tokens")))
@@ -104,6 +134,11 @@ fn parse_usage_line(line: &str) -> Option<(u64, u64, f64, Option<String>)> {
         })
         .and_then(|d| d.get("cached_tokens"))
         .and_then(|v| v.as_u64())
+        .or_else(|| {
+            usage
+                .and_then(|u| u.get("cached_input_tokens"))
+                .and_then(|v| v.as_u64())
+        })
         .unwrap_or(0);
 
     let billable_input = raw_input_toks.saturating_sub(openai_cached);
@@ -111,11 +146,7 @@ fn parse_usage_line(line: &str) -> Option<(u64, u64, f64, Option<String>)> {
     let context_toks = billable_input + cache_read_toks + cache_creation_toks;
     let total_toks = context_toks + output_toks;
 
-    let model = val
-        .get("model")
-        .or_else(|| val.get("message").and_then(|m| m.get("model")))
-        .or_else(|| val.get("payload").and_then(|p| p.get("model")))
-        .and_then(|v| v.as_str());
+    let model = extract_model_from_value(&val);
 
     let explicit_cost = val
         .get("costUSD")
@@ -139,10 +170,18 @@ fn parse_usage_line(line: &str) -> Option<(u64, u64, f64, Option<String>)> {
             output_toks,
             cache_read_toks,
             cache_creation_toks,
-            model,
+            model.as_deref(),
         )
     });
-    Some((total_toks, context_toks, cost, file_path))
+    Some(ParsedUsage {
+        total_tokens: total_toks,
+        context_tokens: context_toks,
+        cost_usd: cost,
+        file_path,
+        model,
+        cache_read_input_tokens: cache_read_toks,
+        cache_creation_input_tokens: cache_creation_toks,
+    })
 }
 
 fn read_incremental_bytes(path: &Path, start: u64, len: u64) -> std::io::Result<Vec<u8>> {
@@ -156,6 +195,7 @@ fn read_incremental_bytes(path: &Path, start: u64, len: u64) -> std::io::Result<
 
 pub async fn start_passive_log_watcher(app: AppHandle) {
     let mut offsets: HashMap<PathBuf, u64> = HashMap::new();
+    let mut last_models: HashMap<PathBuf, String> = HashMap::new();
     let mut initialized = false;
 
     loop {
@@ -189,7 +229,10 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                     let mut sum_tokens: u64 = 0;
                     let mut latest_context: u64 = 0;
                     let mut sum_cost: f64 = 0.0;
+                    let mut sum_cache_read: u64 = 0;
+                    let mut sum_cache_creation: u64 = 0;
                     let mut latest_file: Option<String> = None;
+                    let mut latest_model: Option<String> = None;
                     let mut latest_evidence: Option<EvidenceInfo> = None;
                     let session_key = file
                         .file_stem()
@@ -197,17 +240,29 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                         .unwrap_or_else(|| agent_name.to_string());
 
                     for line in slice.lines() {
-                        if let Some((toks, ctx_toks, cost, fp)) = parse_usage_line(line) {
-                            sum_tokens += toks;
-                            if ctx_toks > 0 {
-                                latest_context = ctx_toks;
+                        if let Some(u) = parse_usage_line(line) {
+                            sum_tokens += u.total_tokens;
+                            if u.context_tokens > 0 {
+                                latest_context = u.context_tokens;
                             }
-                            sum_cost += cost;
-                            if fp.is_some() {
-                                latest_file = fp;
+                            sum_cost += u.cost_usd;
+                            sum_cache_read += u.cache_read_input_tokens;
+                            sum_cache_creation += u.cache_creation_input_tokens;
+                            if u.file_path.is_some() {
+                                latest_file = u.file_path;
+                            }
+                            if let Some(m) = u.model {
+                                last_models.insert(file.clone(), m.clone());
+                                latest_model = Some(m);
                             }
                         }
                         if let Ok(val) = serde_json::from_str::<Value>(line) {
+                            if let Some(m) = extract_model_from_value(&val) {
+                                last_models.insert(file.clone(), m.clone());
+                                if latest_model.is_none() {
+                                    latest_model = Some(m);
+                                }
+                            }
                             let lower_line = line.to_lowercase();
                             if lower_line.contains("\"apply_patch\"") || lower_line.contains("\"edit\"") || lower_line.contains("\"write\"") {
                                 latest_evidence = Some(evidence::global_tracker().record_passive_edit(&session_key));
@@ -228,6 +283,8 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                         }
                     }
 
+                    let resolved_model = latest_model.or_else(|| last_models.get(&file).cloned());
+
                     if sum_tokens > 0 || sum_cost > 0.0 || latest_file.is_some() || latest_evidence.is_some() {
                         let _ = app.emit(
                             "slimepulse://agent-event",
@@ -246,6 +303,19 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
                                 } else {
                                     None
                                 },
+                                model: resolved_model,
+                                cache_read_input_tokens: if sum_tokens > 0 || sum_cache_read > 0 {
+                                    Some(sum_cache_read)
+                                } else {
+                                    None
+                                },
+                                cache_creation_input_tokens: if sum_tokens > 0 || sum_cache_creation > 0 {
+                                    Some(sum_cache_creation)
+                                } else {
+                                    None
+                                },
+                                hook_event: None,
+                                git_action: None,
                                 subagent_delta: None,
                                 duration_ms: Some(3_500),
                                 evidence: latest_evidence,
@@ -263,5 +333,29 @@ pub async fn start_passive_log_watcher(app: AppHandle) {
         }
 
         tokio::time::sleep(Duration::from_secs(4)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_usage_line_preserves_model_and_cache_tokens() {
+        let anthropic = r#"{"message":{"model":"claude-sonnet-4-5","usage":{"input_tokens":100,"output_tokens":50,"cache_read_input_tokens":800,"cache_creation_input_tokens":200}}}"#;
+        let parsed = parse_usage_line(anthropic).unwrap();
+        assert_eq!(parsed.model.as_deref(), Some("claude-sonnet-4-5"));
+        assert_eq!(parsed.cache_read_input_tokens, 800);
+        assert_eq!(parsed.cache_creation_input_tokens, 200);
+        assert_eq!(parsed.context_tokens, 1100);
+        assert_eq!(parsed.total_tokens, 1150);
+
+        let openai = r#"{"payload":{"model":"gpt-5-codex","usage":{"input_tokens":1000,"output_tokens":100,"input_tokens_details":{"cached_tokens":700}}}}"#;
+        let parsed_oai = parse_usage_line(openai).unwrap();
+        assert_eq!(parsed_oai.model.as_deref(), Some("gpt-5-codex"));
+        assert_eq!(parsed_oai.cache_read_input_tokens, 700);
+        assert_eq!(parsed_oai.cache_creation_input_tokens, 0);
+        assert_eq!(parsed_oai.context_tokens, 1000);
+        assert_eq!(parsed_oai.total_tokens, 1100);
     }
 }

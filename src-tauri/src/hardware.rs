@@ -1,7 +1,65 @@
-use crate::{quiet_command, HardwareMetrics};
+use crate::{quiet_command, slime_home_dir, HardwareMetrics};
+use serde_json::{Map, Value};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use sysinfo::{ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter};
+
+static CREATOR_MODE: AtomicBool = AtomicBool::new(true);
+
+fn creator_settings_path() -> Option<PathBuf> {
+    slime_home_dir().map(|dir| dir.join("settings.json"))
+}
+
+fn load_creator_mode_from(path: &Path) -> bool {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return true;
+    };
+    let Ok(val) = serde_json::from_str::<Value>(&raw) else {
+        return true;
+    };
+    val.get("creatorMode")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+fn save_creator_mode_to(path: &Path, enabled: bool) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create settings directory: {e}"))?;
+    }
+    let mut map: Map<String, Value> = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default();
+    map.insert("creatorMode".to_string(), Value::Bool(enabled));
+    let formatted = serde_json::to_string_pretty(&Value::Object(map))
+        .map_err(|e| format!("Failed to serialize settings: {e}"))?;
+    std::fs::write(path, format!("{formatted}\n"))
+        .map_err(|e| format!("Failed to write settings.json: {e}"))?;
+    Ok(())
+}
+
+pub fn init_creator_mode() -> bool {
+    let enabled = creator_settings_path()
+        .map(|p| load_creator_mode_from(&p))
+        .unwrap_or(true);
+    CREATOR_MODE.store(enabled, Ordering::Relaxed);
+    enabled
+}
+
+pub fn is_creator_mode() -> bool {
+    CREATOR_MODE.load(Ordering::Relaxed)
+}
+
+pub fn set_creator_mode_persisted(enabled: bool) -> Result<bool, String> {
+    CREATOR_MODE.store(enabled, Ordering::Relaxed);
+    if let Some(path) = creator_settings_path() {
+        save_creator_mode_to(&path, enabled)?;
+    }
+    Ok(enabled)
+}
 
 fn has_nvidia_smi() -> bool {
     #[cfg(target_os = "macos")]
@@ -165,34 +223,42 @@ fn probe_battery_status() -> (Option<f32>, Option<bool>) {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::parse_pmset_battery;
-
-    #[test]
-    fn parses_pmset_battery_sample() {
-        let sample = "Now drawing from 'Battery Power'\n -InternalBattery-0\t72%; discharging; 3:10 remaining";
-        assert_eq!(parse_pmset_battery(sample), Some((72.0, false)));
-        let ac = "Now drawing from 'AC Power'\n -InternalBattery-0\t19%; charging; 1:20 remaining";
-        assert_eq!(parse_pmset_battery(ac), Some((19.0, true)));
-    }
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct ProcessStealthStatus {
+    meeting_active: bool,
+    recording_active: bool,
 }
 
-/// Auto-Stealth Meeting & Screen-Share Detector (zero new dependencies, reuses `sysinfo`).
-/// Distinguishes dedicated recording/screen-share processes (always trigger) from tray-resident
-/// conferencing apps like Zoom / Microsoft Teams / Loom (only trigger when actively encoding
-/// media/video above an idle CPU threshold, so background tray icons never melt the slime all day).
-fn detect_meeting_or_recording(sys: &mut System) -> bool {
-    sys.refresh_processes(ProcessesToUpdate::All, true);
-    // Dedicated screen-share / recording processes: trigger immediately when running.
-    const ALWAYS_STEALTH_PROCS: &[&str] = &[
-        "cpthost",
-        "obs",
-        "obs64",
-        "obs32",
-        "screenstudio",
-        "screen studio",
-    ];
+fn matches_proc_name(raw_name: &str, patterns: &[&str]) -> bool {
+    let lower = raw_name.trim().to_ascii_lowercase();
+    let stem = lower
+        .strip_suffix(".exe")
+        .or_else(|| lower.strip_suffix(".app"))
+        .or_else(|| lower.strip_suffix(".bin"))
+        .unwrap_or(&lower);
+    patterns.iter().any(|&p| {
+        if stem == p {
+            return true;
+        }
+        if let Some(rest) = stem.strip_prefix(p) {
+            return rest.starts_with('-')
+                || rest.starts_with('_')
+                || rest.starts_with(' ')
+                || rest.starts_with('.');
+        }
+        false
+    })
+}
+
+/// Classifies running processes into conferencing vs creator recording/streaming tools.
+/// Conferencing apps always trigger meeting stealth; creator recording apps only trigger
+/// meeting stealth when Creator Mode is disabled.
+fn classify_processes<'a, I>(procs: I) -> ProcessStealthStatus
+where
+    I: IntoIterator<Item = (&'a str, f32)>,
+{
+    // Active screen-share / conferencing host processes: trigger immediately when running.
+    const ALWAYS_MEETING_PROCS: &[&str] = &["cpthost"];
     // Conferencing apps that frequently idle in the system tray all day: only trigger when active.
     const TRAY_MEETING_PROCS: &[&str] = &[
         "zoom.us",
@@ -201,37 +267,133 @@ fn detect_meeting_or_recording(sys: &mut System) -> bool {
         "ms-teams",
         "loom",
         "webex",
+        "webexhost",
+    ];
+    // Video-recording & live-streaming software: kept visible when Creator Mode is enabled (default).
+    const CREATOR_RECORDING_PROCS: &[&str] = &[
+        "obs",
+        "obs64",
+        "obs32",
+        "streamlabs",
+        "screenstudio",
+        "screen studio",
+        "xsplit",
+        "camtasia",
     ];
     const ACTIVE_CALL_CPU_THRESHOLD: f32 = 6.0;
 
-    for proc_info in sys.processes().values() {
-        let name = proc_info.name().to_string_lossy().to_lowercase();
-        if ALWAYS_STEALTH_PROCS
-            .iter()
-            .any(|&p| name == p || name.starts_with(p))
+    let mut status = ProcessStealthStatus::default();
+    for (proc_name, cpu) in procs {
+        if matches_proc_name(proc_name, ALWAYS_MEETING_PROCS)
+            || (matches_proc_name(proc_name, TRAY_MEETING_PROCS) && cpu >= ACTIVE_CALL_CPU_THRESHOLD)
         {
-            return true;
+            status.meeting_active = true;
         }
-        if TRAY_MEETING_PROCS
-            .iter()
-            .any(|&p| name == p || name.starts_with(p))
-            && proc_info.cpu_usage() >= ACTIVE_CALL_CPU_THRESHOLD
-        {
-            return true;
+        if matches_proc_name(proc_name, CREATOR_RECORDING_PROCS) {
+            status.recording_active = true;
+        }
+        if status.meeting_active && status.recording_active {
+            break;
         }
     }
-    false
+    status
+}
+
+/// Auto-Stealth Meeting & Screen-Share Detector (zero new dependencies, reuses `sysinfo`).
+fn detect_meeting_or_recording(sys: &mut System) -> ProcessStealthStatus {
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    classify_processes(
+        sys.processes()
+            .values()
+            .map(|p| (p.name().to_str().unwrap_or(""), p.cpu_usage())),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_pmset_battery_sample() {
+        let sample = "Now drawing from 'Battery Power'\n -InternalBattery-0\t72%; discharging; 3:10 remaining";
+        assert_eq!(parse_pmset_battery(sample), Some((72.0, false)));
+        let ac = "Now drawing from 'AC Power'\n -InternalBattery-0\t19%; charging; 1:20 remaining";
+        assert_eq!(parse_pmset_battery(ac), Some((19.0, true)));
+    }
+
+    #[test]
+    fn splits_creator_recording_from_meeting_stealth() {
+        let obs_only = classify_processes([("obs64.exe", 18.0), ("obsidian.exe", 5.0)]);
+        assert_eq!(
+            obs_only,
+            ProcessStealthStatus {
+                meeting_active: false,
+                recording_active: true,
+            }
+        );
+
+        let screen_studio = classify_processes([("Screen Studio", 22.0)]);
+        assert_eq!(
+            screen_studio,
+            ProcessStealthStatus {
+                meeting_active: false,
+                recording_active: true,
+            }
+        );
+
+        let obsidian_only = classify_processes([("Obsidian.exe", 15.0)]);
+        assert_eq!(
+            obsidian_only,
+            ProcessStealthStatus {
+                meeting_active: false,
+                recording_active: false,
+            }
+        );
+
+        let idle_zoom = classify_processes([("zoom.us", 0.5)]);
+        assert!(!idle_zoom.meeting_active);
+
+        let active_zoom = classify_processes([("zoom.us", 14.0)]);
+        assert!(active_zoom.meeting_active);
+        assert!(!active_zoom.recording_active);
+    }
+
+    #[test]
+    fn creator_mode_persists_and_defaults_to_true() {
+        let dir = std::env::temp_dir().join(format!("slimepulse-hw-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("settings.json");
+
+        assert!(load_creator_mode_from(&path));
+
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"customFlag": 42}"#).unwrap();
+        save_creator_mode_to(&path, false).unwrap();
+        assert!(!load_creator_mode_from(&path));
+
+        let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["customFlag"], 42);
+        assert_eq!(saved["creatorMode"], false);
+
+        save_creator_mode_to(&path, true).unwrap();
+        assert!(load_creator_mode_from(&path));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 pub async fn start_hardware_monitor(app: AppHandle) {
+    init_creator_mode();
     let mut sys = System::new_all();
     let nvidia_available = has_nvidia_smi();
     let mut smoothed_cpu: f32 = 0.0;
     let mut tick: u32 = 0;
     let mut last_gpu: Option<f32> = None;
     let mut last_battery: (Option<f32>, Option<bool>) = (None, None);
-    let mut meeting_stealth = false;
-    let mut stealth_hold_checks: u8 = 0;
+    let mut meeting_active = false;
+    let mut meeting_hold_checks: u8 = 0;
+    let mut recording_active = false;
+    let mut recording_hold_checks: u8 = 0;
 
     loop {
         sys.refresh_cpu_usage();
@@ -255,22 +417,37 @@ pub async fn start_hardware_monitor(app: AppHandle) {
         }
 
         if tick % 3 == 0 {
-            if detect_meeting_or_recording(&mut sys) {
-                meeting_stealth = true;
-                stealth_hold_checks = 2;
-            } else if stealth_hold_checks > 0 {
-                stealth_hold_checks -= 1;
+            let detected = detect_meeting_or_recording(&mut sys);
+            if detected.meeting_active {
+                meeting_active = true;
+                meeting_hold_checks = 2;
+            } else if meeting_hold_checks > 0 {
+                meeting_hold_checks -= 1;
             } else {
-                meeting_stealth = false;
+                meeting_active = false;
+            }
+
+            if detected.recording_active {
+                recording_active = true;
+                recording_hold_checks = 2;
+            } else if recording_hold_checks > 0 {
+                recording_hold_checks -= 1;
+            } else {
+                recording_active = false;
             }
         }
         tick = tick.wrapping_add(1);
+
+        let creator_mode = is_creator_mode();
+        let meeting_stealth = meeting_active || (!creator_mode && recording_active);
 
         let metrics = HardwareMetrics {
             cpu_percent: (smoothed_cpu * 10.0).round() / 10.0,
             memory_percent: (memory_percent * 10.0).round() / 10.0,
             gpu_percent: last_gpu,
             meeting_stealth,
+            creator_mode,
+            recording_active,
             battery_percent: last_battery.0,
             is_charging: last_battery.1,
         };

@@ -71,6 +71,13 @@ export interface AgentEventPayload {
   tokensUsed?: number;
   contextTokens?: number;
   costUsd?: number;
+  model?: string;
+  cacheReadInputTokens?: number;
+  cacheCreationInputTokens?: number;
+  cacheReadTokens?: number;
+  cacheCreationTokens?: number;
+  hookEvent?: string;
+  gitAction?: "commit" | "push" | "pr" | string;
   subagentDelta?: number;
   durationMs?: number;
   evidence?: EvidencePayload;
@@ -81,6 +88,8 @@ export interface HardwareMetrics {
   memoryPercent: number;
   gpuPercent: number | null;
   meetingStealth?: boolean;
+  creatorMode?: boolean;
+  recordingActive?: boolean;
   batteryPercent?: number | null;
   isCharging?: boolean | null;
 }
@@ -105,6 +114,7 @@ export interface AppConfig {
   highLoadThreshold: number;
   budgetAlertUsd: number;
   autoMeetingStealth: boolean;
+  creatorMode: boolean;
   autoNightGlow: boolean;
   enableTypingRipples: boolean;
   enableSoundEffects: boolean;
@@ -140,6 +150,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   highLoadThreshold: 75,
   budgetAlertUsd: 2.0,
   autoMeetingStealth: true,
+  creatorMode: true,
   autoNightGlow: true,
   enableTypingRipples: true,
   enableSoundEffects: true,

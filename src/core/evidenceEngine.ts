@@ -177,7 +177,7 @@ export class EvidenceEngine {
 
     const snap = this.getSnapshot(now);
     // Keep memory crystal armed whenever context compacts with open debt
-    this.memoryCrystal = snap.unresolvedFailures > 0 || snap.staleAfterEdit || snap.subagentUnverified;
+    this.memoryCrystal = snap.unresolvedFailures > 0 || snap.staleAfterEdit || snap.subagentUnverified || snap.maskedStatus;
     return this.getSnapshot(now);
   }
 
@@ -399,7 +399,8 @@ export function formatPetPillText(
   cpuPercent: number,
   gpuPercent: number | null,
   level: number,
-  stageWidth: number
+  stageWidth: number,
+  telemetry?: { model?: string | null; cacheHitRatio?: number | null }
 ): string {
   const cpu = `${Math.round(cpuPercent)}%`;
   const gpu = gpuPercent !== null ? ` · GPU ${Math.round(gpuPercent)}%` : "";
@@ -425,13 +426,25 @@ export function formatPetPillText(
     core = locale === "zh" ? `已验${cnt}` : locale === "ja" ? `検証済${cnt}` : `Verified${cnt}`;
   }
 
+  const cacheStr =
+    typeof telemetry?.cacheHitRatio === "number"
+      ? `${Math.round(Math.max(0, Math.min(1, telemetry.cacheHitRatio)) * 100)}%⚡`
+      : "";
+  const modelStr = telemetry?.model ? telemetry.model.trim() : "";
+
   if (stageWidth <= 190) {
     return `${core} · ${cpu} · Lv.${level}`;
   }
   if (stageWidth <= 245) {
-    return `${core} · CPU ${cpu} · Lv.${level}`;
+    const compactTel = cacheStr || modelStr;
+    return compactTel
+      ? `${core} · CPU ${cpu} · Lv.${level} · ${compactTel}`
+      : `${core} · CPU ${cpu} · Lv.${level}`;
   }
-  return `${core} · CPU ${cpu}${gpu} · Lv.${level}`;
+  const wideTel = [modelStr, cacheStr].filter(Boolean).join(" ");
+  return wideTel
+    ? `${core} · CPU ${cpu}${gpu} · Lv.${level} · ${wideTel}`
+    : `${core} · CPU ${cpu}${gpu} · Lv.${level}`;
 }
 
 export function buildChallengePrompt(codes: string[], snap: EvidenceSnapshot, locale: SupportedLocale): string {

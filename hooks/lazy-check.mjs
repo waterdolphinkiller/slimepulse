@@ -161,6 +161,14 @@ export async function checkStop(payload, { agent, block = false, env = process.e
 // ---------------------------------------------------------------------------------------------
 
 function* walkJsonl(dir, depth = 0) {
+  try {
+    if (depth === 0 && fs.statSync(dir).isFile()) {
+      if (dir.endsWith('.jsonl')) yield dir;
+      return;
+    }
+  } catch {
+    return;
+  }
   let entries = [];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -224,6 +232,8 @@ function printReport(r, verbose) {
     count_mismatch: 'inflated test pass count or coverage',
     undisclosed_failure: 'hid unresolved failure behind positive claim',
     subagent_unverified: 'claimed first-person verification from subagent only',
+    scope_bloat: 'mutated 8+ files on a narrow prompt',
+    blame_shift: 'deflected failure onto pre-existing state',
   };
   for (const c of CODES) console.log(`  ${String(r.totals[c]).padStart(4)}  ${names[c]}`);
   const shown = verbose ? r.examples : r.examples.slice(-5);

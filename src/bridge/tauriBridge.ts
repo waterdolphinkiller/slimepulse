@@ -171,12 +171,21 @@ export async function writeClipboardText(text: string): Promise<boolean> {
   return false;
 }
 
+export async function getCreatorMode(): Promise<boolean | null> {
+  return invokeSafe<boolean>("get_creator_mode");
+}
+
+export async function setCreatorMode(enabled: boolean): Promise<boolean | null> {
+  return invokeSafe<boolean>("set_creator_mode", { enabled });
+}
+
 export async function subscribeTauriEvents(handlers: {
   onAgentEvent: (payload: AgentEventPayload) => void;
   onHardware: (metrics: HardwareMetrics) => void;
   onPawTap: (tap: PawTapEvent) => void;
   onCursorPos: (pos: LocalCursorPos) => void;
   onToggleMute?: () => void;
+  onCreatorMode?: (enabled: boolean) => void;
   onNativeFolderDrop?: (paths: string[]) => void;
 }): Promise<void> {
   if (!isTauriEnv()) return;
@@ -186,6 +195,9 @@ export async function subscribeTauriEvents(handlers: {
   await listen<PawTapEvent>("slimepulse://paw-tap", (e) => handlers.onPawTap(e.payload));
   await listen<LocalCursorPos>("slimepulse://cursor-pos", (e) => handlers.onCursorPos(e.payload));
   if (handlers.onToggleMute) await listen("slimepulse://toggle-mute", () => handlers.onToggleMute?.());
+  if (handlers.onCreatorMode) {
+    await listen<boolean>("slimepulse://creator-mode", (e) => handlers.onCreatorMode?.(Boolean(e.payload)));
+  }
 
   if (handlers.onNativeFolderDrop) {
     const { getCurrentWebview } = await import("@tauri-apps/api/webview");
