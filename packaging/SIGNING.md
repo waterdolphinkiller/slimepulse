@@ -34,7 +34,7 @@ SlimePulse is a free, MIT-licensed open-source project. Until paid code-signing 
      - **Variable** (optional override, defaults to `default`): `SIGNPATH_ARTIFACT_CONFIG_SLUG`
      - **Secret** `SIGNPATH_API_TOKEN`: API token for your SignPath submitter user
 5. **Verify on Next `v*` Tag**
-   - `.github/workflows/release.yml` checks `if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}`.
+   - `.github/workflows/release.yml` maps `SIGNPATH_API_TOKEN` via job-level `env:` and checks `if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_API_TOKEN != '' }}`.
    - When configured, Windows NSIS `.exe` builds are uploaded as a workflow artifact, signed by SignPath, replaced on the GitHub draft release **before** `SHA256SUMS.txt` and Winget/Scoop manifests are generated.
    - When NOT configured, CI skips signing cleanly and remains green.
 

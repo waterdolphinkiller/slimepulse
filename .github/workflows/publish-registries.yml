@@ -2,6 +2,7 @@ name: Registries & Marketplace Validation
 
 on:
   push:
+    branches: [main]
     tags:
       - "v*"
   pull_request:
@@ -57,6 +58,7 @@ jobs:
     timeout-minutes: 15
     env:
       MCP_PUBLISHER_VERSION: v1.8.1
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -66,7 +68,7 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - name: Publish slimepulse-mcp-server to npm (when NPM_TOKEN secret is set)
-        if: ${{ secrets.NPM_TOKEN != '' }}
+        if: ${{ env.NPM_TOKEN != '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -74,7 +76,7 @@ jobs:
           npm publish --access public
 
       - name: Publish server.json to Official MCP Registry via GitHub OIDC
-        if: ${{ secrets.NPM_TOKEN != '' && vars.ENABLE_MCP_REGISTRY_PUBLISH == 'true' }}
+        if: ${{ env.NPM_TOKEN != '' && vars.ENABLE_MCP_REGISTRY_PUBLISH == 'true' }}
         run: |
           set -euo pipefail
           OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
@@ -89,6 +91,6 @@ jobs:
           ./mcp-publisher publish
 
       - name: Report conditional publish status when registry secrets are not configured
-        if: ${{ secrets.NPM_TOKEN == '' }}
+        if: ${{ env.NPM_TOKEN == '' }}
         run: |
           echo "NPM_TOKEN secret is not configured; skipped live npm & Official MCP Registry publish cleanly. See packaging/REGISTRIES.md."

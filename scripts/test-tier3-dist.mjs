@@ -119,9 +119,11 @@ test("scripts/update-package-manifests.mjs parses synthetic SHA256SUMS.txt clean
 // 4. SignPath conditional signing & publish-registries workflows
 test("CI release & registry workflows gate signing/publishing cleanly when secrets are absent", () => {
   const relYml = fs.readFileSync(path.join(ROOT, ".github/workflows/release.yml"), "utf8");
+  assert.equal(/^\s*if:.*secrets\./m.test(relYml), false, "release.yml must never reference secrets.* directly in if: expressions");
+  assert.ok(relYml.includes("SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}"), "release.yml must bind SIGNPATH_API_TOKEN in job env");
   assert.ok(
-    relYml.includes("vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != ''"),
-    "release.yml must gate SignPath signing on org var + API token secret"
+    relYml.includes("vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_API_TOKEN != ''"),
+    "release.yml must gate SignPath signing on org var + job env token"
   );
   assert.ok(
     relYml.includes("signpath/github-action-submit-signing-request@v3"),
@@ -131,8 +133,10 @@ test("CI release & registry workflows gate signing/publishing cleanly when secre
   assert.ok(relYml.includes("slimepulse.rb") && relYml.includes("slimepulse.json") && relYml.includes("winget/*.yaml"));
 
   const pubYml = fs.readFileSync(path.join(ROOT, ".github/workflows/publish-registries.yml"), "utf8");
+  assert.equal(/^\s*if:.*secrets\./m.test(pubYml), false, "publish-registries.yml must never reference secrets.* directly in if: expressions");
+  assert.ok(pubYml.includes("branches: [main]"), "publish-registries.yml must run validation on main pushes");
   assert.ok(pubYml.includes("node scripts/check-registries.mjs"));
-  assert.ok(pubYml.includes("secrets.NPM_TOKEN != ''"));
+  assert.ok(pubYml.includes("NPM_TOKEN: ${{ secrets.NPM_TOKEN }}") && pubYml.includes("env.NPM_TOKEN != ''"));
   assert.ok(pubYml.includes("mcp-publisher") && pubYml.includes("id-token: write"));
 
   const signingDoc = fs.readFileSync(path.join(ROOT, "packaging/SIGNING.md"), "utf8");

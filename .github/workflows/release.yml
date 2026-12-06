@@ -51,6 +51,8 @@ jobs:
             bundle_dir: src-tauri/target/release/bundle
 
     runs-on: ${{ matrix.platform }}
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -99,7 +101,7 @@ jobs:
 
       - name: Upload unsigned Windows installer for SignPath
         id: upload-unsigned-win
-        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_API_TOKEN != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: slimepulse-windows-unsigned
@@ -109,7 +111,7 @@ jobs:
 
       # Official SignPath Foundation action (conditional so CI stays green before SignPath onboarding)
       - name: Sign Windows installer via SignPath Foundation
-        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        if: ${{ matrix.name == 'windows-x64' && vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_API_TOKEN != '' }}
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -122,7 +124,7 @@ jobs:
           output-artifact-directory: ./signed-windows
 
       - name: Replace draft release asset with SignPath-signed Windows installer
-        if: ${{ matrix.name == 'windows-x64' && startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        if: ${{ matrix.name == 'windows-x64' && startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' && env.SIGNPATH_API_TOKEN != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
