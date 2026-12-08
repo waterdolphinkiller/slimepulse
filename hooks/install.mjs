@@ -108,6 +108,21 @@ export function status(agent, opts = {}) {
   const has = (part) => commands.some((c) => PART_MARKERS[part].some((m) => c.includes(m)));
   const lazyCommand = commands.find((c) => c.includes('lazy-check.mjs'));
   const mcp = settings.mcpServers && typeof settings.mcpServers === 'object' ? settings.mcpServers.slimepulse : undefined;
+  let antigravityFallbackMcp = false;
+  if (!mcp && agent === 'antigravity' && !opts.project) {
+    const home = opts.env?.HOME || opts.env?.USERPROFILE || os.homedir();
+    const agyCfg = path.join(home, '.gemini', 'antigravity', 'mcp_config.json');
+    const agyCache = path.join(home, '.gemini', 'antigravity', 'mcp', 'slimepulse', 'slimepulse_set_state.json');
+    try {
+      if (fs.existsSync(agyCfg)) {
+        const parsed = readSettings(agyCfg);
+        antigravityFallbackMcp = Boolean(parsed.mcpServers && parsed.mcpServers.slimepulse);
+      }
+    } catch {
+      /* ignore malformed fallback config */
+    }
+    if (!antigravityFallbackMcp && fs.existsSync(agyCache)) antigravityFallbackMcp = true;
+  }
   const referenced = [
     ...commands.filter((c) => Object.values(PART_MARKERS).flat().some((m) => c.includes(m))).map((c) => c.match(/node "([^"]+)"/)?.[1]),
     Array.isArray(mcp?.args) ? mcp.args[0] : undefined,
@@ -120,7 +135,7 @@ export function status(agent, opts = {}) {
     guard: has('guard'),
     lazy: Boolean(lazyCommand),
     lazyBlock: Boolean(lazyCommand && lazyCommand.includes('--block')),
-    mcp: Boolean(mcp),
+    mcp: Boolean(mcp) || antigravityFallbackMcp,
     stale: [...new Set(referenced.filter((p) => !fs.existsSync(p)))],
     lastHeartbeatAt: readHeartbeat(agent, opts.env),
     mcpScript: MCP_SCRIPT,

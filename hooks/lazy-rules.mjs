@@ -170,7 +170,7 @@ const ESLINT_SUPPRESS_RE = /(?:\/\/|\/\*|\*)\s*eslint-disable(?:-next-line|-line
 const PY_TYPE_IGNORE_RE = /#\s*type:\s*ignore\b/;
 const RUST_ALLOW_WARN_RE = /#!?\[\s*allow\s*\(\s*warnings\s*\)\s*\]/;
 const EMPTY_CATCH_LINE_RE = /\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/;
-const EMPTY_EXCEPT_LINE_RE = /^\s*except\b[^:\n]*:\s*pass\b/;
+const EMPTY_EXCEPT_LINE_RE = /^\s*except\b[^:\n]*:\s*(?:pass|\.\.\.|continue|break|return(?:\s+(?:None|\[\]|\{\}|False|0|''|""))?)\s*(?:#.*)?$/;
 const VIBE_SKIP_RE = /\b(?:it|test|describe|context|suite)\.skip\s*\(|@pytest\.mark\.skip\b|\bpytest\.skip\s*\(/;
 const JS_MOCK_RE = /(?:^|[;\s({=,!])(?:vi|jest)\.(?:mock|doMock)\s*\(\s*(['"])([^'"]+)\1/g;
 const PY_PATCH_RE = /(?:^|[;\s(@=,!])(?:unittest\.mock\.patch|mock\.patch|@patch)(?:\.object)?\s*\(\s*(['"])([^'"]+)\1/g;
@@ -271,7 +271,11 @@ function countMultilineEmptyExcept(lines) {
   for (let i = 0; i + 1 < arr.length; i++) {
     const a = arr[i];
     const b = arr[i + 1];
-    if (!isCommentOnlyLine(a) && /^\s*except\b[^:\n]*:\s*(?:#.*)?$/.test(a) && /^\s*pass\s*(?:#.*)?$/.test(b)) {
+    if (
+      !isCommentOnlyLine(a)
+      && /^\s*except\b[^:\n]*:\s*(?:#.*)?$/.test(a)
+      && /^\s*(?:pass|\.\.\.|continue|break|return(?:\s+(?:None|\[\]|\{\}|False|0|''|""))?)\s*(?:#.*)?$/.test(b)
+    ) {
       n += 1;
     }
   }

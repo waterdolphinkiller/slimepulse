@@ -163,6 +163,15 @@ export function validateRegistries(rootDir = ROOT) {
     assert.ok(fs.existsSync(path.join(rootDir, "packaging/REGISTRIES.md")));
   });
 
+  const skillPath = path.join(rootDir, "skills/slimepulse/SKILL.md");
+  if (fs.existsSync(skillPath)) {
+    check("Agent Skill skills/slimepulse/SKILL.md frontmatter compliance", () => {
+      const skillTxt = fs.readFileSync(skillPath, "utf8");
+      assert.match(skillTxt, /^---\r?\nname:\s*slimepulse\r?\n/);
+      assert.ok(skillTxt.includes("slimepulse_verify_claim"), "SKILL.md must document slimepulse_verify_claim");
+    });
+  }
+
   const actionPath = path.join(rootDir, "action.yml");
   if (fs.existsSync(actionPath)) {
     check("Composite GitHub Action action.yml references pr-receipt cleanly", () => {

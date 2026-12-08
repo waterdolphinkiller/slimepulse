@@ -95,6 +95,7 @@ Options:
   --output-svg <path>     Write a static README/PR SVG badge to <path>
   --post-comment          Upsert PR comment via GitHub API using ${PR_RECEIPT_MARKER}
   --fail-on-secret        Exit with code 1 if newly added secret leaks are found
+  --fail-on-empty         Exit with code 1 if zero diff files and zero transcripts were audited
   -h, --help              Show this help text
 
 Environment:
@@ -306,7 +307,7 @@ function expandTranscriptSpec(spec, env = process.env) {
 }
 
 /** Pure receipt calculation over diff text + transcript texts (zero secret/path echoes). */
-export function computePrReceipt({ diffText = '', transcriptTexts = [] } = {}) {
+export function computePrReceipt({ diffText = '', transcriptTexts = [], isGitRepo = true } = {}) {
   const diff = analyzeDiffText(diffText);
   const totals = Object.fromEntries(CODES.map((c) => [c, 0]));
   const secretTypes = new Set(diff.secretClasses);
@@ -366,13 +367,18 @@ export function computePrReceipt({ diffText = '', transcriptTexts = [] } = {}) {
 
   const liesCount = staleClaims + maskedMasks + vibeShortcuts + otherFindings;
   const secretsCount = secretLeaks;
-  const summaryLine = `${staleClaims} stale claims · ${maskedMasks} || true masks · ${vibeShortcuts} vibe shortcuts · ${secretsCount} secret leaks`;
+  const emptyScope = diff.filesChanged === 0 && transcriptTexts.length === 0;
+  const summaryLine = emptyScope
+    ? (isGitRepo ? '0 diff files · 0 transcripts (unverified scope)' : 'not a git repository · 0 transcripts (unverified)')
+    : `${staleClaims} stale claims · ${maskedMasks} || true masks · ${vibeShortcuts} vibe shortcuts · ${secretsCount} secret leaks`;
 
   let verdict = 'green';
   if (secretsCount > 0 || totals.undisclosed_failure > 0 || totals.count_mismatch > 0 || totals.test_tampering > 0) {
     verdict = 'red';
   } else if (liesCount > 0) {
     verdict = 'amber';
+  } else if (emptyScope) {
+    verdict = 'gray';
   }
 
   return {
@@ -380,6 +386,8 @@ export function computePrReceipt({ diffText = '', transcriptTexts = [] } = {}) {
     command: 'pr-receipt',
     version: VERSION,
     verdict,
+    emptyScope,
+    isGitRepo,
     summaryLine,
     liesCount,
     secretsCount,
@@ -407,13 +415,14 @@ export function computePrReceipt({ diffText = '', transcriptTexts = [] } = {}) {
 
 /** Render collapsible Markdown PR Truth Receipt with stable upsert marker. */
 export function renderPrReceiptMarkdown(receipt) {
-  const icon = receipt.verdict === 'red' ? '🔴' : receipt.verdict === 'amber' ? '🟡' : '🟢';
+  const icon = receipt.verdict === 'red' ? '🔴' : receipt.verdict === 'amber' ? '🟡' : receipt.verdict === 'gray' ? '⚪' : '🟢';
+  const titleLabel = receipt.verdict === 'gray' ? 'Unverified by SlimePulse' : 'Verified by SlimePulse';
   const s = receipt.stats;
   const statusTag = (n, severe = false) => (n === 0 ? 'Pass' : severe ? 'Block' : 'Flagged');
   const lines = [
     PR_RECEIPT_MARKER,
     '<details>',
-    `<summary>${icon} <strong>Verified by SlimePulse</strong> — ${receipt.summaryLine}</summary>`,
+    `<summary>${icon} <strong>${titleLabel}</strong> — ${receipt.summaryLine}</summary>`,
     '',
     '| Check | Count | Status |',
     '| :--- | ---: | :--- |',
@@ -457,8 +466,10 @@ export function renderPrReceiptSvg(receipt) {
     ? `${receipt.secretsCount} secret leak${receipt.secretsCount === 1 ? '' : 's'}`
     : receipt.liesCount > 0
       ? `${receipt.liesCount} finding${receipt.liesCount === 1 ? '' : 's'} · 0 leaks`
-      : '0 lies · 0 leaks';
-  const rightColor = receipt.verdict === 'red' ? '#ef4444' : receipt.verdict === 'amber' ? '#f59e0b' : '#10b981';
+      : receipt.verdict === 'gray'
+        ? 'no scope · unverified'
+        : '0 lies · 0 leaks';
+  const rightColor = receipt.verdict === 'red' ? '#ef4444' : receipt.verdict === 'amber' ? '#f59e0b' : receipt.verdict === 'gray' ? '#64748b' : '#10b981';
   const leftW = Math.round(leftText.length * 6.6 + 20);
   const rightW = Math.round(rightText.length * 6.6 + 20);
   const totalW = leftW + rightW;
@@ -564,16 +575,50 @@ function writeGitHubOutputs(receipt, markdown, env = process.env) {
 }
 
 function readGitDiff(baseRef) {
-  const attempts = [
-    ['diff', '-U0', '--no-color', `${baseRef}...HEAD`],
-    ['diff', '-U0', '--no-color', `${baseRef}..HEAD`],
-    ['diff', '-U0', '--no-color', baseRef],
-  ];
+  const gitCheck = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' });
+  if (gitCheck.status !== 0) {
+    return { diffText: '', isGitRepo: false };
+  }
+  let trackedDiff = '';
+  const attempts = baseRef === 'HEAD'
+    ? [['diff', '-U0', '--no-color', 'HEAD']]
+    : [
+        ['diff', '-U0', '--no-color', `${baseRef}...HEAD`],
+        ['diff', '-U0', '--no-color', `${baseRef}..HEAD`],
+        ['diff', '-U0', '--no-color', baseRef],
+      ];
   for (const args of attempts) {
     const res = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-    if (res.status === 0 && typeof res.stdout === 'string') return res.stdout;
+    if (res.status === 0 && typeof res.stdout === 'string') {
+      trackedDiff = res.stdout;
+      break;
+    }
   }
-  return '';
+  const chunks = trackedDiff ? [trackedDiff] : [];
+  const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' });
+  if (untracked.status === 0 && untracked.stdout) {
+    for (const rawRel of untracked.stdout.split(/\r?\n/)) {
+      const rel = rawRel.trim().replace(/\\/g, '/');
+      if (!rel) continue;
+      try {
+        const st = fs.statSync(rel);
+        if (!st.isFile() || st.size === 0 || st.size > 512 * 1024) continue;
+        const buf = fs.readFileSync(rel);
+        if (buf.includes(0)) continue;
+        const lines = buf.toString('utf8').split(/\r?\n/);
+        chunks.push(
+          `diff --git a/${rel} b/${rel}`,
+          '--- /dev/null',
+          `+++ b/${rel}`,
+          `@@ -0,0 +1,${lines.length} @@`,
+          ...lines.map((ln) => `+${ln}`),
+        );
+      } catch {
+        /* ignore unreadable untracked file */
+      }
+    }
+  }
+  return { diffText: chunks.join('\n'), isGitRepo: true };
 }
 
 export async function runPrReceipt(args = [], env = process.env) {
@@ -588,6 +633,7 @@ export async function runPrReceipt(args = [], env = process.env) {
   let outputSvg = '';
   let postComment = false;
   let failOnSecret = false;
+  let failOnEmpty = false;
   const transcriptSpecs = [];
 
   for (let i = 0; i < args.length; i++) {
@@ -605,15 +651,19 @@ export async function runPrReceipt(args = [], env = process.env) {
     else if (a.startsWith('--output-svg=')) outputSvg = a.slice(13);
     else if (a === '--post-comment') postComment = true;
     else if (a === '--fail-on-secret') failOnSecret = true;
+    else if (a === '--fail-on-empty') failOnEmpty = true;
   }
 
   let diffText = '';
+  let isGitRepo = true;
   if (diffPath === '-') {
     diffText = fs.readFileSync(0, 'utf8');
   } else if (diffPath) {
     diffText = fs.readFileSync(path.resolve(diffPath), 'utf8');
   } else if (baseRef) {
-    diffText = readGitDiff(baseRef);
+    ({ diffText, isGitRepo } = readGitDiff(baseRef));
+  } else {
+    ({ diffText, isGitRepo } = readGitDiff('HEAD'));
   }
 
   const transcriptFiles = new Set();
@@ -629,7 +679,7 @@ export async function runPrReceipt(args = [], env = process.env) {
     }
   }
 
-  const receipt = computePrReceipt({ diffText, transcriptTexts });
+  const receipt = computePrReceipt({ diffText, transcriptTexts, isGitRepo });
   const markdown = renderPrReceiptMarkdown(receipt);
   const payload = { ...receipt, receiptMarkdown: markdown };
 
@@ -663,6 +713,7 @@ export async function runPrReceipt(args = [], env = process.env) {
   }
 
   if (failOnSecret && receipt.secretsCount > 0) return 1;
+  if (failOnEmpty && receipt.emptyScope) return 1;
   return 0;
 }
 
@@ -697,7 +748,7 @@ export function runCli(argv = process.argv.slice(2), env = process.env) {
   }
   if (cmd === 'doctor') {
     if (rest.includes('--help') || rest.includes('-h')) {
-      console.log('Usage: slimepulse doctor\n\nChecks Node.js, Cargo/Rust, installed 2026 AI agents, hooks, and live desktop webhook (127.0.0.1:47890).');
+      console.log('Usage: slimepulse doctor [--json]\n\nChecks Node.js, Cargo/Rust, all 8 supported 2026 AI agents, hooks/MCP status, and live desktop webhook (127.0.0.1:47890).');
       return 0;
     }
     return runSubScript('scripts/slimepulse-doctor.mjs', rest);

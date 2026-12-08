@@ -106,7 +106,7 @@ macOS 安装包暂未购买 Apple 付费公证证书，Windows 安装包在配�
 | **Claude Code** | 实时反应、Token 账单（`~/.claude/projects`）、**预算熔断**、**行级密钥/摆烂防火墙**、**危险命令拦截**、**14 项测谎捕手** | 实时反应与账单：零依赖 · Hook：Node.js 18+ |
 | **OpenAI Codex CLI** | 自动监听 `~/.codex/sessions`，一键开关 **拦截 / 测谎捕手 / 多会话撞车预警** | 日志监听：零依赖 · Hook：Node.js 18+（在 Codex 执行 `/hooks` 信任） |
 | **OpenCode** | 自动监听 `~/.local/share/opencode` 日志与 Truth Core | 零依赖 |
-| **Cursor、Windsurf、Antigravity、Cline、Gemini CLI** | 内置 5 工具 stdio MCP 服务（Gemini 另含 `BeforeTool` 拦截与事件转发） | Node.js 18+ |
+| **Cursor、Windsurf、Antigravity、Cline、Gemini CLI** | 内置 5 工具 stdio MCP 服务 + [`skills/slimepulse/SKILL.md`](./skills/slimepulse/SKILL.md)（支持 `npx skills add waterdolphinkiller/slimepulse`，Gemini 另含 `BeforeTool` 拦截与事件转发） | Node.js 18+ |
 
 ## 🛠 从源码构建与校验
 
