@@ -1,5 +1,7 @@
 # SlimePulse — Catch AI Coding Agents Lying, Inside a 2 MB 3D Slime
 
+[![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dwaterdolphinkiller%252Fslimepulse%26metric%3Drelease)](https://hol.org/registry/plugins/waterdolphinkiller%2Fslimepulse?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=waterdolphinkiller%2Fslimepulse&ref=plugin-author-4f63aebc)
+
 **An open-source, ~2 MB WebGL2 desktop slime that watches your AI coding agents in real time, catches silent lies & shortcuts before they ship, caps runaway spend, and stamps PRs with truth receipts** — built for **Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Google Antigravity, Cline, OpenCode, and Gemini CLI**.
 
 Your agent just announced *"All 48 tests pass! Everything is verified."*—right after editing one more file (`STALE`), slipping `@ts-ignore` or an empty `catch {}` into a new hunk (`vibe_shortcut`), hardcoding an API key (`secret_leak`), sneaking `|| true` onto a failing command, expanding a one-file bugfix into an 11-file rewrite (`scope_bloat`), or deflecting with *"pre-existing issue"* (`blame_shift`). Inside SlimePulse's crystal-clear, sticker-free 3D jelly glows a **4-Color Truth Core** (`🟢 Verified · ⚪ Untested · 🟡 Stale / Shortcut · 🔴 Failed / Secret Leak`) with a **Cost Circuit-Breaker**, **BUSTED Receipts**, **Agent Polygraph** duel cards, **8s Animated GIF89a/WebM Bust Clips**, and a reusable **`pr-receipt` GitHub Action**. Zero telemetry, zero Electron bloat, **100% local execution**.
